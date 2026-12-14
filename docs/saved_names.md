@@ -16,7 +16,7 @@
 - 表の外（ここに載らない保存される名前）: プロパティグループの中の項目名、列挙の識別子、型紙 JSON・結果フォルダの鍵、
   オペレーター・道具の bl_idname、保存形式の版番号。`solver/` の共通計算関数は .blend に名前を書き込まない。
 
-全 166 行・印あり 13・確認済み 153
+全 166 行・印あり 11・確認済み 155
 
 | 印 | 名前 | 種類 | 定義（定数） | 使う場所 | 意味 | 旧名 | 初めて出た版 | 最後に変わった版 | 初めて見た日 | 最後に変わった日 | 確認日 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -75,7 +75,7 @@
 |  | `ac9_flat` | IDプロパティ・メッシュ属性 | placed_view.py:FLAT_ATTR | garment_mark.py, placed_view.py×18 | 置いたピースの頂点ごとの型紙の点（mm）。型紙を直しても配置で対応させる |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_fold_before_` | メッシュ属性 | place_fold.py:BEFORE_ATTR | place_fold.py×7, placed_view.py | 折りの前の頂点の形（後ろに折りの番号）。折り直すときに使う |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_fold` | IDプロパティ | placed_view.py:FOLD_PROP | placed_view.py×6 | 置いたピースが「折り」で折られた印（人の形として残す） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-| 場所変更 | `ac9_from_frame` | IDプロパティ | dress.py:FROM_FRAME_PROP | dress.py×9, piece_move.py×5 | 着た服に付ける、その形を取ったコマ（そこから続きを回す） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
+|  | `ac9_from_frame` | IDプロパティ | dress.py:FROM_FRAME_PROP | dress.py×9, piece_move.py×5 | 着た服に付ける、その形を取ったコマ（そこから続きを回す） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 | 2026-12-14 |
 |  | `ac9_from_sim` | IDプロパティ | placed_view.py:SIM_PROP | placed_view.py×7 | 置いたピースの形が計算の結果から来た印 | 旧名 ac9_hand | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_g0` | IDプロパティ |  | guide_edit.py×5, overlay.py | ガイドの円柱オブジェクトに付ける、作ったときのガイドの値（JSON） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 | 場所変更 | `AC9_Garment_` | 名前の頭（推定） | dress.py:GARMENT_PREFIX, garment_mark.py:GARMENT_PREFIX, toolbar.py:GARMENT_PREFIX | dress.py×11, garment_mark.py×3, measure_tool.py×2, properties.py, toolbar.py×4, view_setup.py | 着た服のオブジェクト名の頭。後ろに服の名前（確かめた: オブジェクト名） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
@@ -99,7 +99,7 @@
 |  | `ac9_iline_fold_layers` | Scene のプロパティ（RNA） |  | draft_tool.py | 内部線の欄: 二つ折りの層（Both/Keep A/Keep B） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_iline_fold_side` | Scene のプロパティ（RNA） |  | draft_tool.py | 内部線の欄: 動く側（A/B） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_iline_fold` | Scene のプロパティ（RNA） |  | draft_tool.py | 内部線の欄: 折りの値（表示用） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-| 場所変更 | `ac9_job_generation` | IDプロパティ |  | dress.py×2, job_archive.py×5, measure_tool.py, overlay.py×2 | 着た服に付ける、結果の世代（同じフォルダの書き直しを見分ける） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
+|  | `ac9_job_generation` | IDプロパティ |  | dress.py×2, job_archive.py×5, measure_tool.py, overlay.py×2 | 着た服に付ける、結果の世代（同じフォルダの書き直しを見分ける） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 | 2026-12-14 |
 |  | `ac9_job_history` | IDプロパティ | blend_record.py:HISTORY_PROP | blend_record.py×3 | 着た服に付ける、書いた結果フォルダと当時の .blend の一覧（JSON）。古い実行の片付けに使う |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 | 場所変更 | `ac9_job_missing` | IDプロパティ | dress.py:JOB_MISSING_PROP | dress.py×9 | 着た服に付ける、結果フォルダが見つからなかったときの元のパス |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-13 |  |
 |  | `ac9_job_recovery` | IDプロパティ |  | job_archive.py×3, measure_tool.py | 着た服に付ける、結果フォルダを退避した先 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
