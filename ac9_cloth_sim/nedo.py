@@ -1,14 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Resolve and validate the enabled NeDO extension when a solve is requested."""
+"""Use the enabled NeDO extension to solve an AC9 cloth plan in isolation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import import_module
 from pathlib import Path
 import sys
 import tomllib
 from types import ModuleType
 
+import numpy as np
+
 from . import messages as MSG
+from .core.prepare_plan import MeshArrays
 
 
 EXTENSION_ID = 'nedo_sim'
@@ -109,3 +112,61 @@ def require(preferences, *, use_native=True):
         raise MSG.error(NedoUnavailable, "NeDO's compute backend is unavailable. Reinstall the NeDO {0} ZIP for your platform or use the NumPy ZIP.", SUPPORTED_VERSION) from exc
 
     return NedoInstallation(namespace, bridge, core, name, is_native, warning)
+
+
+class NedoCloth:
+    """An isolated solver, state, and collider manager. Call on Blender's main thread."""
+
+    def __init__(self, installation: NedoInstallation, mesh: MeshArrays, config):
+        """Read a prepared AC9 mesh in world millimeters and preserve its indexing."""
+        self._bridge = installation.bridge
+        self._core = installation.core
+        self._collider_objects = ()
+        self._vertex_count = len(mesh.flat)
+
+        flat_xyz = np.column_stack((mesh.flat, np.zeros(self._vertex_count)))
+        rest = self._bridge.blender_to_nedo(flat_xyz * 0.001)
+        initial = self._bridge.blender_to_nedo(mesh.initial * 0.001)
+        if (initial.shape != rest.shape or not np.isfinite(rest).all()
+                or not np.isfinite(initial).all()):
+            raise ValueError('Invalid NeDO rest or starting coordinates')
+
+        # The preparation plan carries active pairs only. Each pair targets the
+        # same vertex at both ends of NeDO's stitch segment.
+        stitches = np.column_stack((mesh.stitches, mesh.stitches[:, 1])).astype(np.int32)
+        ratios = np.zeros(len(stitches), dtype=np.float32)
+        model = self._core.build_cloth_model(
+            rest, mesh.triangles.astype(np.int32), stitches=(stitches, ratios), use_morton=False,
+        )
+        network = self._core.LearnedOptimizer(*self._core.load_weights())
+        self.solver = self._core.NedoSolver(model, network, replace(config, use_native=installation.is_native))
+        self.state = self.solver.create_state(initial_positions=initial)
+        self.colliders = self._bridge.ColliderManager()
+
+    def begin_frame(self, collider_objects, depsgraph):
+        """Sample the supplied evaluated Blender objects in world meters."""
+        self._collider_objects = tuple(collider_objects)
+        self.colliders.begin_frame(self._collider_objects, depsgraph)
+
+    def step_substep(self, index, count):
+        """Advance one zero-based substep using the current frame's colliders."""
+        if not 0 <= index < count:
+            raise ValueError('Invalid NeDO substep index')
+        alpha = (index + 1) / count
+        previous, current, faces = self.colliders.combined_mesh_substep(index / count, alpha) or (None, None, None)
+        points, displacement, normals = self.colliders.query(
+            self.state.positions, self._collider_objects,
+            cull_radius=max(self.solver.config.body_contact_radius * 6.0, 0.05),
+            substep_alpha=alpha, inv_substeps=1 / count,
+        )
+        self.solver.step(self.state, self._core.SimControl(
+            body_points=points, body_disp=displacement, body_normals=normals,
+            body_mesh_prev_verts=previous, body_mesh_verts=current, body_mesh_faces=faces,
+        ))
+
+    def positions_world_m(self):
+        """Return a detached world-space frame in meters and original AC9 vertex order."""
+        positions = self.state.positions
+        if positions.shape != (self._vertex_count, 3) or not np.isfinite(positions).all():
+            raise ValueError('Invalid NeDO simulation frame')
+        return self._bridge.nedo_to_blender(positions)

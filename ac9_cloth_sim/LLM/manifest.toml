@@ -733,7 +733,7 @@ sha256 = "1016681c833375f56f0df8cd23ee9073bab1a54eab4f9f4070052e4f7b4b13f4"
 
 [[sources]]
 path = "nedo.py"
-sha256 = "c54741f1b7d6e5933da90e33d2cd79e465be86dd8168b814be5f41970979a9ce"
+sha256 = "a97f2e1ecdf373ed4ceee4ec14a218136a1ea6903472d07ab39c87e391cea8d2"
 
 [[sources]]
 path = "notice.py"
@@ -1922,6 +1922,10 @@ sha256 = "ab9f7b29cd1a6a93676b424b8a3a26ae951591ae6feddaf6030c35081954443d"
 [[sources]]
 path = "tests/test_nedo.py"
 sha256 = "18875722ae2c745eab6bde359f1c7a029c32a69a97b40839362fce3ee8e45a43"
+
+[[sources]]
+path = "tests/test_nedo_cloth.py"
+sha256 = "ea811422d49e0576a127e1f941e6d0815a0b82e5b33dcba3ada36b678f3e8240"
 
 [[sources]]
 path = "tests/test_newton_digest_cache.py"
