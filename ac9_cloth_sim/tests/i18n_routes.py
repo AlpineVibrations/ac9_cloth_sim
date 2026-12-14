@@ -60,7 +60,7 @@ def install(g):
                                     self.assertEqual(text, source, (cls.__name__, data))
                                 total += 1
                 view.language, view.use_translate_tooltips = 'ja_JP', True
-                self.assertIn('NeDO ではライブ操作', D.AC9_OT_SimDress.description(bpy.context, NS(mode='LIVE')))
+                self.assertIn('布をドラッグ', D.AC9_OT_SimDress.description(bpy.context, NS(mode='LIVE')))
                 self.assertIn('配置から縫って', D.AC9_OT_SimDress.description(bpy.context, NS(mode='START')))
             finally:
                 view.language, view.use_translate_interface, view.use_translate_tooltips = before
@@ -94,7 +94,7 @@ def install(g):
                     self.assertEqual(M.status(p), expected)
                 scene_uid = bpy.context.scene.session_uid
                 cleaned, reports = [], []
-                op = NS(_owner=NS(initial_owner=NS(scene=scene_uid)), _local=None,
+                op = NS(_owner=NS(initial_owner=NS(scene=scene_uid)), _local=None, _live_controls=None,
                         cancel=lambda context: cleaned.append(context),
                         _cleanup=lambda: cleaned.append(None),
                         report=lambda kinds, msg: reports.append((kinds, M.render(msg))))

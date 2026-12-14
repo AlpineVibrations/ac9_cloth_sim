@@ -9,7 +9,7 @@
 - 公開前の関門（配布の検査）は、この表が空でないと不合格にする。
 
 
-未訳 34 件・訳し直し 6 件
+未訳 40 件・訳し直し 6 件
 
 | 状態 | 英語 | 日本語 | 見つけた日 | 場所 | 前の訳 | メモ |
 |---|---|---|---|---|---|---|
@@ -40,10 +40,14 @@
 | 未訳 | The NeDO start contains invalid coordinates. |  | 2026-12-13 | nedo.py |  |  |
 | 訳し直し | The garment changed during simulation. Start the simulation again. |  | 2026-12-13 | dress.py | Newton preload ended during startup; try Sim again → 開始中にNewtonの先読みが終了しました。もう一度Simを開始してください |  |
 | 訳し直し | There are no active pieces in the NeDO sewing plan. |  | 2026-12-13 | nedo.py | Garment frozen until the piece is sewn on → ピースが縫い付くまで服をフリーズしています |  |
+| 未訳 | Change seams that use Ease before starting Live. |  | 2026-12-14 | nedo_live.py |  |  |
 | 未訳 | Invalid NeDO elastic on {0}. |  | 2026-12-14 | nedo.py |  |  |
 | 未訳 | Invalid NeDO tack or fastener vertices. |  | 2026-12-14 | nedo.py |  |  |
+| 未訳 | Live frame {0}. Ctrl-drag to grab. |  | 2026-12-14 | dress.py |  |  |
+| 未訳 | Live needs a Blender window. |  | 2026-12-14 | dress.py |  |  |
 | 未訳 | Local Sim needs the displayed garment's mesh layout. Use Phase Sim after changing the pattern or Particle Distance. |  | 2026-12-14 | dress.py |  |  |
 | 未訳 | Local Sim: frame {0}. Stop or Esc keeps the last shape. |  | 2026-12-14 | dress.py |  |  |
+| 未訳 | NeDO cannot enable a seam fold or a shaped seam path during Live. |  | 2026-12-14 | nedo_live.py |  |  |
 | 未訳 | NeDO cannot maintain mirror symmetry during simulation. Use mirrored placement. |  | 2026-12-14 | dress.py |  |  |
 | 未訳 | NeDO could not resolve an elastic: {0}. |  | 2026-12-14 | dress.py |  |  |
 | 未訳 | NeDO does not support body tape attachment {0}. |  | 2026-12-14 | dress.py |  |  |
@@ -51,5 +55,7 @@
 | 未訳 | NeDO found no cloth triangles for elastic on {0}. |  | 2026-12-14 | nedo.py |  |  |
 | 未訳 | NeDO needs a valid line for elastic or ease. |  | 2026-12-14 | nedo.py |  |  |
 | 未訳 | Show the adjusted shape of {0} before running Local Sim. |  | 2026-12-14 | dress.py |  |  |
+| 未訳 | The pattern changed during simulation. Start the simulation again. |  | 2026-12-14 | nedo_live.py |  |  |
+| 未訳 | This line needs a new simulation to change its fold |  | 2026-12-14 | draft_tool.py |  |  |
 | 未訳 | Use Phase Sim to sew the adjusted pieces back before running Local Sim. |  | 2026-12-14 | dress.py |  |  |
 | 未訳 | Use gravity for the next Local Sim |  | 2026-12-14 | properties.py |  |  |

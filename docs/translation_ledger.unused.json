@@ -298,6 +298,7 @@
 "The shape was kept, but simulation state could not be saved",
 "The zipper edge order cannot be preserved: {0}",
 "This Piece's Symmetry",
+"This run began with the line flat: it folds from the next run",
 "Through cloth {0}",
 "Tidy the selected placed pieces with no physics: out of the body, onto their side of the pieces they are sewn to, their edges back to length. What is left is marked red",
 "Tint each piece by its fabric (the colors are in Lists > Fabrics)",

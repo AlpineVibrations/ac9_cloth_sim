@@ -2822,8 +2822,9 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         _build.stage_migration(inputs.migrated, store.edit_owner(context))
     t0 = time.time()
     _resume_gate = _resume_note = None
-    _fast_live = live and local is None and bool(cs.get('fast_live'))
-    _native_three = live and local is None and bool(cs.get('native_three'))
+    nedo_live = live and nedo_installation is not None and local is None
+    _fast_live = live and not nedo_installation and local is None and bool(cs.get('fast_live'))
+    _native_three = live and not nedo_installation and local is None and bool(cs.get('native_three'))
     if not shapes_only and not nedo_installation and not (for_build and not _fast_live):
         from . import live_resume
         _resume_gate = live_resume.capture(context, h, spec=_build.source_spec())
@@ -3253,8 +3254,9 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
                                  'mass_frac': AT.MASS_FRAC}
         if k > 0:
             cfg['init_from'] = os.path.join(d, f"s{k}", 'frames.npy')
-        cfg['grab_file'] = os.path.join(d, 'grab.json')
-        if cfg.get('live'):
+        if not nedo_installation:
+            cfg['grab_file'] = os.path.join(d, 'grab.json')
+        if cfg.get('live') and not nedo_live:
             # the values changed while it runs (the modal writes them, recipe.live_params); one left from an
             # earlier Live in this folder would be read as a change at its first frame
             cfg['params_file'] = os.path.join(d, 'params.json')
@@ -3577,20 +3579,40 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         _resume_note = 'Simulate restarts from the shown shape; velocity and contact history are reset'
         rep2 = rep2 + [_resume_note]
     if nedo_installation:
+        from dataclasses import replace
         from . import nedo
         presets.configure_nedo_materials(stg, spec, names, h, cs)
         fold_keys = {key for _label, cfg in stg for key in cfg.get('fold_deg') or ()}
         fold_lines = {}
-        if fold_keys:
+        if fold_keys or nedo_live:
             line_ids = np.concatenate([pat[f'Lf{i}'] for i in range(len(names))])
+            hinge_lines = set()
+            if nedo_live:
+                edges = F_all[:, ((0, 1), (1, 2), (2, 0))].reshape(-1, 2)
+                edges, counts = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
+                a, b = line_ids[edges[counts == 2]].T
+                hinge_lines = set(a[a == b])
             for i, row in enumerate(pat['fold_meta']):
                 key = '|'.join(row.split('|')[:2])
-                if key in fold_keys:
+                if key in fold_keys or i in hinge_lines:
                     fold_lines[key] = np.flatnonzero(line_ids == i)
-        run = nedo.NedoRun(nedo_installation, arrays, stg, body=props.body, obstacles=cols,
+        run_mesh, stitch_seams, seams_off = arrays, pat['stitch_seam'], None
+        if nedo_live:
+            from .nedo_live import stitch_candidates
+
+            for _label, cfg in stg:
+                # These are Newton's interactive drives. NeDO owns its own controls.
+                for key in ('live', 'sew_first', 'untangle_free', 'deep_push'):
+                    cfg.pop(key, None)
+                cfg['frames'] = 0
+            rows, stitch_seams = stitch_candidates(pat)
+            pairs = np.asarray(offs)[rows[:, (0, 2)]] + rows[:, (1, 3)]
+            run_mesh = replace(arrays, stitches=pairs)
+            seams_off = [str(sm['id']) for sm in spec['seams'] if not sm.get('enabled', True)]
+        run = nedo.NedoRun(nedo_installation, run_mesh, stg, body=props.body, obstacles=cols,
                            obstacle_meshes=obst_g, floor=props.floor,
-                           depsgraph=context.evaluated_depsgraph_get(), stitch_seams=pat.get('stitch_seam'),
-                           fold_lines=fold_lines, local=nedo_local)
+                           depsgraph=context.evaluated_depsgraph_get(), stitch_seams=stitch_seams,
+                           fold_lines=fold_lines, local=nedo_local, seams_off=seams_off)
         stg = run.stages
     for k, (label, cfg) in enumerate(stg):
         sd = os.path.join(d, f"s{k + 1}")
@@ -4982,12 +5004,24 @@ def _stop_on_load(*_):
         active._cleanup()
 
 
+@bpy.app.handlers.persistent
+def _stop_live_on_save(*_):
+    active = AC9_OT_SimDress._active_instance
+    if active is not None and active.mode == 'LIVE':
+        props = active._preview.scene.ac9_cloth_sim
+        active._cleanup()
+        MSG.set_status(props, MSG.message("Simulation cancelled."))
+
+
 def _watch_run_window():
     active = AC9_OT_SimDress._active_instance
     if active is None:
         return None
     try:
         present = active._window in active._wm.windows[:]
+        if present and active._preview is not None:
+            present = (active._window.scene == active._preview.scene
+                       and active._window.view_layer == active._preview.layer)
     except ReferenceError:
         present = False
     if not present:
@@ -5025,6 +5059,7 @@ def result_info(g):
                                               'LIVE' if j.get('kind') == 'live' else
                                               'LOCAL' if j.get('kind') == 'local' else 'START'),
                     'button': j.get('button'), 'frames': j.get('frames_cached'), 'wall_s': j.get('wall_s'), 'error': j.get('error'),
+                    'nedo_live': j.get('mode') == 'LIVE' and j.get('solver', {}).get('name') == 'NeDO',
                     'temp': os.path.abspath(d).lower().startswith(os.path.abspath(tempfile.gettempdir()).lower()),
                     'dropped': os.path.exists(os.path.join(d, 'final.json'))})
         _RESULT_CACHE[jp] = hit
@@ -5379,11 +5414,13 @@ class AC9_OT_SimDress(bpy.types.Operator):
     _timer = None
     _owner = None
     _run = None
+    _preview = None
+    _live_controls = None
 
     @classmethod
     def description(cls, context, props):
         if props.mode == 'LIVE':
-            return tip("Live interaction is unavailable with NeDO. Use the staged simulation.")
+            return tip("Ctrl-drag the cloth while it simulates. Stop or Esc keeps the last shape.")
         if props.mode == 'LOCAL':
             return tip("Simulate only the selected pieces. Stop or Esc keeps their last shape.")
         if props.mode == 'CONTINUE':
@@ -5417,7 +5454,10 @@ class AC9_OT_SimDress(bpy.types.Operator):
     def live_seam_folds(cls):
         return frozenset()
 
-    live_line_folds = live_seam_folds
+    @classmethod
+    def live_line_folds(cls):
+        active = cls._active_instance
+        return active._run.fold_lines if active is not None and active.mode == 'LIVE' else ()
 
     @classmethod
     def held_pieces(cls):
@@ -5448,8 +5488,9 @@ class AC9_OT_SimDress(bpy.types.Operator):
         from . import nedo
         props = context.scene.ac9_cloth_sim
         try:
-            if self.mode == 'LIVE':
-                raise MSG.error(ValueError, "Live interaction is unavailable with NeDO. Use the staged simulation.")
+            live = self.mode == 'LIVE'
+            if live and bpy.app.background:
+                raise MSG.error(ValueError, "Live needs a Blender window.")
             if context.mode != 'OBJECT':
                 raise MSG.error(ValueError, "Switch to Object Mode to simulate.")
             installation = nedo.require(context.preferences)
@@ -5463,7 +5504,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 self._local = sorted(on.intersection(PL.selected_pieces(context)))
                 if not self._local:
                     raise MSG.error(ValueError, "Local Sim did not start: select the pieces to simulate first")
-            continuing = self.mode == 'CONTINUE' or (self._local is not None and has_result(target))
+            continuing = self.mode == 'CONTINUE' or ((live or self._local is not None) and has_result(target))
             shown = None
             if continuing:
                 if not has_result(target):
@@ -5489,7 +5530,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 self.info, self._mesh, self._run = self._owner.prepare(
                     props.mesh_size, xinit_from=json.loads(self.xinit_from) if self.xinit_from else None,
                     continue_job=result.path if result else None, continue_shown=shown,
-                    redo=reset_pieces(target) if result else (), redo_shown=bool(result), local=self._local,
+                    redo=reset_pieces(target) if result else (), redo_shown=bool(result), local=self._local, live=live,
                     phase_at=point if isinstance(point, dict) else None,
                     nedo_installation=installation)
                 if self._local is not None:
@@ -5519,6 +5560,12 @@ class AC9_OT_SimDress(bpy.types.Operator):
             self._wm = context.window_manager
             self._window = context.window
             cls._active_instance = self
+            if live:
+                from .nedo_live import Controls, Preview
+                self._live_controls = Controls(self._owner.initial_owner, self._run, self._mesh.names,
+                                               ease=bool(self.info['settings']['ease_w_mm']))
+                sources = (*self._pieces, target) if target is not None else self._pieces
+                self._preview = Preview(context, self._mesh, self._run, self._frame, sources)
             if self._run.no_support:
                 self.report({'WARNING'}, MSG.message(NO_SUPPORT.strip()))
             if installation.backend_warning:
@@ -5537,11 +5584,13 @@ class AC9_OT_SimDress(bpy.types.Operator):
             return self._fail(context, exc)
 
     def _check_source(self, context):
-        self._owner.initial_owner.require(context)
+        self._owner.initial_owner.require(context, content=self._live_controls is None)
         objects = context.scene.objects
         target = self._target
         try:
+            preview = self._preview
             changed = (context.mode != 'OBJECT' or any(objects.get(ob.name) != ob for ob in self._pieces)
+                       or (preview is not None and context.view_layer != preview.layer)
                        or (target is not None and (objects.get(target.name) != target
                            or target.data != self._target_mesh or target.matrix_world != self._target_matrix)))
         except ReferenceError:
@@ -5551,17 +5600,32 @@ class AC9_OT_SimDress(bpy.types.Operator):
 
     def _step(self, context):
         self._check_source(context)
-        if self._keep_frames and self._run.stage_frame == 0:
-            self._stage_frames.append([self._run.positions_world_m()])
-        self._frame = self._run.step_frame(context.evaluated_depsgraph_get())
+        run = self._run
+        if self._live_controls is not None:
+            self._live_controls.sample(context)
+        first = run.positions_world_m() if self._keep_frames and run.stage_frame == 0 else None
+        frame = run.step_frame(context.evaluated_depsgraph_get())
+        # A stop or teardown during an in-flight frame must not publish it.
+        if type(self)._active_instance is not self or self._stop_requested:
+            return
+        self._check_source(context)
+        self._frame = _valid_positions(frame, len(self._mesh.flat))
         self._frames_done += 1
         if self._keep_frames:
+            if first is not None:
+                self._stage_frames.append([first])
             self._stage_frames[-1].append(self._frame)
+        if self._preview is not None:
+            self._preview.frame = self._frame
+            self._preview.redraw()
 
     def _status(self, context):
-        status = (MSG.message("Local Sim: frame {0}. Stop or Esc keeps the last shape.", self._frames_done)
-                  if self._local is not None else MSG.message("NeDO: stage {0}/{1}, frame {2}/{3}",
-                      self._run.stage_index + 1, len(self.info['stages']), self._frames_done, self._frame_count))
+        if self._live_controls is not None:
+            status = MSG.message("Live frame {0}. Ctrl-drag to grab.", self._frames_done)
+        else:
+            status = (MSG.message("Local Sim: frame {0}. Stop or Esc keeps the last shape.", self._frames_done)
+                      if self._local is not None else MSG.message("NeDO: stage {0}/{1}, frame {2}/{3}",
+                          self._run.stage_index + 1, len(self.info['stages']), self._frames_done, self._frame_count))
         MSG.set_status(context.scene.ac9_cloth_sim, status)
         if context.area is not None:
             context.area.tag_redraw()
@@ -5577,7 +5641,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
             return {'RUNNING_MODAL'}
         if (event.type == 'ESC' and event.value == 'PRESS') or _LK.is_stop_key(event) or self._stop_requested:
             same_scene = context.scene.session_uid == self._owner.initial_owner.scene
-            if same_scene and self._local is not None and self._frames_done:
+            if same_scene and (self._local is not None or self._live_controls is not None) and self._frames_done:
                 try:
                     return self._publish(context)
                 except Exception as exc:
@@ -5586,16 +5650,24 @@ class AC9_OT_SimDress(bpy.types.Operator):
             if same_scene:
                 MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Simulation cancelled."))
             return {'CANCELLED'}
-        if event.type != 'TIMER' or self._timer.time_duration == self._timer_elapsed:
-            return {'PASS_THROUGH'}
-        self._timer_elapsed = self._timer.time_duration
         try:
+            if event.type != 'TIMER' or self._timer.time_duration == self._timer_elapsed:
+                if self._preview is not None and self._preview.handle_event(context, event):
+                    return {'RUNNING_MODAL'}
+                return {'PASS_THROUGH'}
+            self._timer_elapsed = self._timer.time_duration
             self._step(context)
+            if type(self)._active_instance is not self:
+                return {'CANCELLED'}
+            if self._stop_requested:
+                return {'RUNNING_MODAL'}
             if self._run.finished:
                 return self._publish(context)
             self._status(context)
             return {'RUNNING_MODAL'}
         except Exception as exc:
+            if type(self)._active_instance is not self:
+                return {'CANCELLED'}
             return self._fail(context, exc)
 
     def _publish(self, context):
@@ -5617,6 +5689,20 @@ class AC9_OT_SimDress(bpy.types.Operator):
             return self._finish_result(context)
         inverse = np.asarray(self._target_matrix.inverted()) if target is not None else np.eye(4)
         local_m = frame @ inverse[:3, :3].T + inverse[:3, 3]
+        if self._live_controls is not None:
+            controls = self._live_controls
+            controls.sample(context)
+            build = self._owner.build
+            if controls.owner != build.owner:
+                if build.migration is not None:
+                    migrated = copy.deepcopy(controls.spec)
+                    props = context.scene.ac9_cloth_sim
+                    FA.migrate(migrated, props.fabric_weight, props.fabric_bending, [])
+                    build.migration = migrated
+                build.owner = controls.owner
+            self.info['stitches'] = controls.write_result(directory, build.migration)
+            self._preview.close()
+            self._preview = None
         np.save(directory / RN.FINAL, frame)
         cache_path = directory / RN.PC2
         frame_count = 0
@@ -5627,8 +5713,8 @@ class AC9_OT_SimDress(bpy.types.Operator):
             write_pc2(cache_path, all_frames @ inverse[:3, :3].T + inverse[:3, 3])
             frame_count = len(all_frames)
         elapsed = time.monotonic() - self._start_time
-        steps = [self._frames_done] if self._local is not None else list(self._run.stage_lengths)
-        self.info.update(mode=self.mode, button=self.button or ('LOCAL' if self._local is not None else 'SIMULATE'),
+        steps = [self._frames_done] if self.mode in {'LIVE', 'LOCAL'} else list(self._run.stage_lengths)
+        self.info.update(mode=self.mode, button=self.button or (self.mode if self.mode in {'LIVE', 'LOCAL'} else 'SIMULATE'),
                          stage_steps=steps,
                          wall_s=round(elapsed, 1), frames_cached=frame_count)
         with (directory / RN.JOB).open('w', encoding='utf-8') as stream:
@@ -5691,6 +5777,10 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 self._wm.event_timer_remove(timer)
             except (ReferenceError, RuntimeError):
                 pass
+        if self._preview is not None:
+            self._preview.close()
+            self._preview = None
+        self._live_controls = None
         owner, self._owner = self._owner, None
         if owner is not None:
             owner.abort()
@@ -6690,6 +6780,8 @@ def register():
     for handlers in (bpy.app.handlers.load_pre, bpy.app.handlers.undo_pre, bpy.app.handlers.redo_pre):
         if _stop_on_load not in handlers:
             handlers.append(_stop_on_load)
+    if _stop_live_on_save not in bpy.app.handlers.save_pre:
+        bpy.app.handlers.save_pre.append(_stop_live_on_save)
     for h in [h for h in bpy.app.handlers.undo_post if getattr(h, '__name__', '') == '_drop_missing_cache']:
         bpy.app.handlers.undo_post.remove(h)
     bpy.app.handlers.undo_post.append(_drop_missing_cache)
@@ -6705,6 +6797,8 @@ def unregister():
     _stop_on_load()
     JA.unregister()
     BR.unregister()
+    if _stop_live_on_save in bpy.app.handlers.save_pre:
+        bpy.app.handlers.save_pre.remove(_stop_live_on_save)
     for h in [h for h in bpy.app.handlers.load_post if getattr(h, '__name__', '') == '_wake_on_load']:
         bpy.app.handlers.load_post.remove(h)
     for t in (_wake_now, _standby_idle, _watch_run_window, _preload_tick):

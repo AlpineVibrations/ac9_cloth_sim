@@ -96,7 +96,7 @@ class AC9_OT_LivePlayKey(bpy.types.Operator):
             return False
         btn = D.AC9_OT_SimDress.running_button()
         if btn is not None:
-            return btn == 'SIMULATE'
+            return btn in {'SIMULATE', 'LIVE'}
         return D.AC9_OT_SimDress.poll(context)
 
     def execute(self, context):

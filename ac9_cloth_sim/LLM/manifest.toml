@@ -465,7 +465,7 @@ sha256 = "869cd605210a3d230c7ab6bcf691a41a872137a42fc68963a1a1f1f58e201357"
 
 [[sources]]
 path = "core/pattern_build.py"
-sha256 = "c7658be309819fc09bb464f3277ec885ed561aec454add8d7d862ab4f2a48da6"
+sha256 = "5ae3233be77242a6503e44f3745c10e2587f40ca1a7976ee5265b987dddb4bfe"
 
 [[sources]]
 path = "core/phase_from.py"
@@ -629,7 +629,7 @@ sha256 = "87f1bc4d6f573336130ab5c809aea58adc75efa566f9087480b95e409323a6c6"
 
 [[sources]]
 path = "draft_tool.py"
-sha256 = "41215da2bc277757b35ff10d5ed34f71abf9bf88c14e3ea195b65e24f5128ad6"
+sha256 = "9c4d0a7541e70286e5852bc0f6f8365031b5eec0cb0bb483a0370b51588d5a90"
 
 [[sources]]
 path = "drape_fbx.py"
@@ -637,7 +637,7 @@ sha256 = "5529c1b3326dadbaf1a94c1b183b2d70d3a8054e194b0d4987a0aef6c659c6c0"
 
 [[sources]]
 path = "dress.py"
-sha256 = "fd2bb5661264bec741768dfac566746a39dd0bd5f3607962106a415f35fa3759"
+sha256 = "553ecf53bdeeeb78b5a565364cba1ce23964cf1e44fae6a8bdf37c3b233d9180"
 
 [[sources]]
 path = "edit_window.py"
@@ -677,7 +677,7 @@ sha256 = "e00228240dbd8bac62419834c756d680a0ada8da0e610f020740d028456cc3c3"
 
 [[sources]]
 path = "i18n_ja.py"
-sha256 = "3fe5777a1e856139fbe362b9a1e63caa96ea101a90f11832085bf7404a6194dc"
+sha256 = "f6588968b8262beca8ad854e33e418393879cf4bdfc29aec2b00a6e42a8342b8"
 
 [[sources]]
 path = "icons.py"
@@ -697,7 +697,7 @@ sha256 = "47a7790e4025044db3872598fd96b62f116b91c67b0b4aae6d64320eee08712f"
 
 [[sources]]
 path = "live_key.py"
-sha256 = "4eaa8c89d8d1aa13272ae19847669c0aa349933e8ad0965d805fc97bded18c4f"
+sha256 = "8ffdd8fef8739eb8136d1fbc08586ad6802438505f6840f919f71cd499ee1bd6"
 
 [[sources]]
 path = "live_resume.py"
@@ -733,7 +733,11 @@ sha256 = "1016681c833375f56f0df8cd23ee9073bab1a54eab4f9f4070052e4f7b4b13f4"
 
 [[sources]]
 path = "nedo.py"
-sha256 = "ab44c8315a9f7047ecdfb5b6140a62df8989d63ee903b3e87071a63740ad7a26"
+sha256 = "9e69cd5afe666aab98bb6d208988ff15ddce95bb7853e6f8818af79c3d53ec67"
+
+[[sources]]
+path = "nedo_live.py"
+sha256 = "2a879b37186637d7076dbe24b09ef1a6366a78da4c90c9508a77a690db191c53"
 
 [[sources]]
 path = "notice.py"
@@ -1301,7 +1305,7 @@ sha256 = "cd0cfcd8cafae2009cba3ea0f5ab4a332cd1764f1aa382339e1073f502e59202"
 
 [[sources]]
 path = "tests/i18n_routes.py"
-sha256 = "c188d948a52bef8c80e44304aed2820737e5551fd68d68b12a06368b6ac037e0"
+sha256 = "e3f5cd65d284d8ae99680fdaad98c59116a85d3f35eccda8f6fdb62f66f339dc"
 
 [[sources]]
 path = "tests/i18n_source.py"
@@ -1930,6 +1934,10 @@ sha256 = "ec76669a956aad2c7006cd2d7a21207c060d10684fe237bd8dbbba1575643259"
 [[sources]]
 path = "tests/test_nedo_garment_controls.py"
 sha256 = "d1a6d29012274fbbc099ada78492a900e0d6511346bb504ffe6bcf982937679c"
+
+[[sources]]
+path = "tests/test_nedo_live.py"
+sha256 = "0116e82046dcc91584dd869732a5f9ab534af5a84bca2ae7bf8da948235ce22b"
 
 [[sources]]
 path = "tests/test_nedo_results.py"
@@ -2561,7 +2569,7 @@ sha256 = "9460d50e957832fe2674f42666386cf7377ad7ffa1d23369cb97b5e321e284eb"
 
 [[sources]]
 path = "ui.py"
-sha256 = "b3aec8b2508e62a765b2a33e42713b147244a7098fcf4f6cad4f57723605a73c"
+sha256 = "8d76e24205297637b4d51a7555a13939e5a62793993873918a467e217e6087a2"
 
 [[sources]]
 path = "undo_guard.py"

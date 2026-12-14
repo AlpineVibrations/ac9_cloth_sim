@@ -1023,6 +1023,7 @@ def _build(spec, h, stop):
     pid = {x['name']: i for i, x in enumerate(out_pieces)}
     pairs, pairs_off = set(), set()
     seam_of = {}                                  # stitch -> the spec seam id it came from (the first, if shared)
+    shared = set()
     for si, sm in enumerate(seams):
         for k in range(sm['n']):
             a = seam_vid.get((si, 0, k))
@@ -1036,10 +1037,14 @@ def _build(spec, h, stop):
             pr = tuple(sorted([(pid[a[0]], a[1]), (pid[b[0]], b[1])]))
             if sm['off']:
                 pairs_off.add(pr)
-                seam_of.setdefault(('off',) + pr, str(sm['id']))
+                first = seam_of.setdefault(('off',) + pr, str(sm['id']))
             else:
                 pairs.add(pr)
-                seam_of.setdefault(pr, str(sm['id']))
+                first = seam_of.setdefault(pr, str(sm['id']))
+            if first != str(sm['id']):
+                shared.add((pr, str(sm['id'])))
+    # Live must retain the other owner when one of two seams sharing a pair is switched off.
+    shared.update((pr, seam_of[('off',) + pr]) for pr in pairs_off & pairs)
     pairs = sorted(pairs)
     pairs_off = sorted(pairs_off - set(pairs))
     # the two sides of every seam as flat polylines, for easing (いせ込み): a seam whose sides differ in length gathers
@@ -1093,6 +1098,10 @@ def _build(spec, h, stop):
            'stitch_seam': np.array([seam_of[pr] for pr in pairs], dtype=str),
            'stitch_off': np.array([[a[0], a[1], b[0], b[1]] for a, b in pairs_off], np.int32).reshape(-1, 4),
            'stitch_off_seam': np.array([seam_of[('off',) + pr] for pr in pairs_off], dtype=str)}
+    if shared:
+        extra = sorted(shared)
+        pat['stitch_shared'] = np.array([[*a, *b] for (a, b), _ in extra], dtype=np.int32)
+        pat['stitch_shared_seam'] = np.array([sid for _, sid in extra], dtype=str)
     for i, x in enumerate(out_pieces):
         pat[f"V{i}"], pat[f"C{i}"], pat[f"Lf{i}"] = x['V'], x['cons'], x['Lf']
         if x.get('holes'):        # the rings cut out (layout mm), one after another, Hn their lengths: no key, no hole

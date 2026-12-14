@@ -5267,6 +5267,9 @@ def _store_internal_fold(context, selected, candidate):
 
 
 def _refold_entered(context, piece, line, value):
+    from . import dress
+    if f"{piece}|{line}" in dress.AC9_OT_SimDress.live_line_folds():
+        return None
     from . import place_fold as PF
     answer = PF.refold_pair(context, piece, line, value)
     if answer is not None and not answer[0]:
@@ -6031,8 +6034,7 @@ def draw_internal_tab(layout, context):
     length = fmt(context, S.polyline_len(it['pts']))
     sub.label(text=length, translate=False)
     hole = bool(it.get('hole'))
-    # while Live / Local Sim runs it takes the fold angle, its direction and end taper at once; Turns, Layers, the
-    # line's elastic and a hole are read when a run starts, so they are grayed (user 2026-11-16)
+    # Live takes the signed angle on meshed internal lines. The other settings require a new run.
     from . import ui as U
     L = U.live_running()
     # a hole says so in the Simulation Properties' summary; Fill Hole is in the Actions (user 2026-11-29)
@@ -6050,8 +6052,6 @@ def draw_internal_tab(layout, context):
     f.enabled = not hole            # a hole has no cloth to fold or shrink
     f.use_property_split = True
     f.use_property_decorate = False
-    # a line flat when the running Live began has no fold hinges: its angle, direction and taper wait for the next
-    # run, grayed as a seam's are (user 2026-11-25; set a small angle before starting to change it while running)
     from . import dress as _D
     from .core import fold_effect as FE         # when each fold field takes effect: one table
     folded = L and f"{name}|{lid}" in _D.AC9_OT_SimDress.live_line_folds()
@@ -6062,13 +6062,13 @@ def draw_internal_tab(layout, context):
             icon=U.live_icon(FE.live_now("ac9_iline_fold_angle", L, folded)))
     if waits:
         import textwrap
-        for k_, part in enumerate(textwrap.wrap(tx("This run began with the line flat: it folds from the next run"),
+        for k_, part in enumerate(textwrap.wrap(tx("This line needs a new simulation to change its fold"),
                                                 U._wrap_width(context))):
             f.label(text=part, icon='INFO' if k_ == 0 else 'BLANK1', translate=False)
     if _taper_ends(spec,s):
-        taper=f.row();taper.enabled=abs(context.scene.ac9_iline_fold)>1e-6 and FE.enabled("ac9_iline_end_taper",L,folded)
-        taper.prop(context.scene,"ac9_iline_end_taper",text=tx("Taper"),
-                   icon=U.live_icon(FE.live_now("ac9_iline_end_taper",L,folded)))
+        taper = f.row()
+        taper.enabled = abs(context.scene.ac9_iline_fold) > 1e-6 and FE.enabled("ac9_iline_end_taper", L, False)
+        taper.prop(context.scene, "ac9_iline_end_taper", text=tx("Taper"))
     # a line that stops inside the piece (a tuck's) folds by its angle while simulating, but has no two sides:
     # Moves and Layers grayed with why (user 2026-10-25)
     # asked only for a line with an angle: it meshes every piece when the pattern changed, and a line with none was

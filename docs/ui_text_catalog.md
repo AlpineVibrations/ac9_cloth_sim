@@ -18,7 +18,7 @@
 - 表の外（この表に載らない文）: 状態で変わるツールチップ（`description()` の戻り値）のうち見本の状態で通らない分岐、
   Blender 自身の文、実行ログ（`log()`）と問題の記録（`mark()`、英語のまま）、ソルバーの別プロセスの文。
 
-全 2368 行・訳あり 2327・未訳 41・印あり 2344（引き継ぎ 2284・新規 52・英語変更 4・訳変更 7・場所変更 145）・確認済み 24・検査の外 423・最後に変わった版が未公開 46
+全 2374 行・訳あり 2327・未訳 47・印あり 2350（引き継ぎ 2283・新規 60・英語変更 3・訳変更 7・場所変更 145）・確認済み 24・検査の外 423・最後に変わった版が未公開 53
 
 | 印 | 機能 | 種類 | 英語 | 日本語 | 使う場所 | 初めて見た日 | 最後に変わった日 | 初めて出た版 | 最後に変わった版 | 確認日 | 前の英語 | メモ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -610,7 +610,7 @@
 | 引き継ぎ | draft_tool.py | 報告 | The parallel line leaves the piece; reduce the distance | 平行線が型紙の外に出ます。距離を小さくしてください | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | The piece states, from the right-click menu of a placed or dressed piece: all four, the current one grayed | 配置済み・着せたピースの右クリックから選ぶピースの状態です。4つすべてを出し、今の状態はグレーになります | AC9_MT_SimContextState | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | The width of its bounding box | 外接する箱の幅 | AC9_OT_SimSetGap.width / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | draft_tool.py | 画面の文 | This run began with the line flat: it folds from the next run | この実行は線が平らな状態で開始しました。次の実行から折り曲げます | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
+| 未訳・新規 | draft_tool.py | 画面の文 | This line needs a new simulation to change its fold |  | draft_tool.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | To the Outline | 外周まで | AC9_OT_SimParallelLine.extend | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | ツールチップ | Toggle pattern editing together; relinking keeps the selected pattern and replaces its partner's outline | 型紙の形の連動を切り替えます。再連動では選択側の型紙を残し、相手の外形をミラー形状にそろえます | AC9_OT_SimPatternPairLink | 2026-12-02 | 2026-12-02 | 0.6.0 | 0.6.0 | 2026-12-02 |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | Transform Picked | 選んだ物を変形 | AC9_OT_SimPatternTransform | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -710,6 +710,7 @@
 | 引き継ぎ | dress.py | ボタン名 | AC9 Simulation Log | AC9 シミュレーションのログ | AC9_OT_SimLog | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | After a simulation: return to the adjusted shapes as they were when it started (Part to Seam, Band on Edge and hand moves kept). With no simulation: return to the prepared shapes before Part to Seam and Band on Edge, keeping hand moves, mesh edits and folds. Selected pieces only; nothing selected returns the whole garment. Back to Placed Shape also discards hand moves | シミュレーション後: シミュレーションを始めたときの調整した形に戻します（縫い目へ寄せた形・縁に載せた形・手で動かした位置は残します）。シミュレーション前: 縫い目へ寄せる・縁に載せる前の準備した形に戻します。手で動かした位置・頂点の編集・折りは残します。選択中のピースだけ、何も選んでいないときは服全体を戻します。「配置した形に戻す」は手で動かした分も捨てます | AC9_OT_SimReset | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Back to adjusted shape: the next Simulate run dresses from the adjusted shapes | 調整した形に戻しました: 次のシミュレートは調整した形から着せ付けます | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 新規 | dress.py | tip / 実行時の文 | Ctrl-drag the cloth while it simulates. Stop or Esc keeps the last shape. | シミュレーション中に Ctrl を押しながら布をドラッグできます。停止または Esc で最後の形を保持します。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Delete the folders of the older Simulate runs of this file's garments (beside the .blend and in the temporary folders). The latest run of each garment is kept, and the garments' shapes and frames do not change. Deleted at once, not to the Recycle Bin | このファイルの服の、古いシミュレートの結果フォルダを消します（.blend の隣と一時フォルダ）。服ごとに最新の 1 回は残し、服の形とフレームは変わりません。ごみ箱を通さずすぐ消します | AC9_OT_SimCleanUp | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Delete the frames of the last Simulate run and their files: the garment keeps the shape it shows, and Simulate still goes on from it. The frames cannot be brought back (Ctrl+Z gives the shape back, not the frames) | 前回のシミュレートのフレームとそのファイルを消します。服は表示中の形のままで、シミュレートはそこから続けられます。フレームは戻せません（Ctrl+Z で戻るのは形だけです） | AC9_OT_SimDeleteCache | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | Delete the Simulate frames. The garment keeps the shape shown | シミュレートのフレームを削除します。服は今見えている形のまま残ります | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -724,7 +725,8 @@
 | 引き継ぎ | dress.py | ツールチップ | Keep the folder of every run beside the .blend. Off: only the latest run of each garment is kept, the older runs' folders are deleted. The .blend holds the result either way; a deleted folder only takes its frames with it | .blendの隣にすべての実行のフォルダを残します。オフ: 服ごとに最新の実行だけを残し、古い実行のフォルダは消します。結果はどちらでも.blendの中にあり、消えるのはそのフォルダの途中経過だけです | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | Layer has no effect on {0}: all {1} of its vertices are next to a seam joining it to another layer (there the usual contact holds) | {0} のレイヤーは効きません: {1} 点すべてが、別のレイヤーのピースとつなぐ縫い目の近くにあります（そこでは普通の当たりになります） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | Layer reaches {1} of {2} vertices of {0}: the rest are next to a seam joining it to another layer (there the usual contact holds) | {0} のレイヤーが効くのは {2} 点のうち {1} 点だけです: 残りは、別のレイヤーのピースとつなぐ縫い目の近くにあります（そこでは普通の当たりになります） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | dress.py | tip / 報告 / 実行時の文 | Live interaction is unavailable with NeDO. Use the staged simulation. | NeDO ではライブ操作はまだ使えません。段階シミュレーションを使ってください。 | dress.py | 2026-12-13 | 2026-12-14 | 未公開 | 未公開 |  | Live and Local Sim are unavailable with NeDO. Use the staged simulation. |  |
+| 未訳・新規 | dress.py | 報告 | Live frame {0}. Ctrl-drag to grab. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 未訳・新規 | dress.py | 報告 | Live needs a Blender window. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 新規 | dress.py | 報告 | Local Sim did not start: select the pieces to simulate first | ローカルシムを始めませんでした: 先にシミュレートするピースを選んでください | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 未訳・新規 | dress.py | 報告 | Local Sim needs the displayed garment's mesh layout. Use Phase Sim after changing the pattern or Particle Distance. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 未訳・新規 | dress.py | 報告 | Local Sim: frame {0}. Stop or Esc keeps the last shape. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
@@ -1002,6 +1004,9 @@
 | 未訳・新規 | nedo.py | 報告 | The NeDO start contains invalid coordinates or no triangles. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 未訳・新規 | nedo.py | 報告 | The NeDO start contains invalid coordinates. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 未訳・新規 | nedo.py | 報告 | There are no active pieces in the NeDO sewing plan. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 未訳・新規 | nedo_live.py | 報告 | Change seams that use Ease before starting Live. |  | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 未訳・新規 | nedo_live.py | 報告 | NeDO cannot enable a seam fold or a shaped seam path during Live. |  | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 未訳・新規 | nedo_live.py | 報告 | The pattern changed during simulation. Start the simulation again. |  | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | + mountain, - valley, seen from the pattern's face; 0 = no fold | 布の表から見て + は山折り、- は谷折り、0 = 折りなし | AC9_OT_SimSetFold.deg / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | , {0} of yours kept | 、あなたが決めた {0} 個はそのまま | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | 3D drape: {0} / {1} BOM seams found | 着せ上がり: BOM の縫い目 {0} / {1} を確認 | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1680,6 +1685,7 @@
 | 引き継ぎ | tool_tab.py | 画面の文 | id: {0} | ID: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | Lengths & Notches | 長さと合印 | AC9_PT_ToolSeamWalk | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Linked | 連動中 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
+| 新規 | tool_tab.py | ボタン名 | Live | ライブ | AC9_PT_ToolRun | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ・場所変更 | tool_tab.py | ボタン名 | Local Sim | ローカルシム | AC9_PT_ToolRun | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 項目名 | Location | 位置 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Location & Rotation | 位置と回転 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |

@@ -176,7 +176,7 @@ class NedoCloth:
         self._collider_objects = tuple(collider_objects)
         self.colliders.begin_frame(self._collider_objects, depsgraph)
 
-    def step_substep(self, index, count):
+    def step_substep(self, index, count, *, attachment_ids=None, attachment_targets=None):
         """Advance one zero-based substep using the current frame's colliders."""
         if not 0 <= index < count:
             raise ValueError('Invalid NeDO substep index')
@@ -189,6 +189,7 @@ class NedoCloth:
         )
         self.solver.step(self.state, self._core.SimControl(
             pin_targets=self._pin_targets if self.solver.has_pins else None,
+            attachment_ids=attachment_ids, attachment_targets=attachment_targets,
             body_points=points, body_disp=displacement, body_normals=normals,
             body_mesh_prev_verts=previous, body_mesh_verts=current, body_mesh_faces=faces,
         ))
@@ -373,7 +374,7 @@ class NedoRun:
     """Step an AC9 sewing plan on Blender's main thread and read full world-meter frames."""
 
     def __init__(self, installation, mesh, stages, *, body=None, obstacles=(), obstacle_meshes=(), floor=False,
-                 depsgraph=None, pin_vertices=(), stitch_seams=None, fold_lines=None, local=False):
+                 depsgraph=None, pin_vertices=(), stitch_seams=None, fold_lines=None, local=False, seams_off=None):
         self._installation = installation
         self._mesh = mesh
         self._initial_mm = np.array(mesh.initial, dtype=np.float64, copy=True)
@@ -391,6 +392,9 @@ class NedoRun:
             raise MSG.error(NedoRunError, "Invalid NeDO pin vertex.")
         self._pin_vertices[pins] = True
         self._fold_lines = fold_lines or {}
+        self._live = seams_off is not None
+        self._seams_off = frozenset(seams_off or ())
+        self._grab = None
         self._temporary = []
 
         self._body = body
@@ -408,7 +412,8 @@ class NedoRun:
         if self.no_support:
             self._stages = recipe.without_support(self._stages)
         for label, cfg in self._stages:
-            if int(cfg['frames']) < 1 and not (local and int(cfg['frames']) == 0 and len(self._stages) == 1):
+            until_stopped = (local or self._live) and int(cfg['frames']) == 0 and len(self._stages) == 1
+            if int(cfg['frames']) < 1 and not until_stopped:
                 raise MSG.error(NedoRunError, "NeDO needs a finite frame count for {0}.", label)
             if self._stitch_seams is None and any('seam' in row for row in cfg.get('stitch_delay', ())):
                 raise MSG.error(NedoRunError, "NeDO needs seam IDs for this sewing plan.")
@@ -436,6 +441,31 @@ class NedoRun:
         self.stage_frame = 0
         self._failure = None
         self._enter_stage()
+
+    @property
+    def fold_lines(self):
+        return self._fold_lines.keys()
+
+    def update_live(self, *, seams_off, folds, frozen, gravity):
+        """Apply interactive settings to the next frame of the one-stage Live run."""
+        cfg = self._stages[0][1]
+        seams_off = frozenset(seams_off)
+        frozen = sorted(frozen)
+        if (seams_off != self._seams_off or folds != (cfg.get('fold_deg') or {})
+                or frozen != sorted(cfg.get('frozen_pieces') or ())):
+            self._seams_off = seams_off
+            cfg.update(fold_deg=folds, frozen_pieces=frozen)
+            self._build_cloth(cfg, keep_velocity=True)
+        config = self._cloth.solver.config
+        magnitude = abs(float(cfg.get('gravity_z', -9.81))) if gravity else 0.0
+        if config.gravity != magnitude:
+            config.gravity = magnitude
+            self._cloth.state.history = None
+
+    def set_grab(self, vertices, targets_world_m):
+        """Queue a soft positional attachment. An empty selection releases it."""
+        self._grab = (np.asarray(vertices, dtype=np.int32),
+                      self._installation.bridge.blender_to_nedo(targets_world_m)) if len(vertices) else None
 
     def _validate_start(self):
         mesh = self._mesh
@@ -509,6 +539,8 @@ class NedoRun:
         mesh = self._mesh
         v, f = self._vertices, self._faces
         self._sewing = self._enabled & (self._starts <= self.stage_frame)
+        if self._live:
+            self._sewing &= ~np.isin(self._stitch_seams, tuple(self._seams_off))
         temporary = self._temporary[self.stage_index]
         temporary = temporary[(self._local[temporary] >= 0).all(axis=1)]
         pairs = np.vstack((mesh.stitches[self._sewing], temporary))
@@ -533,9 +565,13 @@ class NedoRun:
                                material_scales=scales, filter_rings=int(cfg.get('filter_rings', 2)),
                                colliders=self.colliders, folds=folds)
         if old is not None:
+            pinned = old.solver.model.pinned | self._cloth.solver.model.pinned
             for field in ('velocity', 'previous_velocity'):
-                setattr(self._cloth.state, field, getattr(old.state, field))
-            self._cloth._pin_targets = old._pin_targets
+                velocity = getattr(old.state, field)
+                if velocity is not None:
+                    velocity = velocity.copy()
+                    velocity[pinned] = 0.0
+                setattr(self._cloth.state, field, velocity)
 
     def _check_seams(self):
         pairs = self._active_stitches
@@ -566,12 +602,24 @@ class NedoRun:
         try:
             state = self._cloth.state
             rest_changed = self._rest is not None and self._rest.apply(state, self.stage_frame + 1)
+            ids = targets = None
+            if self._grab is not None:
+                vertices, targets = self._grab
+                ids = self._local[vertices]
+                free = ~self._cloth.solver.model.pinned[ids]
+                ids, targets = ids[free], targets[free]
+                # A pointer can move across the whole viewport between frames.
+                # Limit the target displacement per frame to keep the drag stable.
+                start = state.positions[ids]
+                delta = targets - start
+                distance = np.linalg.norm(delta, axis=1, keepdims=True)
+                targets = start + delta * (0.02 / np.maximum(0.02, distance))
             # The learned update scale can run away on a pinned seam. Keep physical
             # velocities and contacts, and restart the optimizer's history each frame.
-            if self._cloth.solver.has_pins or rest_changed:
+            if self._cloth.solver.has_pins or rest_changed or self._grab is not None:
                 state.history = None
             for i in range(count):
-                self._cloth.step_substep(i, count)
+                self._cloth.step_substep(i, count, attachment_ids=ids, attachment_targets=targets)
             self._world_m[self._vertices] = self._cloth.positions_world_m()
             frame = self.positions_world_m()
             self.stage_frame += 1

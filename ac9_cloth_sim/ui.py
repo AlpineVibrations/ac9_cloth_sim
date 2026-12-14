@@ -90,6 +90,7 @@ def view_text_origin(context, top=150):
 # panel down (user 2026-12-01).
 LIVE_ICON = 'REC'
 LIVE_STATES = ('active', 'freeze')
+LIVE_LABEL = "Live"
 # the folds' fields come from core/fold_effect (when each fold field takes effect)
 from .core import fold_effect as _FE
 
@@ -97,7 +98,7 @@ from .core import fold_effect as _FE
 def live_running():
     """True while a run accepts changes to the solver controls."""
     from . import dress as D
-    return D.AC9_OT_SimDress.running_button() == 'LIVE'
+    return D.AC9_OT_SimDress.running() == 'LIVE'
 
 
 def live_icon(live):
@@ -113,6 +114,14 @@ def draw_run(layout, context, status=True):
     col = layout.column(align=True)
     col.operator("ac9_cloth_sim.update_3d", text="Stop" if run else S.run_name('LIVE'),
                  icon='PAUSE' if run else 'PLAY', depress=bool(run))
+    live = col.row(align=True)
+    start_live = live.row(align=True)
+    start_live.enabled = run is None
+    op = start_live.operator(D.AC9_OT_SimDress.bl_idname, text=LIVE_LABEL, text_ctxt=CTX, icon='PLAY')
+    op.mode = op.button = 'LIVE'
+    gravity = live.row(align=True)
+    gravity.enabled = run in {None, 'LIVE'}
+    gravity.prop(p, "live_gravity", icon=live_icon(run == 'LIVE'))
     local = col.row(align=True)
     local.enabled = run is None
     op = local.operator(D.AC9_OT_SimDress.bl_idname, text=S.run_name('LOCAL'))
@@ -1432,7 +1441,7 @@ def draw_result(layout, spec, box=False):
         box.label(text_ctxt=CTX, text="Shape stays in garment")
         return True
     # CONTINUE was pressed as Phase Sim (the result line names the button)
-    what = (S.RUN_NAMES.get(ri.get('button'))
+    what = (LIVE_LABEL if ri.get('nedo_live') else S.RUN_NAMES.get(ri.get('button'))
             or S.RUN_NAMES.get({'CONTINUE': 'START'}.get(ri['mode'], ri['mode']), ri['mode']))
     stopped = tx(" (stopped)") if ri.get('error') else ""
     box.label(text=tx("Result: {0}{1} {2}", tx(what), stopped, ri['when']), icon='CHECKMARK')

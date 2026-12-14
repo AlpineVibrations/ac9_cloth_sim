@@ -64,7 +64,7 @@ With **Keep Simulate Frames**, AC9 attaches the job's PC2 to the garment, sets t
 
 Phase Sim continues from the displayed frame of a matching NeDO run at that frame's place in the plan. Velocity and contact history start fresh. A resumed run starts a new cache at the displayed frame. The first frame starts from placement, and a completed plan or a result with no matching cache goes on from the shown shape with the Continue stages.
 
-Local Sim advances only the selected pieces and constraints between them. Set Gravity before starting. Stop or Esc keeps the latest valid frame. The result goes into the adjusted pieces when starting from placement, or into the garment when its mesh layout still matches. In the latter case the other pieces keep the coordinates shown when the run started. Local Sim keeps the last shape only. Live editing and grabbing are part of N7.
+Local Sim advances only the selected pieces and constraints between them. Set Gravity before starting. Stop or Esc keeps the latest valid frame. The result goes into the adjusted pieces when starting from placement, or into the garment when its mesh layout still matches. In the latter case the other pieces keep the coordinates shown when the run started. Local Sim keeps the last shape only.
 
 | Control | NeDO mapping and remaining work |
 | --- | --- |
@@ -77,6 +77,14 @@ Local Sim advances only the selected pieces and constraints between them. Set Gr
 | Body tape attachments | Enabled attachments on the simulated pieces are refused even in files from before the tool was hidden. The existing control slides along a tape with a capped pull per unit length. Parity needs a moving nearest-point target and a capped, length-weighted force. |
 
 [The N6 Blender operator test](../ac9_cloth_sim/tests/test_nedo_garment_controls.py) covers Phase and Local Sim plus supported fasteners and preflight refusals. On macOS ARM64 with Blender 5.3.0 and NeDO 1.6.2, native and NumPy both pulled the tack, fastened button and closed zipper tooth below a 3 mm gap. [The NeDO cloth tests](../ac9_cloth_sim/tests/test_nedo_cloth.py) measured the elastic swatch's 20 mm edges at 18 mm along the elastic and 20 mm across it on both backends.
+
+## N7 Live interaction
+
+Select **Live** alongside **Simulate** to start from the displayed garment or the adjusted pieces. Ctrl-drag a patch in the 3D viewport and release the mouse to let it settle. Toggle **Gravity**, switch seams **On** or **Off**, change **Freeze**, or change the signed angle of a meshed internal crease while Live runs. These edits take effect between frames. Seam, fold and pin changes rebuild NeDO's constraints and contact neighborhoods from the last shape. Compatible velocities carry over. A shared stitch stays active as long as one seam still owns it.
+
+**Stop** or Esc makes the latest complete frame the editable garment. **Keep Simulate Frames** also keeps the completed frames for playback. Restart uses the frame on screen and initializes fresh solver history. The shaded preview leaves the source mesh untouched. Saving, opening another file, changing scenes, or disabling the add-on discards the preview and restores the source display.
+
+Seam paths, seam folds and advanced folds retain the N6 limitations. With experimental Ease enabled, change seam states before starting Live so the rest shape can be recalculated. Run [the N7 GUI test](../ac9_cloth_sim/tests/test_nedo_live.py) with simulated mouse input on native and NumPy. It checks grab and release, shared seam toggles, folds, gravity, cached-frame restart, stopping during a step, saving, file load and teardown.
 
 ## CLT work order
 
