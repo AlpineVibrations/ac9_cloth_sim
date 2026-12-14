@@ -18,7 +18,7 @@
 - 表の外（この表に載らない文）: 状態で変わるツールチップ（`description()` の戻り値）のうち見本の状態で通らない分岐、
   Blender 自身の文、実行ログ（`log()`）と問題の記録（`mark()`、英語のまま）、ソルバーの別プロセスの文。
 
-全 2357 行・訳あり 2328・未訳 29・印あり 2333（引き継ぎ 2287・新規 39・英語変更 3・訳変更 7・場所変更 142）・確認済み 24・検査の外 425・最後に変わった版が未公開 31
+全 2356 行・訳あり 2328・未訳 28・印あり 2332（引き継ぎ 2287・新規 38・英語変更 3・訳変更 7・場所変更 142）・確認済み 24・検査の外 425・最後に変わった版が未公開 30
 
 | 印 | 機能 | 種類 | 英語 | 日本語 | 使う場所 | 初めて見た日 | 最後に変わった日 | 初めて出た版 | 最後に変わった版 | 確認日 | 前の英語 | メモ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -763,7 +763,6 @@
 | 引き継ぎ | dress.py | 報告 | the start of {0} has triangles squashed flat, which the solver cannot take: put it back with Back to Placed Shape (a simulated piece: Back to Adjusted Shape first) and place it again | {0} の開始の形に、つぶれた三角形があります（ソルバーが受け取れません）。「配置した形に戻す」で戻して置き直してください（シミュレーション済みのピースは先に「調整した形に戻す」） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the start of {0}, carried from the last result onto the new mesh, has triangles squashed flat, which the solver cannot take: set Particle Distance back, or Reset the piece and run again | 前の結果から新しい網目へ写した {0} の開始の形に、つぶれた三角形があります（ソルバーが受け取れません）。粒子間隔を元に戻すか、そのピースをリセットしてからもう一度回してください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | The unit a new garment starts in, when the scene still has the default units. Pressing a unit in Setup sets it | シーンの単位が初期設定のままのとき、新しい服に使う単位です。セットアップで単位を押すと設定されます | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | This garment cannot continue yet. Restart from the placement. |  | dress.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Too many points for Simulate: {0} (up to {1}). Make Particle Distance coarser | シミュレートに使える点の数を超えています: {0}（上限 {1}）。粒子間隔を大きくしてください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Use the selected objects (a garment already simulated, an accessory) as static collision objects for the next simulation, or stop using them | 選択したオブジェクト（シミュレート済みの服、付属品）を、次のシミュレーションの固定コリジョンとして使います。または使用をやめます | AC9_OT_SimCollider | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | When an action in the 3D view or the pattern view cannot be done, show why next to the cursor as well as in the status bar | 3D ビューまたは型紙ビューで操作を実行できなかった場合、その理由をステータスバーに加えてマウスカーソル付近にも表示します | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -776,6 +775,7 @@
 | 引き継ぎ | dress.py | 報告 | {0}: material points changed by {1} mm during resume | {0}: 再開時に布上の対応点が{1} mmずれたため、以前の形を保持します | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | {0}; temporary resource cleanup failed: {1} | {0}。一時データの片付けに失敗しました: {1} | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | {0}{1} back to the adjusted shape (Place or G / R moves them); the next Simulate run sews {2} piece(s) on, the rest goes on | {0}{1} を調整した形に戻しました（配置または G / R で動かせます）。次のシミュレートで {2} 個のピースを縫い付け、残りは続行します | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 引き継ぎ・場所変更 | dress.py / garment_view.py / messages.py | 報告 / 実行時の文 / 画面の文 | The next run starts from the garment as shown | 次の実行は表示中の服から始まります | dress.py / garment_view.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py / messages.py | 報告 / 実行時の文 | frames deleted ({0} files), the shape shown kept | フレームを削除しました（{0} ファイル）。表示中の形は残っています | dress.py / messages.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | dress.py / messages.py | 報告 / 実行時の文 | No old runs to delete | 消す古い結果はありません | dress.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | dress.py / messages.py | 報告 / 実行時の文 | Nothing deleted | 何も消していません | dress.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -806,7 +806,6 @@
 | 引き継ぎ | garment_view.py | ボタン名 | Recheck Garment Ownership | 所属を再確認 | AC9_OT_RecheckGarmentOwner | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | garment_view.py | 画面の文 | The saved run does not match the garment shown | 保存された実行が表示中の服と合いません | garment_view.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | garment_view.py | ボタン名 | Use the Shown Garment | 表示中の衣服から続ける | AC9_OT_UseShownGarment | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・場所変更 | garment_view.py / messages.py | 報告 / 実行時の文 / 画面の文 | The next run starts from the garment as shown | 次の実行は表示中の服から始まります | garment_view.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・訳変更 | guide_edit.py | ツールチップ | Edit the placement guides by hand: each becomes a wire cylinder to move (G), turn (R) and scale (S, the radius; along its axis, the length). With Mirror on, a left / right pair follows as its mirror image. Done puts the adjusted shapes back on the new guides | 配置ガイドを手で編集します。それぞれがワイヤーの円柱になり、移動（G）、回転（R）、スケール（S: 半径、軸方向は長さ）ができます。ミラーがオンなら、左右のペアはミラー像として連動します。完了で、調整した形を新しいガイドに合わせて置き直します | AC9_OT_SimEditGuides | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | guide_edit.py | 報告 | {0} guides to move: G / R / S, then Done | 動かすガイド {0} 本: G / R / S のあと完了 | guide_edit.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・訳変更・場所変更 | guide_edit.py / messages.py | 報告 / 実行時の文 | ; adjusted shapes made again on them | 。調整した形をその上に作り直しました | guide_edit.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |

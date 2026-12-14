@@ -6637,11 +6637,7 @@ class AC9_OT_SimUpdate3D(bpy.types.Operator):
             return {'CANCELLED'}
         spec = store.get(context)[0]
         g = DR.garment(spec)
-        mode = 'CONTINUE' if DR.job_of(g) else 'START'
-        if mode == 'CONTINUE' and DR.phase_point(context, g) == 'start':
-            # the first frame of the last Phase Sim on screen: that run again from the placement, the pieces put back
-            # by Reset from their placed objects (read by the run, so not written into the garment first)
-            mode = 'START'
+        mode = 'CONTINUE' if DR.has_result(g) else 'START'
         try:
             result = bpy.ops.ac9_cloth_sim.dress('INVOKE_DEFAULT', mode=mode, button='SIMULATE')
             # Dress owns the modal handler. Leave Blender free to release this dispatch operator.

@@ -48,9 +48,17 @@ The material transfer uses NeDO's cotton preset as the reference for AC9 Cotton 
 
 The **Simulate** button and its shortcut start the staged NeDO run. Blender advances one solver frame per modal timer tick. **Stop** and Esc cancel between frames. The placed pieces or previous garment stay on screen while the run advances. AC9 publishes the final mesh only after all stages succeed. Cancellation, a solver error, a deleted input or a file change releases the active run and discards its unpublished output.
 
-AC9 samples the chosen body and Collision objects on Blender's main thread. It reads other AC9 garments at their displayed shape and keeps their caches intact. Simulate leaves the scene frame range and current frame in place. **Keep Simulate Frames** records stage arrays and a PC2 file alongside the result. Timeline playback and cache recovery are covered by N5. Live interaction and Local Sim report that they are unavailable.
+AC9 samples the chosen body and Collision objects on Blender's main thread. It reads other AC9 garments at their displayed shape and keeps their caches intact. Live interaction and Local Sim report that they are unavailable.
 
 Run [the N4 Blender test](../ac9_cloth_sim/tests/test_nedo_simulate.py) in a disposable profile. It invokes the operator behind the actual Simulate and Stop buttons with two 140 mm panels on a synthetic shoulder collider. Blender 5.3.0 on macOS ARM64 with NeDO 1.6.2 closed the 20 mm gap to 0.007 mm on the native backend and 0.009 mm on NumPy. The cloth dropped by an average of about 64 mm and cleared the floor by more than 1.9 mm on both backends. The modal test checks that cancellation, solver failure, deletion, file load and unregister leave no active run or unpublished result. A process-launch audit and a second NeDO cloth object check solver and scene isolation.
+
+## N5 Edit and reopen results
+
+Simulate and Continue start from the garment on screen, including a playing frame or a frame baked with **Fix This Frame**. NeDO initializes fresh state from those coordinates and the flat pattern. If the result index is missing or disagrees with the editable mesh, AC9 reads the piece layout from the mesh. **Back to Adjusted Shape** restores placement, and **To AC9 Cloth Retopo** exports the displayed shape with its flat layout and closed stitches.
+
+With **Keep Simulate Frames**, AC9 attaches the job's PC2 to the garment, sets the timeline to its sample range, and stores the final shape in the editable base mesh. With the option off, Simulate keeps the current timeline. Saving copies the result beside the `.blend` when it lives elsewhere. Moving the `.blend` with its `AC9_ClothSim_jobs` folder keeps playback available. Opening the `.blend` alone keeps the last editable shape. Undo and redo restore the scene and its result references. Playback requires the referenced cache files.
+
+[The N5 Blender test](../ac9_cloth_sim/tests/test_nedo_results.py) exercises the result workflow in a disposable GUI profile, including a saved garment with a Newton checkpoint, stale and missing results, and cancellation with and without valid frames.
 
 ## CLT work order
 

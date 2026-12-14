@@ -505,7 +505,7 @@ sha256 = "7ccc042aae5b958159492546dc4c3b6a8b6fea9f0c37c46c9a5828e45cb03498"
 
 [[sources]]
 path = "core/result_names.py"
-sha256 = "f6906a5033cc2bdc4f554e9a07e47ba95d4774c859860e20f07d1783515610c8"
+sha256 = "c382a40e5b4a6ea7b6bebc3aa069af8763761b0162fc5d1a901959116493cfb2"
 
 [[sources]]
 path = "core/roles.py"
@@ -629,7 +629,7 @@ sha256 = "87f1bc4d6f573336130ab5c809aea58adc75efa566f9087480b95e409323a6c6"
 
 [[sources]]
 path = "draft_tool.py"
-sha256 = "06458bb8b83d4a0bcd28070c237890cf97dce1f475cdcbedcbf4a7d276613220"
+sha256 = "41215da2bc277757b35ff10d5ed34f71abf9bf88c14e3ea195b65e24f5128ad6"
 
 [[sources]]
 path = "drape_fbx.py"
@@ -637,7 +637,7 @@ sha256 = "5529c1b3326dadbaf1a94c1b183b2d70d3a8054e194b0d4987a0aef6c659c6c0"
 
 [[sources]]
 path = "dress.py"
-sha256 = "7c3e897d0b13b95741df3b33c4e162a52753d518bbeb7c79cd0734d6a3348c42"
+sha256 = "631ec895d6d114b84fd8de31cd27688971eb6ec74ebdf56186e05315899e49dd"
 
 [[sources]]
 path = "edit_window.py"
@@ -645,7 +645,7 @@ sha256 = "498ee0340b4e9a340269b81cc9c53aaa8684a971febcc53734ebb4b7bfe45201"
 
 [[sources]]
 path = "export_retopo.py"
-sha256 = "936125bf0e0039bd740551653a12ec41cc7739d76e966b9a2de65754881d9562"
+sha256 = "731cda99b418a66822182495f78624cc658bf2299a123ffcd8121a7cac916704"
 
 [[sources]]
 path = "fold_sides.py"
@@ -661,7 +661,7 @@ sha256 = "1db1f05b4b2ebf8a25281e7b6cd35b90791b29f78e249af4d6bd1c901c484617"
 
 [[sources]]
 path = "garment_view.py"
-sha256 = "a236b74590acb8e630451cf523f3953eccae126760498092fde908637c2cf2f7"
+sha256 = "b873a8809367d7b437ffb9c4b689f1f04f7910f9afd14967e4b1e57cbfbc3e54"
 
 [[sources]]
 path = "guide_edit.py"
@@ -685,7 +685,7 @@ sha256 = "dc703ac2fe7dead52eb946e3b442ff0f0d9dc0d90b9ec0d84530ce222fe98fd0"
 
 [[sources]]
 path = "job_archive.py"
-sha256 = "b3d75ae11ea5140aeeaac10f809b95fa3f3ad961d7ae6084b37c2f4f9c1df371"
+sha256 = "3149b347f33f050261b79f01760d7990942d3ab588ab19347d5c56c3fe2c4691"
 
 [[sources]]
 path = "latency_trace.py"
@@ -1701,7 +1701,7 @@ sha256 = "6c0791a8d1d261f42313d8d6218afb194d2e345cdf78e077c7fc29d210876865"
 
 [[sources]]
 path = "tests/test_job_archive.py"
-sha256 = "a5bac4bd035b559237f8cf01ae2e36ba9c924802f2f782e6076b6b2c82328261"
+sha256 = "17cf7dae80db62a0fcebec13b1f610dd9ce0624f463c411f291854fb70d5c904"
 
 [[sources]]
 path = "tests/test_job_cancel.py"
@@ -1928,8 +1928,12 @@ path = "tests/test_nedo_cloth.py"
 sha256 = "2a6e3a7864813f3d9a3412938bc3ba55e066998c44c12916db31879d32cba173"
 
 [[sources]]
+path = "tests/test_nedo_results.py"
+sha256 = "0f272a1161d26378473f461a4a0b27a6ee4f87e3aa84da605b3da3e4e05a5698"
+
+[[sources]]
 path = "tests/test_nedo_simulate.py"
-sha256 = "a6c5aee4fadbec64a3ae3206e1f4c219567fddf6fd537d535b548863d4246876"
+sha256 = "8e535ad08e992803e84069aa393943d0f35925237c446ed8da89327b87ce58dd"
 
 [[sources]]
 path = "tests/test_newton_digest_cache.py"

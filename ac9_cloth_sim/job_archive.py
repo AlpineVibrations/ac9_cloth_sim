@@ -9,6 +9,7 @@ import time
 import bpy
 
 from .core import job_workspace as W
+from .core.result_names import PC2
 from .solver.lifecycle_trace import mark
 
 WORK_LABEL = 'Simulation Working Directory'
@@ -111,7 +112,7 @@ def follow_cache(obj, folder, only_missing=False, copied=False):
     copies every file of the sealed run), so its file is not looked at: on the main thread, the copy beside the
     .blend may be on a slow disk. Returns whether one was changed."""
     folder = os.path.normpath(str(folder))
-    pc2 = os.path.join(folder, 'drape.pc2')
+    pc2 = os.path.join(folder, PC2)
     if not copied and not os.path.exists(W.PW.io_path(pc2)):
         return False
     changed = False
@@ -119,7 +120,7 @@ def follow_cache(obj, folder, only_missing=False, copied=False):
         if m.type != 'MESH_CACHE' or not m.filepath:
             continue
         cur = os.path.normpath(bpy.path.abspath(m.filepath, library=obj.library))
-        if (os.path.basename(cur) != 'drape.pc2' or os.path.basename(os.path.dirname(cur)) != os.path.basename(folder)
+        if (os.path.basename(cur) != PC2 or os.path.basename(os.path.dirname(cur)) != os.path.basename(folder)
                 or os.path.normcase(cur) == os.path.normcase(pc2)):
             continue                                 # another run's frames, or already there
         if only_missing and os.path.exists(W.PW.io_path(cur)):
@@ -412,6 +413,31 @@ def collect():
 
 
 @bpy.app.handlers.persistent
+def save_nedo_results(filepath):
+    """Copy completed NeDO sidecars beside a first save or Save As, leaving current readers intact."""
+    if not filepath:
+        return
+    from . import blend_record as BR, dress as DR, result_reference as RR
+
+    destination = W.PW.resolve(Path(filepath).parent / 'AC9_ClothSim_jobs')
+    for obj in BR.garments():
+        job = DR.job_of(obj)
+        if not job:
+            continue
+        try:
+            source = W.PW.resolve(job)
+            target = destination / source.name
+            if source == target or W.archived_path(source) == str(target):
+                continue
+            solver = RR.open_result(job).info.get('solver')
+            if isinstance(solver, dict) and solver.get('name') == 'NeDO':
+                W.archive_finished(source, target)
+        except (OSError, ValueError) as exc:
+            MSG.set_status(bpy.context.scene.ac9_cloth_sim, MSG.message(
+                'The result is kept locally; saving beside the blend failed: {0}', exc))
+
+
+@bpy.app.handlers.persistent
 def flush_on_save(*_):
     """Once the .blend is saved, the waiting results are copied beside it at once rather than after the quiet
     moment. The saved file still names Live's kept copy (its result switches to the copy beside it only when the
@@ -433,10 +459,12 @@ def register():
             if getattr(callback, '__module__', '') == __name__ and callback.__name__ == 'invalidate':
                 handlers.remove(callback)
         handlers.append(invalidate)
-    for saves in (bpy.app.handlers.save_pre, bpy.app.handlers.save_post):     # save_pre: an older version's
+    for saves in (bpy.app.handlers.save_pre, bpy.app.handlers.save_post):
         for callback in list(saves):
-            if getattr(callback, '__module__', '') == __name__ and callback.__name__ == 'flush_on_save':
+            if (getattr(callback, '__module__', '') == __name__
+                    and callback.__name__ in ('flush_on_save', 'save_nedo_results')):
                 saves.remove(callback)
+    bpy.app.handlers.save_pre.append(save_nedo_results)
     bpy.app.handlers.save_post.append(flush_on_save)
     if ((_WRITER.pending or not _WRITER.results.empty() or _DEFERRED_EXPORTS or _DEFERRED_TASKS)
             and not bpy.app.timers.is_registered(collect)):
@@ -451,7 +479,8 @@ def unregister():
                 handlers.remove(callback)
     for saves in (bpy.app.handlers.save_pre, bpy.app.handlers.save_post):
         for callback in list(saves):
-            if getattr(callback, '__module__', '') == __name__ and callback.__name__ == 'flush_on_save':
+            if (getattr(callback, '__module__', '') == __name__
+                    and callback.__name__ in ('flush_on_save', 'save_nedo_results')):
                 saves.remove(callback)
     if bpy.app.timers.is_registered(collect):
         bpy.app.timers.unregister(collect)

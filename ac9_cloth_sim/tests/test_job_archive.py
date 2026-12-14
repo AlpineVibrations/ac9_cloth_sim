@@ -59,7 +59,8 @@ class JobArchive(unittest.TestCase):
         self.noted=[];self.cleaned=[]
         br=ModuleType(name+'.blend_record');br.note=lambda obj,*p:self.noted.extend(p)
         br.auto_clean=lambda obj,context=None:self.cleaned.append(obj)
-        modules={name:pkg,name+'.blend_record':br,name+'.core':core,name+'.core.job_workspace':W,name+'.solver':solver,
+        modules={name:pkg,name+'.blend_record':br,name+'.core':core,name+'.core.job_workspace':W,
+                 name+'.core.result_names':W.RN,name+'.solver':solver,
                  name+'.solver.lifecycle_trace':trace,name+'.i18n':i18n,'bpy':fake}
         self.patcher=patch.dict(sys.modules,modules);self.patcher.start();self.addCleanup(self.patcher.stop)
         spec=importlib.util.spec_from_file_location(name+'.job_archive',Path(__file__).resolve().parents[1]/'job_archive.py')

@@ -17,7 +17,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from .i18n import CTX, rpt, tx, wrap
 
 import bpy
@@ -310,7 +310,7 @@ def garment_specs():
 def _frames_of(g, job):
     """(the garment's Mesh Cache modifiers, its job's frame files): what drop_frames drops (both empty: nothing)."""
     caches = [m for m in g.modifiers if m.type == 'MESH_CACHE']
-    files = [os.path.join(job, n) for n in sorted(os.listdir(job)) if n == 'drape.pc2']
+    files = [os.path.join(job, RN.PC2)] if os.path.isfile(os.path.join(job, RN.PC2)) else []
     for n in sorted(os.listdir(job)):
         if n.startswith('s') and n[1:].isdigit():
             files += [os.path.join(job, n, f) for f in ('frames.npy', 'live.npy') if os.path.exists(os.path.join(job, n, f))]
@@ -3623,7 +3623,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
 # they were made for); a person's own modifiers, parent, collection and transform's parent stay (Fable review
 # 2026-10-20 §1)
 ADDON_PROPS = ('ac9_job', 'ac9_job_missing', RESET_PROP, FROM_FRAME_PROP, 'ac9_edit_frame', 'ac9_measure', 'ac9_measure_geo',
-               'ac9_problems')     # diagnose.PROP: a new result's problems are its own
+               'ac9_job_recovery', 'ac9_job_generation', 'ac9_problems')
 PAUSED_PROP = 'ac9_paused_modifiers'
 
 
@@ -3631,7 +3631,7 @@ def _addon_modifier(m):
     return m.type == 'MESH_CACHE' or m.name in (HIDE_MOD, THICK_MOD)
 
 
-def _clean_garment(ob):
+def _clean_garment(ob, *, keep_transform=False):
     for m in [m for m in ob.modifiers if _addon_modifier(m)]:
         ob.modifiers.remove(m)
     for g in (HIDE_GROUP, THICK_VG, THICK_SHELL, THICK_RIM, ANOMALY_GROUP):
@@ -3642,7 +3642,7 @@ def _clean_garment(ob):
         ob.pop(k, None)
     # the solver's positions are world positions and the drape cache writes them as the mesh's: the garment's world
     # transform is the identity (a contract, Fable review 2026-10-20 §1; a parent at rest, e.g. an armature, is fine)
-    if ob.matrix_world != Matrix.Identity(4):
+    if not keep_transform and ob.matrix_world != Matrix.Identity(4):
         ob.matrix_world = Matrix.Identity(4)
 
 
@@ -3674,7 +3674,7 @@ def mark_layer_short(ob, reach, F, fp, names):
             detail=", ".join(f"{n_} {r_}/{t_}" for n_, r_, t_ in short_))
 
 
-def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=None):
+def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=None, preserve_mesh_settings=False):
     """The dressed garment with a new mesh. The object is kept when it is there (user 2026-10-20: a person's
     modifiers, parent, user collections and materials stay; legacy scene-root results use the AC9 results collection.
     The add-on's modifiers and properties go, _clean_garment). Its
@@ -3687,16 +3687,27 @@ def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=Non
     managed = spec is not None and (name == garment_name(spec) or existing is not None and name == existing.name)
     previous = existing if managed else bpy.data.objects.get(name)
     previous_basis = CB.basis(previous, context)
-    me = bpy.data.meshes.new(name)
-    me.from_pydata((X_mm * 0.001).tolist(), [], F.tolist())
-    me.update()
-    me.shade_smooth()           # cloth is drawn smooth (flat shading showed every triangle, user 2026-10-15)
-    uv = me.uv_layers.new(name='UVMap')
-    lv = np.empty(len(me.loops), np.int32)
-    me.loops.foreach_get('vertex_index', lv)
-    uv.data.foreach_set('uv', (flat[lv] / 1000.0).astype(np.float32).ravel())
-    a = me.attributes.new('ac9_piece', 'INT', 'FACE')
-    a.data.foreach_set('value', fp.astype(np.int32))
+    keep_layout = False
+    if preserve_mesh_settings and previous is not None and previous.type == 'MESH':
+        from . import garment_view as GV, mesh_correspondence as MC
+        layout = MC.material_index(previous)
+        keep_layout = (previous.data.shape_keys is None and layout is not None
+                       and GV.layouts_match(layout, flat, F, fp, names))
+    if keep_layout:
+        me = previous.data.copy()
+        me.vertices.foreach_set('co', np.asarray(X_mm * 0.001, np.float32).ravel())
+        me.update()
+    else:
+        me = bpy.data.meshes.new(name)
+        me.from_pydata((X_mm * 0.001).tolist(), [], F.tolist())
+        me.update()
+        me.shade_smooth()
+        uv = me.uv_layers.new(name='UVMap')
+        lv = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get('vertex_index', lv)
+        uv.data.foreach_set('uv', (flat[lv] / 1000.0).astype(np.float32).ravel())
+        a = me.attributes.new('ac9_piece', 'INT', 'FACE')
+        a.data.foreach_set('value', fp.astype(np.int32))
     ob = previous
     mats = []
     if ob is not None and ob.type == 'MESH':
@@ -3705,7 +3716,7 @@ def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=Non
         ob.data = me
         if old.users == 0:
             bpy.data.meshes.remove(old)
-        _clean_garment(ob)
+        _clean_garment(ob, keep_transform=preserve_mesh_settings)
     else:
         if ob is not None:                             # another kind of object took the name
             bpy.data.objects.remove(ob)
@@ -3724,7 +3735,7 @@ def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=Non
         from . import view_setup
         view_setup.ensure_result(context, ob, spec)
         view_setup.refresh(context)
-    if not (spec is not None and LA.apply_garment(ob, spec)):
+    if not (spec is not None and LA.apply_garment(ob, spec)) and not keep_layout:
         for m in mats:
             me.materials.append(m)
     if managed:
@@ -4630,7 +4641,7 @@ def _rel(path):
         return path
 
 
-def job_from_mesh(context, g, was=None):
+def job_from_mesh(context, g, was=None, *, directory=None):
     """A job made from the dressed garment in the .blend (its vertices are the result's last shape, _finish), for a
     .blend whose job folder is not there -- copied alone to another PC (user 2026-10-23: the last shape is the
     .blend's, the frames are the folder's). Continue / Live / Simulate go on from it as from a carried edit
@@ -4647,19 +4658,18 @@ def job_from_mesh(context, g, was=None):
     X = np.empty(n_v * 3, np.float32)
     me.vertices.foreach_get('co', X)
     X = X.reshape(-1, 3).astype(np.float64) * 1000.0
-    d = None
+    d = directory
     # next to the .blend; where that cannot be written (a shared or read-only folder), the system temp folder
-    for base in ([os.path.dirname(bpy.data.filepath)] if bpy.data.filepath else []) + [tempfile.gettempdir()]:
-        try:
-            # Recovery can happen twice within one second (or in two Blender instances).
-            # Never overwrite a folder another saved shape or Undo still reads.
-            parent = os.path.join(base, "AC9_ClothSim_jobs")
-            os.makedirs(parent, exist_ok=True)
-            d = tempfile.mkdtemp(prefix=time.strftime("%Y%m%d_%H%M%S") + "_blend_", dir=parent)
-            os.makedirs(os.path.join(d, 's1'))
-            break
-        except OSError:
-            d = None
+    if d is None:
+        for base in ([os.path.dirname(bpy.data.filepath)] if bpy.data.filepath else []) + [tempfile.gettempdir()]:
+            try:
+                # Never overwrite a folder another .blend or Undo step still reads.
+                parent = os.path.join(base, "AC9_ClothSim_jobs")
+                os.makedirs(parent, exist_ok=True)
+                d = tempfile.mkdtemp(prefix=time.strftime("%Y%m%d_%H%M%S") + "_blend_", dir=parent)
+                break
+            except OSError:
+                continue
     if d is None:
         return None
     spec = store.get(context)[0]
@@ -4704,9 +4714,10 @@ def job_from_mesh(context, g, was=None):
                     S.dumps(dressed) if kept is not None or spec is not None else None,
                     pattern=pat, stitches=extra.get('E_st'), seams=extra.get('E_seam'),
                     info={'from': was, 'edited_since': laid, 'edited_not_carried': failed})
-    g['ac9_job'] = d
-    g.pop(JOB_MISSING_PROP, None)
-    BR.note(g, d)
+    if directory is None:
+        g['ac9_job'] = d
+        g.pop(JOB_MISSING_PROP, None)
+        BR.note(g, d)
     return d
 
 
@@ -4768,7 +4779,8 @@ def has_result(g):
     if CB.record(g) is not None:
         return CB.has_result(g)
     # Legacy result availability is not provenance. Control readers use CB and do not infer a basis from this.
-    return g is not None and (job_of(g) is not None or bool(g.get(JOB_MISSING_PROP)))
+    return g is not None and (job_of(g) is not None or bool(g.get(JOB_MISSING_PROP))
+                              or bool(g.get('ac9_job') and g.get('ac9_piece_names')))
 
 
 def job_or_from_mesh(context, g):
@@ -4843,7 +4855,7 @@ def _relink_jobs(*_):
         for m in [m for m in g.modifiers if m.type == 'MESH_CACHE']:
             if m.filepath and os.path.exists(bpy.path.abspath(m.filepath, library=g.library)):
                 continue
-            pc2 = os.path.join(found, 'drape.pc2') if found else ''
+            pc2 = os.path.join(found, RN.PC2) if found else ''
             if pc2 and os.path.exists(pc2):
                 m.filepath = _rel(pc2)
             else:
@@ -4859,6 +4871,19 @@ def _relink_jobs(*_):
                     g[JOB_MISSING_PROP] = was or '-'
         except Exception as e_:                               # noqa: BLE001 -- a file must open whatever this does
             print("AC9 Cloth Sim: the garment's job folder:", e_)
+    from . import garment_view as GV
+    for g in bpy.data.objects:
+        if not (g.is_editable and g.type == 'MESH' and g.name.startswith(GARMENT_PREFIX)
+                and g.get('ac9_piece_names')):
+            continue
+        cache = g.modifiers.get('AC9_Drape')
+        if cache is None or cache.type != 'MESH_CACHE':
+            continue
+        path = bpy.path.abspath(cache.filepath, library=g.library)
+        if (os.path.basename(path) == RN.PC2 and
+                (GV.indexed_result(g, os.path.dirname(path)) is None
+                 or not _valid_pc2(path, len(g.data.vertices)))):
+            g.modifiers.remove(cache)
     # a file saved before the thickness marked its copy (2026-10-23): marked now, the buttons' groups made anew
     try:
         for g in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(GARMENT_PREFIX)]:
@@ -5005,7 +5030,7 @@ def write_pc2(path, frames_m):
                                          prefix='ac9_pc2_', suffix='.tmp', delete=False) as f:
             temporary = f.name
             f.write(struct.pack('<12siiffi', b'POINTCACHE2\0', 1, n_p, 1.0, 1.0, n_s))
-            f.write(np.ascontiguousarray(frames_m, np.float32).tobytes())
+            f.write(np.ascontiguousarray(frames_m, '<f4').tobytes())
         os.replace(temporary, path)
     finally:
         if temporary is not None and os.path.exists(temporary):
@@ -5029,6 +5054,23 @@ def attach_cache(context, ob, pc2, n_frames):
 _PC2 = {'key': None, 'co': None}
 
 
+def _pc2_counts(stream):
+    signature, version, points, start, step, samples = struct.unpack('<12siiffi', stream.read(32))
+    if (signature != b'POINTCACHE2\0' or version != 1 or points <= 0 or samples <= 0
+            or not np.isfinite(start) or not np.isfinite(step) or step <= 0
+            or os.fstat(stream.fileno()).st_size != 32 + points * samples * 12):
+        raise ValueError('Invalid PC2 cache')
+    return points, samples
+
+
+def _valid_pc2(path, points):
+    try:
+        with open(path, 'rb') as stream:
+            return _pc2_counts(stream)[0] == points
+    except (OSError, struct.error, ValueError):
+        return False
+
+
 def _pc2_frame(path, i, *, generation=None):
     """Sample i (clamped) of a PC2 file as float32 (n, 3), or None."""
     from .core.read_cache import file_version
@@ -5040,14 +5082,13 @@ def _pc2_frame(path, i, *, generation=None):
             if _PC2['key'] == (stamp, frame):
                 return _PC2['co']
         with open(path, 'rb') as f:
-            head = f.read(32)
-            _, _, n_p, _, _, n_s = struct.unpack('<12siiffi', head)
-            if n_s < 1 or n_p < 0:
-                raise ValueError('Invalid simulation cache counts')
+            n_p, n_s = _pc2_counts(f)
             i = min(max(int(i), 0), n_s - 1)
             key = (stamp, i)
             f.seek(32 + i * n_p * 12)
-            co = np.frombuffer(f.read(n_p * 12), np.float32).reshape(-1, 3)
+            co = np.frombuffer(f.read(n_p * 12), '<f4').reshape(n_p, 3)
+            if not np.isfinite(co).all():
+                raise ValueError('Non-finite PC2 cache frame')
         if file_version(path) != version:
             raise OSError('Simulation cache changed while being read')
     except (OSError, struct.error, ValueError):
@@ -5063,10 +5104,10 @@ def _pc2_frames(path, n, n_p):
     another vertex count."""
     try:
         with open(path, 'rb') as f:
-            _, _, n_p_, _, _, n_s = struct.unpack('<12siiffi', f.read(32))
+            n_p_, n_s = _pc2_counts(f)
             if n_p_ != n_p or n_s < n:
                 return None
-            return np.frombuffer(f.read(n * n_p * 12), np.float32).reshape(n, n_p, 3).copy()
+            return np.frombuffer(f.read(n * n_p * 12), '<f4').reshape(n, n_p, 3).copy()
     except (OSError, struct.error, ValueError):
         return None
 
@@ -5082,13 +5123,17 @@ def garment_co(context, ob):
     # the cache. Read indexed positions before any topology-changing modifier.
     mc = next((m for m in ob.modifiers if m.type == 'MESH_CACHE' and m.show_viewport), None)
     if mc is not None:
-        if not any(m.show_viewport for m in ob.modifiers if m.type != 'MESH_CACHE'):
+        other_modifiers = any(m.show_viewport for m in ob.modifiers if m.type != 'MESH_CACHE')
+        if mc.cache_format != 'PC2' and not other_modifiers:
             me = ob.evaluated_get(context.evaluated_depsgraph_get()).data
-        else:
-            co = _pc2_frame(bpy.path.abspath(mc.filepath), context.scene.frame_current - mc.frame_start,
+        elif mc.cache_format == 'PC2':
+            co = _pc2_frame(bpy.path.abspath(mc.filepath, library=ob.library),
+                            context.scene.frame_current - mc.frame_start,
                             generation=str(ob.get('ac9_job_generation', '')) or None)
-            if co is not None and len(co) == len(ob.data.vertices):
-                return co
+            if co is not None and len(co) == len(me.vertices):
+                if other_modifiers:
+                    return co
+                me = ob.evaluated_get(context.evaluated_depsgraph_get()).data
     co = np.empty(len(me.vertices) * 3, np.float32)
     me.vertices.foreach_get('co', co)
     return co.reshape(-1, 3)
@@ -5351,14 +5396,14 @@ class AC9_OT_SimDress(bpy.types.Operator):
             if context.mode != 'OBJECT':
                 raise MSG.error(ValueError, "Switch to Object Mode to simulate.")
             installation = nedo.require(context.preferences)
+            from . import garment_view
             spec = store.get(context)[0]
             target = garment(spec, context)
-            previous = job_of(target) if self.mode == 'CONTINUE' else None
+            continuing = self.mode == 'CONTINUE'
             shown = None
-            if self.mode == 'CONTINUE':
-                from . import garment_view
-                if not previous or garment_view.fits(target, previous) is not True or reset_pieces(target):
-                    raise MSG.error(ValueError, "This garment cannot continue yet. Restart from the placement.")
+            if continuing:
+                if not has_result(target):
+                    raise MSG.error(ValueError, "The shown garment could not be read as a result")
                 shown = shown_shape(context, target)
                 matrix = np.asarray(target.matrix_world)
                 shown = shown @ matrix[:3, :3].T + matrix[:3, 3] * 1000
@@ -5368,10 +5413,16 @@ class AC9_OT_SimDress(bpy.types.Operator):
             self._target_mesh = target.data if target is not None else None
             self._pieces = tuple(dict.fromkeys(PLV.objects(spec).values()))
             self._owner = Preparation(context)
-            self.info, self._mesh, self._run = self._owner.prepare(
-                props.mesh_size, xinit_from=json.loads(self.xinit_from) if self.xinit_from else None,
-                continue_job=previous, continue_shown=shown, redo_shown=shown is not None,
-                nedo_installation=installation)
+            source = garment_view.result_for_shown_mesh(context, target) if continuing else nullcontext((None, False))
+            with source as (result, rebuilt):
+                self.info, self._mesh, self._run = self._owner.prepare(
+                    props.mesh_size, xinit_from=json.loads(self.xinit_from) if self.xinit_from else None,
+                    continue_job=result.path if result else None, continue_shown=shown,
+                    redo=reset_pieces(target) if continuing else (), redo_shown=continuing,
+                    nedo_installation=installation)
+                if rebuilt:
+                    self.info['mesh'].pop('from_job', None)
+                    self.report({'INFO'}, MSG.message("The next run starts from the garment as shown"))
             self._frames_done, self._frame_count = 0, sum(self._run.stage_lengths)
             self._keep_frames = keep_frames(context)
             self._stage_frames = []
@@ -5466,14 +5517,17 @@ class AC9_OT_SimDress(bpy.types.Operator):
         inverse = np.asarray(self._target_matrix.inverted()) if target is not None else np.eye(4)
         local_m = frame @ inverse[:3, :3].T + inverse[:3, 3]
         np.save(directory / RN.FINAL, frame)
+        cache_path = directory / RN.PC2
+        frame_count = 0
         if self._keep_frames:
             for i, frames in enumerate(self._stage_frames, 1):
                 np.save(directory / f"s{i}" / RN.FRAMES, np.asarray(frames, dtype=np.float32))
             all_frames = np.concatenate([self._stage_frames[0], *(f[1:] for f in self._stage_frames[1:])])
-            write_pc2(directory / 'drape.pc2', all_frames @ inverse[:3, :3].T + inverse[:3, 3])
+            write_pc2(cache_path, all_frames @ inverse[:3, :3].T + inverse[:3, 3])
+            frame_count = len(all_frames)
         elapsed = time.monotonic() - self._start_time
         self.info.update(mode=self.mode, button=self.button or 'SIMULATE', stage_steps=list(self._run.stage_lengths),
-                         wall_s=round(elapsed, 1), frames_cached=0)
+                         wall_s=round(elapsed, 1), frames_cached=frame_count)
         with (directory / RN.JOB).open('w', encoding='utf-8') as stream:
             json.dump(dict(self.info, dir=str(directory)), stream, ensure_ascii=False, indent=1)
 
@@ -5482,7 +5536,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         self._owner = None
         spec = store.get(context)[0]
         ob = garment_object(context, garment_name(spec), mesh.flat, mesh.triangles,
-                            mesh.face_pieces, local_m * 1000, mesh.names)
+                            mesh.face_pieces, local_m * 1000, mesh.names, preserve_mesh_settings=True)
         JA.accept_result(ob, str(directory), None)
         BR.remember_run(ob, str(directory))
         PLV.drop(spec)
@@ -5490,6 +5544,8 @@ class AC9_OT_SimDress(bpy.types.Operator):
         from . import control_basis, display_state, measure_tool, piece_move
         control_basis.adopt(context, ob)
         display_state.apply(context, spec)
+        if frame_count:
+            attach_cache(context, ob, str(cache_path), frame_count)
         piece_move.adopted(context, ob)
         measure_tool._auto_garment(context.scene)
         log(context, str(directory), 'done', f"NeDO: {self._frames_done} frames in {elapsed:.1f} s")
@@ -5601,7 +5657,7 @@ class AC9_OT_SimEditFrame(bpy.types.Operator):
         # 2026-10-24: a tangle fixed with the Sculpt brushes, then Simulate goes on from it); the button is shown
         # only while frames play (ui.draw_fix_by_hand)
         return g is not None and (any(m.type == 'MESH_CACHE' and m.show_viewport for m in g.modifiers)
-                                  or (frozen(g) and job_of(g) is not None))
+                                  or (frozen(g) and has_result(g)))
 
     def execute(self, context):
         g = garment(store.get(context)[0])

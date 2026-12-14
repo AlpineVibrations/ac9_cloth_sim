@@ -12,6 +12,9 @@ through another piece's vertices).
 Whoever reads the garment's result asks here first (fits / ensure_fits) instead of trusting ac9_job: when the folder
 does not describe the mesh, the run goes on from the mesh (dress.job_from_mesh), as for a .blend whose folder is lost.
 """
+from contextlib import contextmanager
+from tempfile import TemporaryDirectory
+
 from . import messages as MSG
 _fit_cache = {}
 NOTES = []           # lines for the press that made a folder from the mesh (dress.AC9_OT_SimDress reports them)
@@ -53,6 +56,50 @@ def ensure_fits(context, g):
     DR.log(context, made, 'shape_source', "the garment's result folder did not describe its mesh; "
            "a folder was made from the mesh shown", was=str(j))
     return ("The garment's saved run did not match what is shown: it goes on from the garment as shown")
+
+
+def indexed_result(g, job):
+    """Read a result only if its vertex order and flat layout describe this mesh."""
+    import numpy as np
+    from . import mesh_correspondence as MC, result_reference as RR
+
+    if fits(g, job) is not True:
+        return None
+    mesh = MC.material_index(g)
+    if mesh is None:
+        return None
+    result = RR.open_result(job)
+    try:
+        index = result.index
+        if (layouts_match(mesh, index['flat'], index['F'], index['fp'], result.names)
+                and np.array_equal(mesh['offs'], index['offs'])):
+            return result
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def layouts_match(mesh, flat, faces, face_pieces, names):
+    import numpy as np
+    return (mesh['names'] == list(names) and np.array_equal(mesh['F'], faces)
+            and np.array_equal(mesh['fp'], face_pieces) and mesh['flat'].shape == flat.shape
+            and np.allclose(mesh['flat'], flat, rtol=0, atol=0.001))
+
+
+@contextmanager
+def result_for_shown_mesh(context, g):
+    """Supply the material layout, reconstructing it without changing the garment or its job reference."""
+    from . import dress as DR, result_reference as RR
+
+    job = DR.job_of(g)
+    result = indexed_result(g, job)
+    if result is not None:
+        yield result, False
+        return
+    with TemporaryDirectory(prefix='ac9-shown-') as directory:
+        if DR.job_from_mesh(context, g, directory=directory) is None:
+            raise MSG.error(ValueError, "The shown garment could not be read as a result")
+        yield RR.open_result(directory), True
 
 
 def invalidate():

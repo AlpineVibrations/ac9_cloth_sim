@@ -139,7 +139,8 @@ def gui_cases(source_file, standalone, before):
     garment = verify_drape()
     job = dress.job_of(garment)
     old_shape = dress.garment_co(bpy.context, garment)
-    assert isolation_state(standalone) == before
+    assert isolation_state(standalone)[:-3] == before[:-3]
+    playback = isolation_state(standalone)
 
     directory = press()
     yield from wait_for_step()
@@ -148,6 +149,7 @@ def gui_cases(source_file, standalone, before):
     verify_idle(directory)
     assert dress.job_of(garment) == job
     np.testing.assert_array_equal(dress.garment_co(bpy.context, garment), old_shape)
+    assert isolation_state(standalone) == playback
 
     directory = press()
     yield from wait_for_step()
@@ -167,7 +169,7 @@ def gui_cases(source_file, standalone, before):
     yield from wait_until_idle()
     verify_idle(directory)
     assert dress.garment(store.get(bpy.context)[0]) is None
-    assert isolation_state(standalone) == before
+    assert isolation_state(standalone) == playback
 
     directory = press()
     yield from wait_for_step()
@@ -182,11 +184,9 @@ def gui_cases(source_file, standalone, before):
     verify_idle(directory)
 
 
-def main():
-    args = sys.argv[sys.argv.index('--') + 1:]
-    assert bpy.ops.extensions.package_install_files(filepath=str(Path(args[0]).resolve()), repo='user_default',
+def register_test_addons(zip_path, *, native):
+    assert bpy.ops.extensions.package_install_files(filepath=str(Path(zip_path).resolve()), repo='user_default',
                                                     enable_on_install=True) == {'FINISHED'}
-    native = '--numpy' not in args
     require = nedo.require
     nedo.require = lambda preferences: require(preferences, use_native=native)
     step_frame = nedo.NedoRun.step_frame
@@ -205,6 +205,12 @@ def main():
 
     sys.addaudithook(forbid_processes)
     ac9_cloth_sim.register()
+    return launches
+
+
+def main():
+    args = sys.argv[sys.argv.index('--') + 1:]
+    launches = register_test_addons(args[0], native='--numpy' not in args)
     dress.keep_frames = lambda _context=None: True
     standalone = fixture()
     before = isolation_state(standalone)
@@ -215,7 +221,7 @@ def main():
         assert bpy.ops.ac9_cloth_sim.update_3d() == {'FINISHED'}
         verify_drape()
         verify_idle()
-        assert isolation_state(standalone) == before and not launches
+        assert isolation_state(standalone)[:-3] == before[:-3] and not launches
         work.cleanup()
         print('AC9 NeDO Simulate background passed', flush=True)
         return

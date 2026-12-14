@@ -8,10 +8,8 @@ to 0.1 mm. So the Guide here is the last frame with every stitched pair moved on
 leaves them up to a few mm apart), UV = the flat pattern at real scale in meters (the flat-to-real ratio Cloth
 Retopo measures is then 1), Basis = the drape, 'UVMap_Flattened' = the flat pattern.
 """
-from . import messages as MSG
+from . import garment_view, messages as MSG
 import json
-import os
-from .i18n import rpt
 from . import units as U
 
 import bpy
@@ -22,14 +20,6 @@ from . import store
 
 GUIDE_PREFIX = "AC9_Guide_"
 FLAT_SK = "UVMap_Flattened"
-
-
-def last_frame(job_dir, job):
-    """The last frame written (a job stopped on an anomaly has no frames for its later stages)."""
-    X = D.job_last_frame(job_dir)                 # final.npy once its frames were dropped
-    if X is None:
-        raise ValueError("The simulation job has no frames")
-    return X
 
 
 def weld_stitches(X, E):
@@ -118,23 +108,16 @@ THICK_ATTR = 'ac9_thickness_mm'                  # per face: its fabric's thickn
 
 
 def build_guide(context, garment):
-    from . import result_reference as RR
-    job_dir = D.job_of(garment)
-    res = RR.open_result(job_dir) if job_dir else None
-    if res is None or not res.exists():
-        raise ValueError("The garment has no finished simulation job")
-    job, idx = res.info, res.index
-    X = last_frame(job_dir, job)
-    shown = D.shown_shape(context, garment) / 1000.0       # the frame on screen, or the hand-fixed shape
-    if len(shown) == len(X):
-        X = shown
-    from . import result_reference as RR
-    E = RR.stitches(idx)
+    with garment_view.result_for_shown_mesh(context, garment) as (result, rebuilt):
+        idx, names, E = result.index, result.names, result.stitches()
+        job_dir = None if rebuilt else result.path
     if E is None:
         raise ValueError("The garment's seams are not known in its result folder (it was made from the .blend or "
                          "the mesh alone): Simulate it once, then try again")
-    Y, gap_before = weld_stitches(X, E)
-    if 'E_seam' in idx.files:
+    matrix = np.asarray(garment.matrix_world)
+    X = (D.shown_shape(context, garment) / 1000.0) @ matrix[:3, :3].T + matrix[:3, 3]
+    Y, gap_before = weld_stitches(X, E) if len(E) else (X, 0.0)
+    if len(E) and 'E_seam' in idx.files:
         Y = weld_between(Y, E, idx['E_seam'], idx['F'].astype(np.int64))
     flat_m = idx['flat'] / 1000.0
     uv = flat_m - flat_m.min(0)
@@ -159,8 +142,9 @@ def build_guide(context, garment):
     ob.shape_key_add(name='Basis', from_mix=False)
     sk = ob.shape_key_add(name=FLAT_SK, from_mix=False)
     sk.data.foreach_set('co', np.c_[uv, np.zeros(len(uv))].astype(np.float32).ravel())
-    ob['ac9_piece_names'] = json.dumps(job['names'], ensure_ascii=False)
-    ob['ac9_job'] = job_dir
+    ob['ac9_piece_names'] = json.dumps(names, ensure_ascii=False)
+    if job_dir:
+        ob['ac9_job'] = job_dir
     # the pieces' looks, and each face's fabric thickness as a value only (the Guide stays thin, user 2026-10-21:
     # Cloth Retopo works on a thin cloth; reading the value to give the result its thickness is Cloth Retopo's, not
     # made yet). The UV keeps its 0-based place (Cloth Retopo's flat space): a texture lies shifted from the garment's
@@ -169,7 +153,7 @@ def build_guide(context, garment):
     spec = store.get(context)[0]
     if spec is not None:
         LA.apply_garment(ob, spec)
-        th = np.array([FA.thickness(FA.resolved(spec, n)) or 0.0 for n in job['names']], np.float32)
+        th = np.array([FA.thickness(FA.resolved(spec, n)) or 0.0 for n in names], np.float32)
         if th.any():
             ta = me.attributes.new(THICK_ATTR, 'FLOAT', 'FACE')
             ta.data.foreach_set('value', th[idx['fp'].astype(np.int64)])
@@ -201,7 +185,7 @@ class AC9_OT_SimExportRetopo(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         ob = _garment(context)
-        return ob is not None and D.job_of(ob) is not None
+        return D.has_result(ob)
 
     def execute(self, context):
         try:

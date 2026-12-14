@@ -9,7 +9,7 @@
 - 公開前の関門（配布の検査）は、この表が空でないと不合格にする。
 
 
-未訳 22 件・訳し直し 6 件
+未訳 21 件・訳し直し 6 件
 
 | 状態 | 英語 | 日本語 | 見つけた日 | 場所 | 前の訳 | メモ |
 |---|---|---|---|---|---|---|
@@ -40,4 +40,3 @@
 | 未訳 | The NeDO start contains invalid coordinates. |  | 2026-12-13 | nedo.py |  |  |
 | 訳し直し | The garment changed during simulation. Start the simulation again. |  | 2026-12-13 | dress.py | Newton preload ended during startup; try Sim again → 開始中にNewtonの先読みが終了しました。もう一度Simを開始してください |  |
 | 訳し直し | There are no active pieces in the NeDO sewing plan. |  | 2026-12-13 | nedo.py | Garment frozen until the piece is sewn on → ピースが縫い付くまで服をフリーズしています |  |
-| 未訳 | This garment cannot continue yet. Restart from the placement. |  | 2026-12-13 | dress.py |  |  |
