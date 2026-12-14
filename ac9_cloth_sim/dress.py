@@ -223,7 +223,8 @@ def _plan_place(job, sample, depth=0):
     n = info.get('frames_cached')
     if not steps or not n:
         return None
-    k, j = PHF.locate(steps, PHF.sample_step(sample - pre, int(n) - pre, sum(steps)))
+    step = sample - pre if int(n) - pre == sum(steps) + 1 else PHF.sample_step(sample - pre, int(n) - pre, sum(steps))
+    k, j = PHF.locate(steps, step)
     if k >= len(info.get('stages', [])):
         return 'end'
     k, j = PHF.plan_place(info, k, j)
@@ -245,12 +246,17 @@ def phase_point(context, g):
     if not job:
         return None
     tf = g.get(FROM_FRAME_PROP)
+    m = _drape(g)
     if tf is None:
-        if frozen(g):
+        if frozen(g) or m is None:
             return None
         tf = context.scene.frame_current
-    m = _drape(g)
     sample = max(int(tf) - int(m.frame_start if m is not None else 1), 0)
+    if g.get(FROM_FRAME_PROP) is None and m.cache_format == 'PC2':
+        co = _pc2_frame(bpy.path.abspath(m.filepath, library=g.library), sample,
+                        generation=str(g.get('ac9_job_generation', '')) or None)
+        if co is None or len(co) != len(g.data.vertices):
+            return None
     pp = _plan_place(job, sample)
     if pp is None or pp == 'end':
         return None
@@ -3059,6 +3065,19 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     arrays = PP.assemble(pat, tris, X)
     names, offs, F_all, fp, flat, Xinit, E_st = (arrays.names, arrays.offsets, arrays.triangles,
                                               arrays.face_pieces, arrays.flat, arrays.initial, arrays.stitches)
+    if nedo_installation:
+        scope = set(names) if local is None else set(names).intersection(local)
+        if local is None and sym == 'twins' and any(pair.issubset(scope) for pair in linked):
+            raise MSG.error(ValueError, "NeDO cannot maintain mirror symmetry during simulation. Use mirrored placement.")
+        seams_by_id = {str(seam['id']): seam for seam in spec.get('seams', ()) if seam.get('enabled', True)}
+        for attachment in spec.get('attach', ()):
+            sides = (attachment.get('side') or {},)
+            if attachment.get('seam') is not None:
+                seam = seams_by_id.get(str(attachment['seam']), {})
+                sides = (seam.get('a', {}), seam.get('b', {}))
+            if attachment.get('enabled', True) and scope.intersection(side.get('piece') for side in sides):
+                raise MSG.error(ValueError, "NeDO does not support body tape attachment {0}.",
+                                attachment.get('id') or attachment.get('tape', ''))
     from .core import start_check as CS_
     squashed = CS_.squashed_starts(Xinit, F_all, fp, flat, names)
     if squashed:
@@ -3170,7 +3189,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
 
     # spec['attach'] (2026-10-18, core/attach.py): garment lines pulled to tapes on the body
     att_path, att_on = None, []
-    att_rows = attach_rows(spec, names, pat, offs, E_st, props.body, co_body, tri_body, rep2)
+    att_rows = [] if nedo_installation else attach_rows(spec, names, pat, offs, E_st, props.body, co_body, tri_body, rep2)
     if att_rows:
         att_path = os.path.join(d, 'attach.npz')
         AT.write(att_path, [r_[1] for r_ in att_rows])
@@ -3179,7 +3198,13 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     # spec['elastic'] (S3, 2026-10-13): stretches of cloth whose rest length is shorter than the pattern (a waistband,
     # a cuff, shirring), core/elastic.py; every stage the piece is in, shortening over a few frames where it comes in
     el_notes = []
-    el_entries = EL.solver_entries(spec, names, el_notes)
+    elastic_spec = spec
+    if nedo_installation and local is not None:
+        owners = scope | {n for pair in S.twins(spec) if scope.intersection(pair) for n in pair}
+        elastic_spec = dict(spec, elastic=[e for e in spec.get('elastic', ()) if e.get('piece') in owners])
+    el_entries = EL.solver_entries(elastic_spec, sorted(scope) if nedo_installation else names, el_notes)
+    if nedo_installation and el_notes:
+        raise MSG.error(ValueError, "NeDO could not resolve an elastic: {0}.", el_notes[0])
     rep2 = rep2 + [f"  {n_}" for n_ in el_notes]
     if el_entries:
         rep2 = rep2 + [f"  elastic: {len(el_entries)} (spec elastic: " + ', '.join(
@@ -3357,11 +3382,14 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         # shape shrunk along the seam to 1 / ratio at the seam, back to 1 at w mm; REVIEW_fable_G4_design, f = 0)
         if cs['ease_w_mm'] and 'ease_json' in pat:
             ew = float(cs['ease_w_mm'])
-            cfg['ease'] = [_ease_entry(e_, ew) for e_ in json.loads(str(pat['ease_json'])) if e_['piece'] in names]
+            cfg['ease'] = [_ease_entry(e_, ew) for e_ in json.loads(str(pat['ease_json']))
+                           if e_['piece'] in cfg.get('active_pieces', names)
+                           and (not nedo_local or e_['other'] in scope)]
             cfg['ease'] = [e_ for e_ in cfg['ease'] if e_]
 
     # every stage's solver config, from the recipe and the settings set, in one place (core/presets.py)
     pf_info = pf_rep = None
+    nedo_local = nedo_installation is not None and local is not None
     if phase_at and continue_job and not live and local is None:
         # Phase Sim from a frame of a Phase Sim (core/phase_from.py, user 2026-11-04): its plan made again as a first
         # run would make it, cut at that stage and frame. A piece put back by Reset starts where the person left it
@@ -3374,23 +3402,33 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         if no_support:
             stg = _no_support_stages(stg)
         plan = [s_[0] for s_ in stg]
-        if plan == list(phase_at['plan']):
-            k_, j_ = int(phase_at['stage']), int(phase_at['frame'])
+        k_, j_ = int(phase_at['stage']), int(phase_at['frame'])
+        if plan == list(phase_at['plan']) and 0 <= k_ < len(stg) and 0 <= j_ < int(stg[k_][1]['frames']):
+            ramp = stg[k_][1].get('stitch_ramp_frames', 0)
             stg, dropped_ = PHF.cut(stg, k_, j_, lambda i_: os.path.join(d, f"s{i_ + 1}", 'frames.npy'))
             pf_info = {'stage': k_, 'frame': j_, 'job': phase_at['job'], 'timeline_frame': phase_at['timeline_frame'],
-                       'prefix': int(phase_at['sample'])}
+                       'prefix': 0 if nedo_installation else int(phase_at['sample'])}
+            if nedo_installation:
+                stg[0][1].update(nedo_stage_offset=j_, nedo_stitch_ramp=ramp)
             pf_rep = (f"  Phase Sim from frame {phase_at['timeline_frame']}: stage {k_ + 1} of {len(plan)}"
                       + (f" from its frame {j_}" if j_ else "") + f", then {len(plan) - k_ - 1} more"
                       + (f"; started without its first-frame steps ({', '.join(dropped_)})" if dropped_ else ""))
         else:
             pf_rep = "  the Phase Sim's steps changed since that run: went on as Continue"
-    if pf_info is None:
+    if nedo_local:
+        kind, stg = presets.build_stages(spec, sorted(scope), [], os.path.join(d, 'pattern.npz'), crop, h, cs,
+                                         extras=extras, live=True)
+    elif pf_info is None:
         prev_cfg = (_last_stage_config(continue_job, garment(spec)) if continue_job and not nedo_installation
                     else None)
         kind, stg = presets.build_stages(spec, names, rings, os.path.join(d, 'pattern.npz'), crop, h, cs, extras=extras,
                                          prev_cfg=prev_cfg, continue_=bool(continue_job),
                                          new=[n for n in names if n not in carried], live=live,
                                          hand=[names[i] for i in sorted(took) if not _laid(spec, _lead_name(spec, names[i]))])
+        if (nedo_installation and kind == 'continue' and carried and set(names).difference(carried)
+                and props.hold_while_sewing and stg[0][1].get('gravity_z') == 0.0):
+            cfg = stg[0][1]
+            cfg['frozen_pieces'] = sorted(set(cfg.get('frozen_pieces') or ()) | set(carried))
     if pf_rep:
         rep2 = rep2 + [pf_rep]
     if local is not None:
@@ -3411,7 +3449,12 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
             # off the body by its contact flew on for good (two chest pieces: 52 mm in 456 frames and still going;
             # with it 3.7 mm, stopped). An exception to "no damping in the main run" (2026-10-18)
             cfg['vel_damp'] = 0.97
-            if any(k_.split('|')[0] in loc for k_ in cfg.get('fold_deg') or {}):
+            if nedo_local:
+                for key in ('live', 'sew_first', 'untangle_free', 'deep_push'):
+                    cfg.pop(key, None)
+                if int(cfg['frames']) == 0 and bpy.app.background:
+                    cfg['frames'] = 90
+            elif any(k_.split('|')[0] in loc for k_ in cfg.get('fold_deg') or {}):
                 cfg['fold_ramp'] = {'pieces': loc, 'frames': 30}
         stg = [("local (until stopped): " + ', '.join(loc), cfg) for _label, cfg in stg]   # i18n-skip: run log
     if no_support:
@@ -3422,17 +3465,20 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         rep2 = rep2 + [NO_SUPPORT]
     for _label, cfg in stg:
         one_layer_for_stage(cfg)
-        strengthened = S.strengthen_pieces(spec, names)
+        if nedo_local:
+            cfg['one_layer'] = [row for row in cfg.get('one_layer') or () if row['piece'] in scope]
+        strengthened = S.strengthen_pieces(spec, [n for n in names if not nedo_local or n in scope])
         if strengthened:
             cfg['strengthen_pieces'] = strengthened
     # the pieces' layers (spec piece "layer"; user 2026-10-25, DECISIONS on layers 2026-10-25): every
     # stage, until a person sets them back to 0 (cfg layers, the solver's cloth-cloth contact with a side)
     layers_ = {p_['name']: S.piece_layer(p_) for p_ in spec.get('pieces', [])
-               if p_.get('name') in names and S.piece_layer(p_)}
+               if p_.get('name') in names and (not nedo_local or p_['name'] in scope) and S.piece_layer(p_)}
     layer_reach = {}
     if layers_:
         for _label, cfg in stg:
             cfg['layers'] = dict(layers_)
+    if layers_ and not nedo_installation:
         # how many of each piece's vertices its Layer reaches: the solver leaves out the vertices next to a seam
         # joining two layers (solver/layer_reach.py, the same function), and a narrow piece sewn along its edge to
         # another layer can lose all of them -- its Layer then does nothing. Said before the run and red in Problems
@@ -3484,8 +3530,9 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     # the end tapers the solver would stop on, left out with one line (recipe.fit_terminal, 2026-11-01): last, once
     # each stage's pieces, folds, layers and bindings are what it runs with
     taper_out = {}
-    for _label, cfg in stg:
-        taper_out.update(recipe.fit_terminal(cfg, local=local is not None))
+    if not nedo_installation:
+        for _label, cfg in stg:
+            taper_out.update(recipe.fit_terminal(cfg, local=local is not None))
     if taper_out:
         rep2 = rep2 + ["  end taper left out on " + ", ".join(f"{k_.replace('|', ' ')} ({w_})"  # i18n-skip: run log
                                                             for k_, w_ in sorted(taper_out.items()))]
@@ -3532,9 +3579,18 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     if nedo_installation:
         from . import nedo
         presets.configure_nedo_materials(stg, spec, names, h, cs)
+        fold_keys = {key for _label, cfg in stg for key in cfg.get('fold_deg') or ()}
+        fold_lines = {}
+        if fold_keys:
+            line_ids = np.concatenate([pat[f'Lf{i}'] for i in range(len(names))])
+            for i, row in enumerate(pat['fold_meta']):
+                key = '|'.join(row.split('|')[:2])
+                if key in fold_keys:
+                    fold_lines[key] = np.flatnonzero(line_ids == i)
         run = nedo.NedoRun(nedo_installation, arrays, stg, body=props.body, obstacles=cols,
                            obstacle_meshes=obst_g, floor=props.floor,
-                           depsgraph=context.evaluated_depsgraph_get(), stitch_seams=pat.get('stitch_seam'))
+                           depsgraph=context.evaluated_depsgraph_get(), stitch_seams=pat.get('stitch_seam'),
+                           fold_lines=fold_lines, local=nedo_local)
         stg = run.stages
     for k, (label, cfg) in enumerate(stg):
         sd = os.path.join(d, f"s{k + 1}")
@@ -5214,7 +5270,6 @@ def mark_unsettled(ob, last_stage):
 
 # ---------------------------------------------------------------- operator
 
-LIVE_MODES = ('LIVE', 'LOCAL')        # the runs that go on until stopped and keep their last shape only
 
 
 def drop_held(names, held, fp, tris, near, face):
@@ -5327,8 +5382,10 @@ class AC9_OT_SimDress(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        if props.mode in LIVE_MODES:
-            return tip("Live and Local Sim are unavailable with NeDO. Use the staged simulation.")
+        if props.mode == 'LIVE':
+            return tip("Live interaction is unavailable with NeDO. Use the staged simulation.")
+        if props.mode == 'LOCAL':
+            return tip("Simulate only the selected pieces. Stop or Esc keeps their last shape.")
         if props.mode == 'CONTINUE':
             return tip("Go on from the last result (frozen pieces stay)")
         return tip("Sew and simulate from the placement")
@@ -5354,7 +5411,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
     @classmethod
     def progress(cls):
         run = cls._active_instance
-        return run._frames_done / run._frame_count if run is not None else None
+        return run._frames_done / run._frame_count if run is not None and run._frame_count else None
 
     @classmethod
     def live_seam_folds(cls):
@@ -5391,19 +5448,28 @@ class AC9_OT_SimDress(bpy.types.Operator):
         from . import nedo
         props = context.scene.ac9_cloth_sim
         try:
-            if self.mode in LIVE_MODES:
-                raise MSG.error(ValueError, "Live and Local Sim are unavailable with NeDO. Use the staged simulation.")
+            if self.mode == 'LIVE':
+                raise MSG.error(ValueError, "Live interaction is unavailable with NeDO. Use the staged simulation.")
             if context.mode != 'OBJECT':
                 raise MSG.error(ValueError, "Switch to Object Mode to simulate.")
             installation = nedo.require(context.preferences)
             from . import garment_view
             spec = store.get(context)[0]
             target = garment(spec, context)
-            continuing = self.mode == 'CONTINUE'
+            self._local = None
+            self._placed_start = {}
+            if self.mode == 'LOCAL':
+                on = {pc['name'] for pc in spec['pieces'] if pc.get('enabled', True)}
+                self._local = sorted(on.intersection(PL.selected_pieces(context)))
+                if not self._local:
+                    raise MSG.error(ValueError, "Local Sim did not start: select the pieces to simulate first")
+            continuing = self.mode == 'CONTINUE' or (self._local is not None and has_result(target))
             shown = None
             if continuing:
                 if not has_result(target):
                     raise MSG.error(ValueError, "The shown garment could not be read as a result")
+                if self._local is not None and reset_pieces(target):
+                    raise MSG.error(ValueError, "Use Phase Sim to sew the adjusted pieces back before running Local Sim.")
                 shown = shown_shape(context, target)
                 matrix = np.asarray(target.matrix_world)
                 shown = shown @ matrix[:3, :3].T + matrix[:3, 3] * 1000
@@ -5415,16 +5481,37 @@ class AC9_OT_SimDress(bpy.types.Operator):
             self._owner = Preparation(context)
             source = garment_view.result_for_shown_mesh(context, target) if continuing else nullcontext((None, False))
             with source as (result, rebuilt):
+                point = (phase_point(context, target) if self.mode == 'CONTINUE' and result and not rebuilt
+                         and result.info.get('solver', {}).get('name') == 'NeDO' else None)
+                if point == 'start':
+                    self.mode = 'START'
+                    result, shown = None, None
                 self.info, self._mesh, self._run = self._owner.prepare(
                     props.mesh_size, xinit_from=json.loads(self.xinit_from) if self.xinit_from else None,
                     continue_job=result.path if result else None, continue_shown=shown,
-                    redo=reset_pieces(target) if continuing else (), redo_shown=continuing,
+                    redo=reset_pieces(target) if result else (), redo_shown=bool(result), local=self._local,
+                    phase_at=point if isinstance(point, dict) else None,
                     nedo_installation=installation)
+                if self._local is not None:
+                    self._local = [name for name in self._mesh.names if name in self._local]
+                    if result:
+                        mesh = self._mesh
+                        layout = dict(result.index, names=result.names)
+                        if not garment_view.layouts_match(layout, mesh.flat, mesh.triangles, mesh.face_pieces, mesh.names):
+                            raise MSG.error(ValueError, "Local Sim needs the displayed garment's mesh layout. "
+                                            "Use Phase Sim after changing the pattern or Particle Distance.")
+                    else:
+                        objects = PLV.objects(spec)
+                        for name in self._local:
+                            ob = objects.get(name)
+                            if ob is None:
+                                raise MSG.error(ValueError, "Show the adjusted shape of {0} before running Local Sim.", name)
+                            self._placed_start[ob] = (ob.data, PLV._world_co(ob))
                 if rebuilt:
                     self.info['mesh'].pop('from_job', None)
                     self.report({'INFO'}, MSG.message("The next run starts from the garment as shown"))
             self._frames_done, self._frame_count = 0, sum(self._run.stage_lengths)
-            self._keep_frames = keep_frames(context)
+            self._keep_frames = self._local is None and keep_frames(context)
             self._stage_frames = []
             self._frame = _valid_positions(self._mesh.initial * 0.001, len(self._mesh.flat))
             self._stop_requested = False
@@ -5472,8 +5559,10 @@ class AC9_OT_SimDress(bpy.types.Operator):
             self._stage_frames[-1].append(self._frame)
 
     def _status(self, context):
-        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("NeDO: stage {0}/{1}, frame {2}/{3}",
-                       self._run.stage_index + 1, len(self.info['stages']), self._frames_done, self._frame_count))
+        status = (MSG.message("Local Sim: frame {0}. Stop or Esc keeps the last shape.", self._frames_done)
+                  if self._local is not None else MSG.message("NeDO: stage {0}/{1}, frame {2}/{3}",
+                      self._run.stage_index + 1, len(self.info['stages']), self._frames_done, self._frame_count))
+        MSG.set_status(context.scene.ac9_cloth_sim, status)
         if context.area is not None:
             context.area.tag_redraw()
 
@@ -5488,6 +5577,11 @@ class AC9_OT_SimDress(bpy.types.Operator):
             return {'RUNNING_MODAL'}
         if (event.type == 'ESC' and event.value == 'PRESS') or _LK.is_stop_key(event) or self._stop_requested:
             same_scene = context.scene.session_uid == self._owner.initial_owner.scene
+            if same_scene and self._local is not None and self._frames_done:
+                try:
+                    return self._publish(context)
+                except Exception as exc:
+                    return self._fail(context, exc)
             self.cancel(context)
             if same_scene:
                 MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Simulation cancelled."))
@@ -5514,6 +5608,13 @@ class AC9_OT_SimDress(bpy.types.Operator):
         mesh = self._mesh
         directory = Path(self.info['dir'])
         frame = _valid_positions(self._frame, len(mesh.flat))
+        if self._placed_start:
+            for ob, (data, world) in self._placed_start.items():
+                if ob.data != data or not np.array_equal(PLV._world_co(ob), world):
+                    raise MSG.error(ValueError, "The garment changed during simulation. Start the simulation again.")
+            push_before_run(context)
+            self._to_placed(context, frame)
+            return self._finish_result(context)
         inverse = np.asarray(self._target_matrix.inverted()) if target is not None else np.eye(4)
         local_m = frame @ inverse[:3, :3].T + inverse[:3, 3]
         np.save(directory / RN.FINAL, frame)
@@ -5526,7 +5627,9 @@ class AC9_OT_SimDress(bpy.types.Operator):
             write_pc2(cache_path, all_frames @ inverse[:3, :3].T + inverse[:3, 3])
             frame_count = len(all_frames)
         elapsed = time.monotonic() - self._start_time
-        self.info.update(mode=self.mode, button=self.button or 'SIMULATE', stage_steps=list(self._run.stage_lengths),
+        steps = [self._frames_done] if self._local is not None else list(self._run.stage_lengths)
+        self.info.update(mode=self.mode, button=self.button or ('LOCAL' if self._local is not None else 'SIMULATE'),
+                         stage_steps=steps,
                          wall_s=round(elapsed, 1), frames_cached=frame_count)
         with (directory / RN.JOB).open('w', encoding='utf-8') as stream:
             json.dump(dict(self.info, dir=str(directory)), stream, ensure_ascii=False, indent=1)
@@ -5549,6 +5652,10 @@ class AC9_OT_SimDress(bpy.types.Operator):
         piece_move.adopted(context, ob)
         measure_tool._auto_garment(context.scene)
         log(context, str(directory), 'done', f"NeDO: {self._frames_done} frames in {elapsed:.1f} s")
+        return self._finish_result(context)
+
+    def _finish_result(self, context):
+        elapsed = time.monotonic() - self._start_time
         self._cleanup()
         status = MSG.message("Done: {0:.0f} s, the last shape kept", elapsed)
         MSG.set_status(context.scene.ac9_cloth_sim, status, brief=status)
@@ -5591,50 +5698,28 @@ class AC9_OT_SimDress(bpy.types.Operator):
         self._mesh = self._frame = self._stage_frames = None
         self._target = self._target_mesh = self._target_start = None
         self._pieces = ()
+        self._placed_start = {}
 
     @PB.prepared_consumer
     def _to_placed(self, context, X, *, preparation=None):
-        """Local Sim from the placement: the selected pieces' last shape X (m, the run's vertices) written into their
-        placed objects -- the user's shape from then on (Phase Sim starts them from it, Back to Placed Shape drops it) --
-        and the garment the run made removed: there was none before. Returns (pieces written, notes)."""
+        """Write Local Sim into the selected adjusted pieces with rollback on any failed write."""
         spec = store.get(context)[0]
-        d = self.info['dir']
-        names = list(self.info['names'])
-        with np.load(os.path.join(d, 'scene.idx.npz')) as index:
-            offs = list(index['offs']) + [len(X)]
-            flat, triangles = index['flat'], index['F']
-        g = bpy.data.objects.get(self.ob_name)
-        if g is not None:
-            preparation.retire_after_commit(g)
-        r = prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, local=self.local, preparation=preparation)
-        PLV.build(context, spec, r['pat'], r['tris'], r['X'], r['pairs'])
-        PLV.detach_result_pairs(context, spec, self.local)
+        mesh = self._mesh
+        offs = mesh.offsets + [len(X)]
+        PLV.detach_result_pairs(context, spec, self._local)
         obs = PLV.objects(spec)
-        put, notes = [], []
-        for n in self.local:
-            ob = obs.get(n)
-            if ob is None or ob.get(PLV.PROP) != n:
-                if ob is not None and obs.get(ob.get(PLV.PROP)) is ob and ob.get(PLV.PROP) not in self.local:
-                    notes.append(MSG.message("{0} follows its pair {1}: select that side", n, ob.get(PLV.PROP)))
-                continue
-            i = names.index(n)
-            Xi = np.asarray(X[offs[i]:offs[i + 1]], np.float64)
-            me = ob.data
-            if len(Xi) != len(me.vertices):
-                notes.append(MSG.message("{0}: its placed object's vertices were edited, not written", n))
-                continue
-            source_flat = flat[offs[i]:offs[i + 1]]
+        for n in self._local:
+            ob = obs[n]
+            i = mesh.names.index(n)
+            sl = slice(offs[i], offs[i + 1])
+            Xi = np.asarray(X[sl], np.float64)
+            source_flat = mesh.flat[sl]
             if not PLV.layout_matches(ob, source_flat):
-                dst = np.empty((len(me.vertices), 2), np.float32)
-                me.attributes[PLV.FLAT_ATTR].data.foreach_get('vector', dst.ravel())
-                mask = (triangles >= offs[i]).all(axis=1) & (triangles < offs[i + 1]).all(axis=1)
-                Xi = carry_shape(dst, source_flat, triangles[mask] - offs[i], Xi, extend=False)
+                dst = np.empty((len(ob.data.vertices), 2), np.float32)
+                ob.data.attributes[PLV.FLAT_ATTR].data.foreach_get('vector', dst.ravel())
+                Xi = carry_shape(dst, source_flat, mesh.triangles[mesh.face_pieces == i] - offs[i], Xi, extend=False)
             PLV.write_local_result(ob, Xi)
-            put.append(n)
-        if notes:
-            PLV.link_pairs(context, spec)  # a rejected write leaves its placement pair linked
         PLV.invalidate_shown()
-        return put, notes
 
 class AC9_OT_SimEditFrame(bpy.types.Operator):
     """Make the frame on screen the garment's shape and go into Sculpt Mode (or Edit Mode) to fix it by hand; Simulate then goes on from it. Ctrl+Z puts the frames back"""

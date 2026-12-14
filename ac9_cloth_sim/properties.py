@@ -743,8 +743,7 @@ class AC9ClothSimProps(PropertyGroup):
                                                "along (the cloth's physics stays on)")
     # ... and in Local Sim, off by default there (the selected pieces folded or shaped in the air)
     local_gravity: BoolProperty(name="Gravity", default=False,
-                                description="Local Sim pulls the selected pieces down by gravity (can be switched "
-                                            "while it runs)")
+                                description="Use gravity for the next Local Sim")
     # a pattern edit carried to the dressed garment and the adjusted shapes at once (on), or left until Update 3D, the
     # switch back on or the next Phase / Live / Local Sim (off: the pattern edits return in 0.1 s instead of up to
     # 1.8 s). User 2026-10-27, DECISIONS cloth-sim-work-screen-layout-2026-10-27 (TASKS 85)

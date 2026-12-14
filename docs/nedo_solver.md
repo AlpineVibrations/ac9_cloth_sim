@@ -42,13 +42,13 @@ Install the platform or NumPy ZIP from the [NeDO 1.6.2 release](https://github.c
 
 `presets.build_nedo_stages` takes the effective spec and settings from `prepare_plan.resolve`. Give the stages and the assembled mesh to `nedo.NedoRun`, with the selected body, Collision objects, other garment obstacles, and floor setting. The run samples evaluated geometry on Blender's main thread. Its frame output retains the full AC9 vertex order, including pieces waiting for a later stage. Hard pins use the stage's starting coordinates and arm masks affect only the selected body. With no collision surfaces, the run keeps the zero-gravity stages and exposes `no_support` for reporting.
 
-The material transfer uses NeDO's cotton preset as the reference for AC9 Cotton Poplin. Density is in kg/m². Warp and weft contribute to area stiffness, and their geometric mean combines with shear for the isotropic stretch term. Bending uses elastic rigidity scaled relative to Poplin. Per-piece fabric and interlining affect vertex mass, face stiffness and hinge bending. Stitch delays control when pairs enter the model. NeDO uses one stiffness ramp per stage and zero-length stitch targets. An active seam still wider than 3 mm before gravity or at the end of the run raises an error with the piece names, stage and gap. Fold angles and other unsupported stage controls raise an error before stepping.
+The material transfer uses NeDO's cotton preset as the reference for AC9 Cotton Poplin. Density is in kg/m². Warp and weft contribute to area stiffness, and their geometric mean combines with shear for the isotropic stretch term. Bending uses elastic rigidity scaled relative to Poplin. Per-piece fabric and interlining affect vertex mass, face stiffness and hinge bending. Stitch delays control when pairs enter the model. NeDO uses one stiffness ramp per stage and zero-length stitch targets. An active seam or fastener still wider than 3 mm before gravity or at the end of a Phase Sim raises an error with the piece names, stage and gap.
 
 ## N4 Simulate in Blender
 
 The **Simulate** button and its shortcut start the staged NeDO run. Blender advances one solver frame per modal timer tick. **Stop** and Esc cancel between frames. The placed pieces or previous garment stay on screen while the run advances. AC9 publishes the final mesh only after all stages succeed. Cancellation, a solver error, a deleted input or a file change releases the active run and discards its unpublished output.
 
-AC9 samples the chosen body and Collision objects on Blender's main thread. It reads other AC9 garments at their displayed shape and keeps their caches intact. Live interaction and Local Sim report that they are unavailable.
+AC9 samples the chosen body and Collision objects on Blender's main thread. It reads other AC9 garments at their displayed shape and keeps their caches intact.
 
 Run [the N4 Blender test](../ac9_cloth_sim/tests/test_nedo_simulate.py) in a disposable profile. It invokes the operator behind the actual Simulate and Stop buttons with two 140 mm panels on a synthetic shoulder collider. Blender 5.3.0 on macOS ARM64 with NeDO 1.6.2 closed the 20 mm gap to 0.007 mm on the native backend and 0.009 mm on NumPy. The cloth dropped by an average of about 64 mm and cleared the floor by more than 1.9 mm on both backends. The modal test checks that cancellation, solver failure, deletion, file load and unregister leave no active run or unpublished result. A process-launch audit and a second NeDO cloth object check solver and scene isolation.
 
@@ -59,6 +59,24 @@ Simulate and Continue start from the garment on screen, including a playing fram
 With **Keep Simulate Frames**, AC9 attaches the job's PC2 to the garment, sets the timeline to its sample range, and stores the final shape in the editable base mesh. With the option off, Simulate keeps the current timeline. Saving copies the result beside the `.blend` when it lives elsewhere. Moving the `.blend` with its `AC9_ClothSim_jobs` folder keeps playback available. Opening the `.blend` alone keeps the last editable shape. Undo and redo restore the scene and its result references. Playback requires the referenced cache files.
 
 [The N5 Blender test](../ac9_cloth_sim/tests/test_nedo_results.py) exercises the result workflow in a disposable GUI profile, including a saved garment with a Newton checkpoint, stale and missing results, and cancellation with and without valid frames.
+
+## N6 Phase Sim, Local Sim and garment controls
+
+Phase Sim continues from the displayed frame of a matching NeDO run at that frame's place in the plan. Velocity and contact history start fresh. A resumed run starts a new cache at the displayed frame. The first frame starts from placement, and a completed plan or a result with no matching cache goes on from the shown shape with the Continue stages.
+
+Local Sim advances only the selected pieces and constraints between them. Set Gravity before starting. Stop or Esc keeps the latest valid frame. The result goes into the adjusted pieces when starting from placement, or into the garment when its mesh layout still matches. In the latter case the other pieces keep the coordinates shown when the run started. Local Sim keeps the last shape only. Live editing and grabbing are part of N7.
+
+| Control | NeDO mapping and remaining work |
+| --- | --- |
+| Freeze and stage holds | Hard pins keep their stage-start coordinates. Freeze persists across stages. Freeze Garment While Sewing holds the carried pieces while newly added pieces sew, then releases the stage hold. The optimizer restarts its learned update history each frame with pins to prevent unstable steps while keeping physical velocities and contacts. |
+| Mirror pairs | AC9 supplies mirrored placement, including the flat pattern and face winding. Local Sim may solve a selected side independently. Continuous mirror symmetry is refused before stepping. A parity implementation needs symmetry-aware contacts and seams, including cross-panel stitches and frozen vertices. |
+| Layer order | A nonzero Layer or a custom layer-order rule is refused. Equal-layer contact uses NeDO self-collision. Parity requires a directional contact rule that handles shared seam neighborhoods. |
+| Folds | A constant angle on a meshed internal line sets signed NeDO rest hinges and crease stiffness while retaining the flat membrane. Seam folds, variable profiles, tapers, fold-specific stage drives and one-layer bindings are refused. Seam folds need a hinge across paired seam edges. The other variants need separately tested hinge schedules or surface bindings. |
+| Elastic and ease | Elastic shortens triangle rest along the piece or line direction and applies the AC9 stiffness and onset schedule. Ease varies along notch segments and tapers to the flat rest shape by distance from the seam. Both feed NeDO's face rest matrices and leave the editable pattern flat. |
+| Tacks, buttons and zippers | Tacks, fastened buttons and closed zipper teeth share NeDO's point stitch constraints. NeDO deduplicates matching vertex pairs. AC9 decides which stage holds each fastener and which teeth are closed. |
+| Body tape attachments | Enabled attachments on the simulated pieces are refused even in files from before the tool was hidden. The existing control slides along a tape with a capped pull per unit length. Parity needs a moving nearest-point target and a capped, length-weighted force. |
+
+[The N6 Blender operator test](../ac9_cloth_sim/tests/test_nedo_garment_controls.py) covers Phase and Local Sim plus supported fasteners and preflight refusals. On macOS ARM64 with Blender 5.3.0 and NeDO 1.6.2, native and NumPy both pulled the tack, fastened button and closed zipper tooth below a 3 mm gap. [The NeDO cloth tests](../ac9_cloth_sim/tests/test_nedo_cloth.py) measured the elastic swatch's 20 mm edges at 18 mm along the elastic and 20 mm across it on both backends.
 
 ## CLT work order
 

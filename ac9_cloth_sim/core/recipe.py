@@ -14,6 +14,7 @@ plackets sewn to each other) are sewn shut only then.
 """
 import hashlib
 import json
+from math import log
 
 import numpy as np
 
@@ -40,7 +41,8 @@ def nedo_controls(cfg):
     """Translate the recipe's timing, gravity and contacts for NeDO."""
     gravity_z = float(cfg.get('gravity_z', -9.81))
     contact_radius = max(0.002, float(cfg.get('self_margin', 0.0)))
-    return dict(dt=1 / (float(cfg['fps']) * int(cfg['substeps'])),
+    fps = float(cfg['fps'])
+    fields = dict(dt=1 / (fps * int(cfg['substeps'])),
                 gravity=abs(gravity_z), gravity_dir=(0.0, -1.0 if gravity_z <= 0 else 1.0, 0.0),
                 iterations=int(cfg['iterations']),
                 stitch_stiffness=float(cfg.get('stitch_ke', 1000.0)) / 10.0,
@@ -49,6 +51,9 @@ def nedo_controls(cfg):
                 enable_self_collision=True,
                 cloth_contact_radius=contact_radius, query_radius=max(0.012, 6 * contact_radius),
                 enable_joint_body_dat=True)
+    if 'vel_damp' in cfg:
+        fields['damping_rate'] = -fps * log(float(cfg['vel_damp']))
+    return fields
 
 
 # Physical fabric (user 2026-10-07, DECISIONS cloth-sim-fabric-physical-default-2026-10-07): the cloth's stiffness

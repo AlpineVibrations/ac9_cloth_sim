@@ -95,9 +95,9 @@ from .core import fold_effect as _FE
 
 
 def live_running():
-    """True while Simulate or Local Sim runs (the runs that take changes as they go)."""
+    """True while a run accepts changes to the solver controls."""
     from . import dress as D
-    return D.AC9_OT_SimDress.running_button() in ('LIVE', 'LOCAL')
+    return D.AC9_OT_SimDress.running_button() == 'LIVE'
 
 
 def live_icon(live):
@@ -113,6 +113,11 @@ def draw_run(layout, context, status=True):
     col = layout.column(align=True)
     col.operator("ac9_cloth_sim.update_3d", text="Stop" if run else S.run_name('LIVE'),
                  icon='PAUSE' if run else 'PLAY', depress=bool(run))
+    local = col.row(align=True)
+    local.enabled = run is None
+    op = local.operator(D.AC9_OT_SimDress.bl_idname, text=S.run_name('LOCAL'))
+    op.mode = op.button = 'LOCAL'
+    local.prop(p, "local_gravity")
     # pattern edits to the 3D at once, or when asked (user 2026-10-27, TASKS 85): under the run buttons, where the
     # runs that take the waiting edits are
     # always both, side by side (user 2026-10-28: no button that shows up only now and then): the switch as a button

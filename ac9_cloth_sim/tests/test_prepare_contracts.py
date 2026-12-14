@@ -382,26 +382,45 @@ class OperationScopes(unittest.TestCase):
         self.assert_not_committed()
         self.assertEqual({n:(PLV.objects(sp)[n].get(PLV.PROP),PLV.objects(sp)[n].session_uid) for n in ('A','B')},leaders)
 
-    def local_consumer(self):
+    def local_consumer(self, *, placed=False):
         props=bpy.context.scene.ac9_cloth_sim;previous=props.mesh_size;props.mesh_size=20.
         self.addCleanup(setattr,props,'mesh_size',previous)
         g=self.obstacle();g.name=DR.garment_name(self.sp);g['ac9_piece_names']='["A"]'
         g['ac9_garment_spec']=self.text   # the garment belongs to the document (ownership by document, 2026-11-24)
-        local=SimpleNamespace(info=self.source,local=['A'],ob_name=g.name)
+        flat, faces, owners, start, stitches = self.arrays
+        if placed:
+            with np.load(Path(self.source['dir']) / 'pattern.npz') as pat:
+                PLV.build(bpy.context, ST.get(bpy.context)[0], pat, [faces], [start], [])
+        mesh = PP.MeshArrays(['A'], [0], faces, owners, flat, start, stitches)
+        local = SimpleNamespace(_mesh=mesh, _local=['A'])
         return g,local
-    def test_local_sim_consumer_failure_keeps_current_result_until_scope_finishes(self):
-        g,local=self.local_consumer();uid=g.session_uid
-        with patch.object(PLV,'build',side_effect=RuntimeError('local consumer build failure')):
-            with self.assertRaisesRegex(RuntimeError,'local consumer build failure'):
-                DR.AC9_OT_SimDress._to_placed(local,bpy.context,self.arrays[3]*.001)
-        self.assertEqual(g.session_uid,uid);self.assertEqual(bpy.data.objects.get(g.name),g)
-        self.assert_not_committed();self.assertEqual(sum(m.type=='MESH_CACHE' for m in g.modifiers),1)
-    def test_local_sim_consumer_success_retires_current_result_after_commit(self):
-        g,local=self.local_consumer();name=g.name
-        result=DR.AC9_OT_SimDress._to_placed(local,bpy.context,self.arrays[3]*.001)
-        self.obstacles.remove(g)
-        self.assertEqual(result[0],['A']);self.assertIsNone(bpy.data.objects.get(name))
-        self.assertTrue(PLV.from_sim(PLV.objects(ST.get(bpy.context)[0])['A']))
+    def test_local_sim_consumer_failure_restores_the_adjusted_shape(self):
+        g, local = self.local_consumer(placed=True)
+        ob = PLV.objects(self.sp)['A']
+        start = PLV._world_co(ob)
+        write = PLV.write_local_result
+
+        def fail_after_write(obj, coords):
+            write(obj, coords)
+            raise RuntimeError('local consumer write failure')
+
+        with patch.object(PLV, 'write_local_result', fail_after_write):
+            with self.assertRaisesRegex(RuntimeError, 'local consumer write failure'):
+                DR.AC9_OT_SimDress._to_placed(local, bpy.context, start + [0, 0, 0.01])
+        ob = PLV.objects(self.sp)['A']
+        self.assertFalse(PLV.from_sim(ob))
+        np.testing.assert_array_equal(PLV._world_co(ob), start)
+        self.assertEqual(bpy.data.objects.get(g.name), g)
+        self.assert_not_committed()
+
+    def test_local_sim_consumer_keeps_the_previous_garment_and_updates_placement(self):
+        g, local = self.local_consumer(placed=True)
+        start = PLV._world_co(PLV.objects(self.sp)['A'])
+        DR.AC9_OT_SimDress._to_placed(local, bpy.context, start + [0, 0, 0.01])
+        ob = PLV.objects(self.sp)['A']
+        np.testing.assert_allclose(PLV._world_co(ob), start + [0, 0, 0.01], atol=2e-8)
+        self.assertTrue(PLV.from_sim(ob))
+        self.assertEqual(bpy.data.objects.get(g.name), g)
 
     def test_real_back_to_guide_second_prepare_failure_keeps_current_result_and_obstacle(self):
         g,local=self.local_consumer();uid=g.session_uid

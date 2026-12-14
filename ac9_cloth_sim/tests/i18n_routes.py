@@ -94,7 +94,7 @@ def install(g):
                     self.assertEqual(M.status(p), expected)
                 scene_uid = bpy.context.scene.session_uid
                 cleaned, reports = [], []
-                op = NS(_owner=NS(initial_owner=NS(scene=scene_uid)),
+                op = NS(_owner=NS(initial_owner=NS(scene=scene_uid)), _local=None,
                         cancel=lambda context: cleaned.append(context),
                         _cleanup=lambda: cleaned.append(None),
                         report=lambda kinds, msg: reports.append((kinds, M.render(msg))))

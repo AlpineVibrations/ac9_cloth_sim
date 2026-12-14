@@ -245,6 +245,43 @@ class NedoClothTests(unittest.TestCase):
         return assemble(dict(names=['Swatch'], V0=flat, stitch=np.empty((0, 4), dtype=int)),
                         [faces], [np.column_stack((flat, np.full(len(flat), 100.0)))])
 
+    def test_crease_and_directional_elastic_change_the_solved_shape(self):
+        panel = self.single_panel()
+        line = np.flatnonzero(panel.flat[:, 0] == 40)
+        label, cfg = self.stages(panel, frames=(40, 1, 1))[0]
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                folded = nedo.NedoRun(installation, panel,
+                                      [(label, dict(cfg, fold_deg={'Swatch|crease': 45}, fold_ke_scale=10))],
+                                      fold_lines={'Swatch|crease': line})
+                elastic = nedo.NedoRun(installation, panel, [(label, dict(cfg, frames=90, vel_damp=0.7, elastic=[
+                    dict(piece='Swatch', ratio=0.9, dir=[1, 0], ke_scale=0.6, start=1, frames=30)]))])
+                for run in (folded, elastic):
+                    while not run.finished:
+                        run.step_frame()
+                xyz = folded.positions_world_m()
+                self.assertGreater(float(xyz[line, 2].mean() - xyz[panel.flat[:, 0] == 0, 2].mean()), 0.003)
+                # Measure material edges in 3D. A freely suspended swatch can rotate.
+                grid = elastic.positions_world_m().reshape(5, 5, 3)
+                across = np.linalg.norm(np.diff(grid, axis=0), axis=2).mean()
+                along = np.linalg.norm(np.diff(grid, axis=1), axis=2).mean()
+                self.assertAlmostEqual(float(along), 0.018, delta=0.0005)
+                self.assertAlmostEqual(float(across), 0.020, delta=0.0005)
+                np.testing.assert_array_equal(panel.initial[:, 2], 100)
+
+    def test_ease_varies_by_distance_and_by_notch_segment(self):
+        panel = self.single_panel()
+        label, cfg = self.stages(panel, frames=(1, 1, 1))[0]
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                run = nedo.NedoRun(installation, panel, [(label, dict(cfg, ease=[
+                    dict(piece='Swatch', seam_flat=[[0, 0], [40, 0], [80, 0]], s0=[0.8, 1.0], w=30)]))])
+                model = run._cloth.solver.model
+                run.step_frame()
+                changed = np.any(abs(run._cloth.state.dm_inv_runtime - model.dm_inverse) > 0.001, axis=(1, 2))
+                centers = panel.flat[panel.triangles].mean(1)
+                np.testing.assert_array_equal(changed, (centers[:, 0] < 40) & (centers[:, 1] < 30))
+
     def test_recipe_sews_at_zero_gravity_before_draping_and_honors_no_support(self):
         plan = assemble(*two_panels(size=5))
         stages = self.stages(plan, frames=(12, 18, 6))
