@@ -132,7 +132,6 @@
 "Line Up",
 "Link",
 "Linked: moves as its mirror image",
-"Live and Local Sim are unavailable with NeDO. Use the staged simulation.",
 "Local Sim on this piece alone (its placed object selected) to see a fold the adjusted shape cannot take: Esc keeps the shape",
 "Local Sim pulls the selected pieces down by gravity (can be switched while it runs)",
 "Local Sim: frame {0} ({1:.0f} s). Ctrl+drag pulls the cloth (+Alt: through cloth, Ctrl+Shift: smooth), Esc or Stop keeps it",

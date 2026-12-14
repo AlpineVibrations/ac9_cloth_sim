@@ -18,7 +18,7 @@
 - 表の外（この表に載らない文）: 状態で変わるツールチップ（`description()` の戻り値）のうち見本の状態で通らない分岐、
   Blender 自身の文、実行ログ（`log()`）と問題の記録（`mark()`、英語のまま）、ソルバーの別プロセスの文。
 
-全 2280 行・訳あり 2233・未訳 47・印あり 2258（引き継ぎ 2194・新規 61・英語変更 3・訳変更 7・場所変更 132）・確認済み 22・検査の外 384・最後に変わった版が未公開 54
+全 2288 行・訳あり 2287・未訳 1・印あり 2266（引き継ぎ 2193・新規 70・英語変更 3・訳変更 7・場所変更 132）・確認済み 22・検査の外 387・最後に変わった版が未公開 63
 
 | 印 | 機能 | 種類 | 英語 | 日本語 | 使う場所 | 初めて見た日 | 最後に変わった日 | 初めて出た版 | 最後に変わった版 | 確認日 | 前の英語 | メモ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -240,7 +240,7 @@
 | 引き継ぎ | core/extend.py | 報告 | {0}: the whole outline cannot be retained inside its translated copy | {0}: 外周全体の移動では元の外周を内部に残せません | core/extend.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/extend.py / core/parallel_curve.py | 報告 | The curve cannot be checked at the saved precision | 保存精度で曲線の交差を判定できません | core/extend.py / core/parallel_curve.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/extend.py / draft_tool.py | 報告 | Select an outline edge to extend | 延長する外周辺を選択してください | core/extend.py / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 未訳・新規 | core/fabric.py | 報告 | Invalid density or stiffness in the simulation fabric. |  | core/fabric.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | core/fabric.py | 報告 | Invalid density or stiffness in the simulation fabric. | シミュレーションに使う生地の密度または剛性が正しくありません。 | core/fabric.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | core/fabric.py | 報告 | the default fabric: make another one the default first | 既定の生地です。先に他の生地を既定にしてください | core/fabric.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/iline.py | 報告 | a line keeps at least 2 points: X on the line removes it | 線には点を 2 つ以上残します。線上で X を押すと線を消せます | core/iline.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/iline.py | 報告 | a line keeps at least 3 points | 線には点を 3 つ以上残します | core/iline.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -591,7 +591,7 @@
 | 引き継ぎ | draft_tool.py | 報告 | The parallel line leaves the piece; reduce the distance | 平行線が型紙の外に出ます。距離を小さくしてください | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | The piece states, from the right-click menu of a placed or dressed piece: all four, the current one grayed | 配置済み・着せたピースの右クリックから選ぶピースの状態です。4つすべてを出し、今の状態はグレーになります | AC9_MT_SimContextState | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | The width of its bounding box | 外接する箱の幅 | AC9_OT_SimSetGap.width / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 未訳・新規 | draft_tool.py | 画面の文 | This line needs a new simulation to change its fold |  | draft_tool.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | This line needs a new simulation to change its fold | この線の折りを変えるには、シミュレーションをやり直してください | draft_tool.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | To the Outline | 外周まで | AC9_OT_SimParallelLine.extend | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | ツールチップ | Toggle pattern editing together; relinking keeps the selected pattern and replaces its partner's outline | 型紙の形の連動を切り替えます。再連動では選択側の型紙を残し、相手の外形をミラー形状にそろえます | AC9_OT_SimPatternPairLink | 2026-12-02 | 2026-12-02 | 0.6.0 | 0.6.0 | 2026-12-02 |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | Transform Picked | 選んだ物を変形 | AC9_OT_SimPatternTransform | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -700,25 +700,26 @@
 | 引き継ぎ | dress.py | ツールチップ | Fix it vertex by vertex | 頂点ごとに直す | AC9_OT_SimEditFrame.mode | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Fix it with the Sculpt brushes | スカルプトのブラシで直す | AC9_OT_SimEditFrame.mode | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ボタン名 | Fix This Frame | このフレームを直す | AC9_OT_SimEditFrame | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
+| 新規 | dress.py | 画面の文 | For cloth simulation, install and enable NeDO Neural Physics {0} separately. | 布を計算するには、NeDO Neural Physics {0} を別に入れて有効にしてください。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | frame {0} is now the garment's shape: fix it, then Simulate (Ctrl+Z puts the frames back) | フレーム {0} が服の形になりました。直してからシミュレートを押してください（Ctrl+Z でフレームを元に戻せます） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Give the selected pieces' dressed shape to the other side of their left / right pairs, mirrored (a side grabbed into shape in Simulate, given to the other side). Select the pieces sewn to it too, so their seams stay together. Where the two sides close over each other (an Over on their seam, or buttons between them), the top one lies outside. Nothing is simulated: Simulate goes on from it. Ctrl+Z puts it back | 選んだピースの着た形を、左右ペアの反対側へミラーで渡します（シミュレート中につかんで整えた片側を、もう片側へ）。縫い目を保つため、縫い合わせたピースも一緒に選んでください。左右が重なって閉じる所（縫い目の Over や、間のボタン）では、上になる側が外に来ます。計算はしません。シミュレートで続けます。Ctrl+Z で戻せます | AC9_OT_SimMirrorResult | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | dress.py | tip / 実行時の文 | Go on from the last result (frozen pieces stay) | 前回の結果から続けます（フリーズしたピースはそのまま） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 新規 | dress.py | ツールチップ | Keep frames for timeline playback when Simulate or Phase Sim finishes, or when you stop Live. Turn off to keep only the last shape. Applies to this computer. | 「シミュレート」や「フェーズシム」が完了したとき、または「ライブ」を止めたときに、タイムラインで再生できるフレームを残します。オフにすると最後の形だけが残ります。このパソコンの設定です。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Keep the folder of every run beside the .blend. Off: only the latest run of each garment is kept, the older runs' folders are deleted. The .blend holds the result either way; a deleted folder only takes its frames with it | .blendの隣にすべての実行のフォルダを残します。オフ: 服ごとに最新の実行だけを残し、古い実行のフォルダは消します。結果はどちらでも.blendの中にあり、消えるのはそのフォルダの途中経過だけです | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | Live frame {0}. Ctrl-drag to grab. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | Live needs a Blender window. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | Live frame {0}. Ctrl-drag to grab. | ライブ: フレーム {0}。Ctrl+ドラッグで布をつかめます。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | Live needs a Blender window. | ライブを実行するには Blender のウィンドウが必要です。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 新規 | dress.py | 報告 | Local Sim did not start: select the pieces to simulate first | ローカルシムを始めませんでした: 先にシミュレートするピースを選んでください | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | Local Sim needs the displayed garment's mesh layout. Use Phase Sim after changing the pattern or Particle Distance. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | Local Sim: frame {0}. Stop or Esc keeps the last shape. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | Local Sim needs the displayed garment's mesh layout. Use Phase Sim after changing the pattern or Particle Distance. | ローカルシムには、表示中の服のメッシュ構成が必要です。型紙や粒子間隔を変えた後は、フェーズシムを使ってください。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | Local Sim: frame {0}. Stop or Esc keeps the last shape. | ローカルシム: フレーム {0}。「停止」または Esc で最後の形を残します。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Make the frame on screen the garment's shape and go into Sculpt Mode (or Edit Mode) to fix it by hand; Simulate then goes on from it. Ctrl+Z puts the frames back | 画面に出ているフレームを服の形にして、スカルプトモード（または編集モード）に入り、手で直せるようにします。直した形からシミュレートで続けます。Ctrl+Z でフレームに戻ります | AC9_OT_SimEditFrame | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ボタン名 | Mirror 3D to Pair | 3D をペアへミラー | AC9_OT_SimMirrorResult | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Mirrored {0}: Simulate goes on from it | {0} をミラーで写しました。シミュレートはここから続きます | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | NeDO cannot maintain mirror symmetry during simulation. Use mirrored placement. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | NeDO could not resolve an elastic: {0}. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | NeDO does not support body tape attachment {0}. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・英語変更 | dress.py | 報告 | NeDO: stage {0}/{1}, frame {2}/{3} |  | dress.py | 2026-12-01 | 2026-12-13 | 未公開 | 未公開 |  | stage {0}/{1}: {2} |  |
+| 新規 | dress.py | 報告 | NeDO cannot maintain mirror symmetry during simulation. Use mirrored placement. | NeDO ではシミュレーション中にミラー対称を維持できません。ミラー配置を使ってください。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | NeDO could not resolve an elastic: {0}. | NeDO でゴムの設定を適用できませんでした: {0}。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | NeDO does not support body tape attachment {0}. | NeDO はボディ上のテープへの固定 {0} に対応していません。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 英語変更 | dress.py | 報告 | NeDO: stage {0}/{1}, frame {2}/{3} | NeDO: 段 {0}/{1}、フレーム {2}/{3} | dress.py | 2026-12-01 | 2026-12-13 | 未公開 | 未公開 |  | stage {0}/{1}: {2} |  |
 | 引き継ぎ | dress.py | 画面の文 | No frames: Simulate with {0} on | フレームがありません: 「{0}」をオンにしてシミュレートしてください | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | No log yet (Simulate writes it) | ログはまだありません（シミュレートで書き込まれます） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | dress.py | ツールチップ | On: every frame from the start of a Simulate run until you stop it stays on the timeline to play back (the longer it runs, the more disk it takes). Off: only the shape when it stops is kept. A run that fails keeps its frames either way, to show where it went wrong. For this computer, not per file | オン: シミュレートを始めてから止めるまでの全フレームをタイムラインに残し、再生できます（長く回すほどディスクを使います）。オフ: 止めたときの形だけを残します。失敗した実行は、どこで崩れたかを見るため、どちらでもフレームを残します。ファイルごとではなく、このパソコンの設定です | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | one layer: {0} {1} does not divide the piece, both layers simulated | 1 層: {0} の {1} はピースを分けないため、2 層でシミュレートします | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | one layer: {0} {1} overlaps another line set to one layer, both layers simulated | 1 層: {0} の {1} は 1 層にした別の線と重なるため、2 層でシミュレートします | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | one layer: {0} {1}: the seams closing the fold show {2:.0f} mm open at {3:g} degrees | 1 層: {0} の {1}: 折りを閉じる縫い目が {3:g}° で {2:.0f} mm 開いて見えます | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -732,23 +733,24 @@
 | 引き継ぎ | dress.py | 選択肢 | Sculpt | スカルプト | AC9_OT_SimEditFrame.mode | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | Select a piece of a left / right pair (both of a pair: click the side to copy last) | 左右ペアのピースを選んでください（両方を選ぶときは、写す元の側を最後にクリック） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | Select a simulated piece of a left / right pair | シミュレーション済みの左右ペアのピースを選んでください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 未訳・新規 | dress.py | ツールチップ | Sew and drape the placed pattern pieces with NeDO. Press Esc to stop. |  | AC9_OT_SimDress | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | ツールチップ | Sew and drape the placed pattern pieces with NeDO. Press Esc to stop. | 配置した型紙のピースを NeDO で縫い合わせて着せ付けます。Esc で停止します。 | AC9_OT_SimDress | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ・場所変更 | dress.py | tip / 実行時の文 | Sew and simulate from the placement | 配置から縫ってシミュレートします | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | Show the adjusted shape of {0} before running Local Sim. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | Show the adjusted shape of {0} before running Local Sim. | ローカルシムの前に、{0} の調整した形を表示してください。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Show the features still being tried: Phase Sim, how a seam is pulled, the pieces' Layer, the pieces' roles and the garment buttons | 試験中の機能を表示します: フェーズシム、縫い目の引き寄せ方、ピースのレイヤー、ピースの役割、服のボタン | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Show the how-to lines in the panels (what to press next) | パネルの操作の説明（次に押すもの）を表示します | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Show the simulation log of the last Simulate run: the mesh of each stage, a shape carried from another mesh, the stages and the result (also in the Text AC9_ClothSim_Log and the job's log.jsonl) | 前回のシミュレートのログを表示します。各段の網目、別の網目から写した形、段と結果を確認できます（テキスト AC9_ClothSim_Log とジョブの log.jsonl にもあります） | AC9_OT_SimLog | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規 | dress.py | tip / 実行時の文 | Simulate only the selected pieces. Stop or Esc keeps their last shape. | 選んだピースだけをシミュレートします。停止または Esc で最後の形を残します。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | stopped at {0} | {0} で停止 | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | stopping... | 停止中… | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | Switch to Object Mode to simulate. |  | dress.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | Switch to Object Mode to simulate. | シミュレーションするにはオブジェクトモードに切り替えてください。 | dress.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Temporary backup cleanup failed: {0} | 一時バックアップの片付けに失敗しました: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | The garment changed during simulation. Start the simulation again. |  | dress.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | The garment changed during simulation. Start the simulation again. | シミュレーション中に服が変更されました。もう一度シミュレーションを開始してください。 | dress.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the garment's mesh is its shape: fix it, then Simulate | 服のメッシュがそのまま服の形です。直してから、シミュレートを押してください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the start of {0} has triangles squashed flat, which the solver cannot take: put it back with Back to Placed Shape (a simulated piece: Back to Adjusted Shape first) and place it again | {0} の開始の形に、つぶれた三角形があります（ソルバーが受け取れません）。「配置した形に戻す」で戻して置き直してください（シミュレーション済みのピースは先に「調整した形に戻す」） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the start of {0}, carried from the last result onto the new mesh, has triangles squashed flat, which the solver cannot take: set Particle Distance back, or Reset the piece and run again | 前の結果から新しい網目へ写した {0} の開始の形に、つぶれた三角形があります（ソルバーが受け取れません）。粒子間隔を元に戻すか、そのピースをリセットしてからもう一度回してください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | The unit a new garment starts in, when the scene still has the default units. Pressing a unit in Setup sets it | シーンの単位が初期設定のままのとき、新しい服に使う単位です。セットアップで単位を押すと設定されます | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 未訳・新規 | dress.py | 報告 | Use Phase Sim to sew the adjusted pieces back before running Local Sim. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | These pieces already cross the body. Move them clear before sewing to avoid clipping. {0} | 次のピースは開始時に体と交差しています。突き抜けを防ぐには、縫う前に体から離してください。{0} | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | 報告 | Use Phase Sim to sew the adjusted pieces back before running Local Sim. | ローカルシムの前に、フェーズシムで調整したピースを縫い直してください。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Use the selected objects (a garment already simulated, an accessory) as static collision objects for the next simulation, or stop using them | 選択したオブジェクト（シミュレート済みの服、付属品）を、次のシミュレーションの固定コリジョンとして使います。または使用をやめます | AC9_OT_SimCollider | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | When an action in the 3D view or the pattern view cannot be done, show why next to the cursor as well as in the status bar | 3D ビューまたは型紙ビューで操作を実行できなかった場合、その理由をステータスバーに加えてマウスカーソル付近にも表示します | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | {0} object(s) {1} collision objects for Simulate | {0} 個のオブジェクトを、シミュレートのコリジョンとして{1} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -948,36 +950,37 @@
 | 引き継ぎ・場所変更 | messages.py / support_info.py | 報告 / 実行時の文 | Could not copy the diagnostics. | 診断情報をコピーできませんでした。 | messages.py / support_info.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / support_info.py | 報告 / 実行時の文 | Review the diagnostics before copying. | 診断情報を確認してからコピーしてください。 | messages.py / support_info.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / toolbar.py | 報告 / 実行時の文 | nothing | 何も無い所 | messages.py / toolbar.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | AC9 requires NeDO {0}. Replace the enabled NeDO {1} with the {0} ZIP in Blender Preferences. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | Blender could not load NeDO Neural Physics. Reinstall the NeDO {0} ZIP for your platform and enable it in Preferences > Add-ons. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | Enable NeDO Neural Physics in Blender Preferences > Add-ons. Turn off Enabled Only to find it. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | Enable the NeDO repository in Blender Preferences > Get Extensions > Repositories, then enable NeDO Neural Physics in Add-ons. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | Install the NeDO Neural Physics {0} ZIP from Preferences > Get Extensions > Install from Disk, then enable NeDO in Add-ons. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | Invalid NeDO elastic on {0}. |  | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | Invalid NeDO pin vertex. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | Invalid NeDO seam IDs. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | Invalid NeDO tack or fastener vertices. |  | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | More than one NeDO Neural Physics extension is enabled. Keep one enabled in Blender Preferences > Add-ons. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO cannot run {0} with these controls yet: {1}. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO could not close the seam between {0} and {1} in {2} ({3} mm open). |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO found no cloth hinges for fold {0}. |  | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO found no cloth triangles for elastic on {0}. |  | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO needs a finite frame count for {0}. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO needs a valid line for elastic or ease. |  | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO needs seam IDs for this sewing plan. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO produced an invalid simulation frame. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO's compute backend is unavailable. Reinstall the NeDO {0} ZIP for your platform or use the NumPy ZIP. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO's installation is incomplete. Reinstall the NeDO {0} ZIP and enable it in Blender Preferences > Add-ons. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO's manifest has no version. Reinstall the NeDO {0} ZIP. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO's packaged weights are missing or invalid. Reinstall the NeDO {0} ZIP. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | NeDO's solver API could not be loaded. Reinstall the NeDO {0} ZIP for your platform and restart Blender. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | The NeDO start contains a collapsed cloth triangle. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | The NeDO start contains invalid coordinates or no triangles. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | The NeDO start contains invalid coordinates. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo.py | 報告 | There are no active pieces in the NeDO sewing plan. |  | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo_live.py | 報告 | Change seams that use Ease before starting Live. |  | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo_live.py | 報告 | NeDO cannot enable a seam fold or a shaped seam path during Live. |  | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 未訳・新規 | nedo_live.py | 報告 | The pattern changed during simulation. Start the simulation again. |  | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | AC9 requires NeDO {0}. Replace the enabled NeDO {1} with the {0} ZIP in Blender Preferences. | AC9 には NeDO {0} が必要です。Blender のプリファレンスで、有効になっている NeDO {1} を {0} の ZIP で入れ直してください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | Blender could not load NeDO Neural Physics. Reinstall the NeDO {0} ZIP for your platform and enable it in Preferences > Add-ons. | Blender が NeDO Neural Physics を読み込めませんでした。お使いの環境に合った NeDO {0} の ZIP を再インストールし、「プリファレンス → アドオン」で有効にしてください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | Enable NeDO Neural Physics in Blender Preferences > Add-ons. Turn off Enabled Only to find it. | Blender の「プリファレンス → アドオン」で NeDO Neural Physics を有効にしてください。見つからないときは「有効なアドオンのみ」をオフにしてください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | Enable the NeDO repository in Blender Preferences > Get Extensions > Repositories, then enable NeDO Neural Physics in Add-ons. | Blender の「プリファレンス → エクステンションを入手 → リポジトリ」で NeDO のリポジトリを有効にし、「アドオン」で NeDO Neural Physics を有効にしてください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | Install the NeDO Neural Physics {0} ZIP from Preferences > Get Extensions > Install from Disk, then enable NeDO in Add-ons. | 「プリファレンス → エクステンションを入手 → ディスクからインストール…」で NeDO Neural Physics {0} の ZIP をインストールし、「アドオン」で NeDO を有効にしてください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | Invalid NeDO elastic on {0}. | {0} のゴムの設定が NeDO では無効です。 | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | Invalid NeDO pin vertex. | NeDO に渡された固定頂点が正しくありません。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | Invalid NeDO seam IDs. | NeDO に渡された縫い目の ID が正しくありません。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | Invalid NeDO tack or fastener vertices. | NeDO に渡された仮留めまたは留め具の頂点が正しくありません。 | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | More than one NeDO Neural Physics extension is enabled. Keep one enabled in Blender Preferences > Add-ons. | NeDO Neural Physics が複数有効になっています。Blender の「プリファレンス → アドオン」で 1 つだけ有効にしてください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO cannot run {0} with these controls yet: {1}. | 次の設定を使うと、NeDO ではまだ {0} を実行できません: {1}。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO contact limit reached. Increase Particle Distance and try again. | NeDO の接触数が上限に達しました。粒子間隔を広げてから再度実行してください。 | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO could not close the seam between {0} and {1} in {2} ({3} mm open). | NeDO は {2} で {0} と {1} の縫い目を閉じられませんでした（すき間 {3} mm）。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO found no cloth hinges for fold {0}. | NeDO で折り {0} に使える布メッシュの辺が見つかりませんでした。 | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO found no cloth triangles for elastic on {0}. | NeDO で {0} のゴムを適用できる三角形が見つかりませんでした。 | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO needs a finite frame count for {0}. | NeDO で {0} を実行するには、終了フレーム数の指定が必要です。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO needs a valid line for elastic or ease. | NeDO でゴムやいせを使うには、有効な線が必要です。 | nedo.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO needs seam IDs for this sewing plan. | この縫製計画を NeDO で実行するには、縫い目の ID が必要です。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO produced an invalid simulation frame. | NeDO が無効なフレームを出力しました。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO's compute backend is unavailable. Reinstall the NeDO {0} ZIP for your platform or use the NumPy ZIP. | NeDO の計算バックエンドを利用できません。お使いの環境に合った NeDO {0} の ZIP を再インストールするか、NumPy 版の ZIP を使ってください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO's installation is incomplete. Reinstall the NeDO {0} ZIP and enable it in Blender Preferences > Add-ons. | NeDO のインストールが不完全です。NeDO {0} の ZIP を再インストールし、Blender の「プリファレンス → アドオン」で有効にしてください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO's manifest has no version. Reinstall the NeDO {0} ZIP. | NeDO のマニフェストにバージョンが記載されていません。NeDO {0} の ZIP を再インストールしてください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO's packaged weights are missing or invalid. Reinstall the NeDO {0} ZIP. | NeDO に同梱される学習済みの重みが見つからないか、無効です。NeDO {0} の ZIP を再インストールしてください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | NeDO's solver API could not be loaded. Reinstall the NeDO {0} ZIP for your platform and restart Blender. | NeDO のソルバー API を読み込めませんでした。お使いの環境に合った NeDO {0} の ZIP を再インストールし、Blender を再起動してください。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | The NeDO start contains a collapsed cloth triangle. | NeDO の開始形状に、つぶれた三角形があります。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | The NeDO start contains invalid coordinates or no triangles. | NeDO の開始形状に無効な座標があるか、三角形がありません。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | The NeDO start contains invalid coordinates. | NeDO の開始形状に無効な座標があります。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo.py | 報告 | There are no active pieces in the NeDO sewing plan. | NeDO の縫製計画に有効なピースがありません。 | nedo.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo_live.py | 報告 | Change seams that use Ease before starting Live. | いせを使う縫い目は、ライブを開始する前に変更してください。 | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo_live.py | 報告 | NeDO cannot enable a seam fold or a shaped seam path during Live. | NeDO ではライブ中に縫い目の折りや、形を指定した縫い経路を有効にできません。 | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | nedo_live.py | 報告 | The pattern changed during simulation. Start the simulation again. | シミュレーション中に型紙が変更されました。もう一度シミュレーションを開始してください。 | nedo_live.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | + mountain, - valley, seen from the pattern's face; 0 = no fold | 布の表から見て + は山折り、- は谷折り、0 = 折りなし | AC9_OT_SimSetFold.deg / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | , {0} of yours kept | 、あなたが決めた {0} 個はそのまま | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | 3D drape: {0} / {1} BOM seams found | 着せ上がり: BOM の縫い目 {0} / {1} を確認 | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1477,7 +1480,7 @@
 | 引き継ぎ | properties.py | ツールチップ | Tilt Front / Back | 前後の傾き | Scene.ac9_msel_tilt_fb | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Tilt Side | 左右の傾き | Scene.ac9_msel_tilt_side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Turns | 倒す側 | Scene.ac9_iline_fold_side / Scene.ac9_seam_fold_turn | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 未訳・新規 | properties.py | ツールチップ | Use gravity for the next Local Sim |  | properties.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | properties.py | ツールチップ | Use gravity for the next Local Sim | 次のローカルシムで重力をかけます | properties.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | When a piece is placed again on a garment already sewn, the garment stays still until the piece is sewn on. Off: the garment is pulled toward the piece and rises | 縫い終わった服にピースを置き直したとき、そのピースが縫い付くまで服を止めます。オフ: 服がピースの方へ引かれて持ち上がります | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Where the selected placed pieces are round their guide, in degrees (their height kept). Several selected move by as much. Their pairs follow | 選んだ置いたピースのガイドまわりの角度（°、高さはそのまま）。複数選ぶと同じ量だけ動きます。ペアも付いてきます | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Your own button: the mesh picked (eyedropper or name) becomes a style, drawn as it is: its origin at the middle of its back, +Z out of the cloth, in meters | 自前のボタン: 選んだメッシュ（スポイトか名前）を種類にします。そのまま描きます（原点は裏の中央、+Z が布の外向き、単位はメートル） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1656,6 +1659,8 @@
 | 引き継ぎ | tool_tab.py | 画面の文 | Pieces: the rest ({0}) | ピース: 残り（{0}） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Placed | 配置済み | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Placed object: {0} | 置いたオブジェクト: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
+| 新規 | tool_tab.py | 選択肢 | Preview | プレビュー | AC9_PT_ToolRun | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 選択肢 | Quality | 高品質 | AC9_PT_ToolRun | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Reference piece | 参照中のピース | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Resolve saved shape | 保存形の基準を確定 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Result | 結果 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2183,6 +2188,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Shank | 足付き | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Sharp Corner | 角をとがらせる | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Shirt | シャツ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Shorter drape and settling for quick fit checks. Folds may differ | 落下と仕上げの時間を短くして、着用感をすばやく確認します。しわの形が変わることがあります | （場所不明） | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Show a grid under the pattern (1 / 10 / 100 mm as you zoom); snapping to it works only while shown | 型紙の下にグリッドを表示します（ズームに応じて 1 / 10 / 100 mm）。グリッドへのスナップは表示中だけ効きます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Show body measurement lines and labels, and corresponding garment measurement lines in 3D | 3Dに身体の採寸線と数値、対応する服の採寸線を表示します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Show collision mesh silhouettes on the pattern without changing simulation collisions | 型紙にコリジョンのシルエットを表示します。シミュレーションの衝突設定は変更しません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2210,6 +2216,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Side | サイド | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Side Panel | 脇 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulate pulls it from this ring onto the sewn edge by its seams. | シミュレートでは、この輪から縫い目に引かれて縫った縁に付きます。 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Simulation Quality | シミュレーション品質 | （場所不明） | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulation Working Directory | 作業用の一時フォルダ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Skirt | スカート | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Skirt Panel | スカートパネル | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2289,6 +2296,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Upper arm L | 上腕囲 左 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Upper arm R | 上腕囲 右 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Use Object | オブジェクトを使う | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Use the full simulation schedule for final fitting | すべての工程を通常の長さで行い、最終的な着用状態を確認します | （場所不明） | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Valley | 谷折り | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Waist | ウエスト | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Waistband | ウエストベルト | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2425,7 +2433,7 @@
 | ボタン | AC9_OT_SimCleanUp | Delete Old Runs → 古い結果を削除 | Delete the folders of the older Simulate runs of this file's… → このファイルの服の、古いシミュレートの結果フォルダを消します（.blend の隣と一時フォルダ）。服ごとに最新の 1 回… | 1 | AC9 Run | dress.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimCollider | Collision → コリジョン | Use the selected objects (a garment already simulated, an ac… → 選択したオブジェクト（シミュレート済みの服、付属品）を、次のシミュレーションの固定コリジョンとして使います。または使用を… |  | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | dress.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimDeleteCache | Delete Frames → フレームを削除 | Delete the frames of the last Simulate run and their files: … → 前回のシミュレートのフレームとそのファイルを消します。服は表示中の形のままで、シミュレートはそこから続けられます。フレー… | 1 | AC9 Run | dress.py | 引き継ぎ |  |
-| ボタン | AC9_OT_SimDress | Phase Sim → フェーズシム | Sew and drape the placed pattern pieces with NeDO. Press Esc… ［状態で変わる］ |  | AC9 Run | dress.py | 引き継ぎ・未訳・新規 |  |
+| ボタン | AC9_OT_SimDress | Phase Sim → フェーズシム | Sew and drape the placed pattern pieces with NeDO. Press Esc… → 配置した型紙のピースを NeDO で縫い合わせて着せ付けます。Esc で停止します。 ［状態で変わる］ |  | AC9 Run | dress.py | 引き継ぎ・新規 |  |
 | ボタン | AC9_OT_SimEditFrame | Fix This Frame → このフレームを直す | Make the frame on screen the garment's shape and go into Scu… → 画面に出ているフレームを服の形にして、スカルプトモード（または編集モード）に入り、手で直せるようにします。直した形からシ… |  | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | dress.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimLog | AC9 Simulation Log → AC9 シミュレーションのログ | Show the simulation log of the last Simulate run: the mesh o… → 前回のシミュレートのログを表示します。各段の網目、別の網目から写した形、段と結果を確認できます（テキスト AC9_Clo… |  | AC9 Run | dress.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimMirrorResult | Mirror 3D to Pair → 3D をペアへミラー | Give the selected pieces' dressed shape to the other side of… → 選んだピースの着た形を、左右ペアの反対側へミラーで渡します（シミュレート中につかんで整えた片側を、もう片側へ）。縫い目を… | 3 | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | dress.py | 引き継ぎ |  |
