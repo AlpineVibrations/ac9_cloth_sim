@@ -21,6 +21,8 @@ The session probe sampled each frame and also exercised asynchronous stepping, c
 
 **Reproduce the fixture in N2.** Each panel is an 8 × 8 grid with 20 mm spacing, split along each cell's lower-left to upper-right diagonal. Start the panels at X = 0 and 160 mm, both at Z = 100 mm. Stitch facing vertices by row. Use a floor at Z = 0, 30 fps, six substeps, six iterations, stitch stiffness 100, self-collision and joint body DAT enabled. Set the extension's Blender cotton values explicitly (`tri_ke=12`, `tri_ka=24`, `cloth_friction=0.65`). The Python core defaults differ. With those defaults the NumPy run still closed the seam but averaged 11.17 mm above the floor at frame 20, missing the 10 mm settling check. Compare physical tolerances across backends.
 
+The [NeDO progress gallery](nedo-progress/README.md) shows the N2 fixture before sewing, at floor contact and after settling. At frame 20, the native stitch gap is 0.0215 mm and the teal panel still folds 39.84 mm back past its stitched edge.
+
 ## Integration boundary
 
 Use the [installed extension's Python modules](https://github.com/Ni-zav/nedo-blender/tree/v1.6.2/nedo_sim) through one AC9 adapter. The stock [session](https://github.com/Ni-zav/nedo-blender/blob/v1.6.2/nedo_sim/bridge/session.py) discovers every NeDO object in the scene and writes preview data back to meshes. AC9 needs to control which garment changes, preserve flat dimensions after a hand edit and own undo and cache writes. Give each AC9 run its own NeDO model, state and collider manager. Keep the user's NeDO session, timeline, roles and modifiers untouched.
