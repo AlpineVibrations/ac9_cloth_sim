@@ -145,10 +145,9 @@ class OpenFaces(unittest.TestCase):
         co, tri = box(open_top=True, split=True)
         self.assertEqual(MW.open_faces(co * 0.001, tri, 1e-5).tolist(), MW.open_faces(*box(open_top=True)).tolist())
 
-    def test_both_checks_use_it(self):
-        root = Path(ac9_cloth_sim.__file__).parent
-        for f in ('place_check.py', 'solver/newton_vbd.py'):
-            self.assertIn('open_faces(', (root / f).read_text(encoding='utf-8'), f)
+    def test_placement_diagnosis_uses_welded_open_faces(self):
+        source = Path(ac9_cloth_sim.__file__).with_name('place_check.py')
+        self.assertIn('open_faces(', source.read_text(encoding='utf-8'))
 
 
 class WeldIndex(unittest.TestCase):

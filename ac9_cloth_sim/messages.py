@@ -275,9 +275,6 @@ class MessageError(ValueError):
 
 
 def exception_message(exc):
-    from .solver.fast_live_contract import ContractError
-    if isinstance(exc, ContractError):
-        return message(exc.message_key, *exc.message_args)
     if isinstance(exc, MessageError):
         return exc.message
     if isinstance(getattr(exc, 'product_message', None), Message):

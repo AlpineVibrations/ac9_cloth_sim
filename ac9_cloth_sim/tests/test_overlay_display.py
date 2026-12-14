@@ -83,10 +83,10 @@ class OverlayDisplay(unittest.TestCase):
     def test_old_file_pattern_eye_follows_its_one_eye(self):
         from ac9_cloth_sim import properties as PR
         self.p.property_unset('show_overlays_pattern');self.p.show_overlays=False
-        PR._fast_live_off(None)
+        PR._migrate_overlay_visibility(None)
         self.assertFalse(self.p.show_overlays_pattern)
         self.p.show_overlays=True                 # set now: a later load keeps it
-        PR._fast_live_off(None)
+        PR._migrate_overlay_visibility(None)
         self.assertFalse(self.p.show_overlays_pattern)
     def test_measurement_entrances_share_real_rna(self):
         log=[];UI.draw_measure_visibility(Layout(log),bpy.context)

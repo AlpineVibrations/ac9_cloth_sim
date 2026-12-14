@@ -201,11 +201,11 @@ sha256 = "0f6b60aa1383f7dafb6366b686de19b8967f833ceb9c700028ce9082e2f9a36f"
 
 [[sources]]
 path = "_addon.py"
-sha256 = "97f054aadb7104811b9f41164ca2177eda8935f145a0254ab0cde24fd0bc76dd"
+sha256 = "d95e71ab6ac66853c0f65c8119161867977e03da81fdd1357d0bcecfd8f67eaa"
 
 [[sources]]
-path = "ahead_prepare.py"
-sha256 = "31c75e2c84711b360c180eba0004464043a647b0ab9461aef39a2046b1e42f22"
+path = "band_geometry.py"
+sha256 = "13cf5e9143c97f49e59dbafbcf30ed639f26f37c53129e19815b44a11cfdaf91"
 
 [[sources]]
 path = "base_color.py"
@@ -226,10 +226,6 @@ sha256 = "6f718c953ab70b061e560eb9e55cd7ad6fb9b33135a994e67a8f43010a477e2b"
 [[sources]]
 path = "box_pieces.py"
 sha256 = "b18102010fd31028d4e5723cd8c68c10027ea47ec354d1f4c81a0ec788475ee4"
-
-[[sources]]
-path = "build_ahead.py"
-sha256 = "aea24e51e4fe321065371fdb5510b42e8b0acbb6b479ff1fcfdea2236586ab00"
 
 [[sources]]
 path = "button_tool.py"
@@ -336,10 +332,6 @@ path = "core/draft.py"
 sha256 = "c129e86219f4f852af75f80ab53a4e4f512190da3ab7ca1472cc9e954500ac63"
 
 [[sources]]
-path = "core/driver_check.py"
-sha256 = "d738aad9e256cca83d9201f07265fac071dd2e9a2197fb4570d7ddcdf21b46e2"
-
-[[sources]]
 path = "core/dxf_in.py"
 sha256 = "01b3148a37af059634a20c67a404e04a2db0d52cce45803605addfaa27ab3219"
 
@@ -364,12 +356,8 @@ path = "core/fabric.py"
 sha256 = "0bef3ece601797b12ff56fbc70428727793a527262900f2acf3dc5e17b5d34eb"
 
 [[sources]]
-path = "core/fast_live.py"
-sha256 = "9cb8036634bf0c4d6b844d527e2a733e306193e94524a3c33fc42fe9aff48e45"
-
-[[sources]]
 path = "core/fold_effect.py"
-sha256 = "bb032f9316bb4c61f1bac04a36bd63fee6652f4291349a74bc07edfe038bbf01"
+sha256 = "de934524d2db4faaa65f15746f1a132fc31994209c5919e842b1522d2274a517"
 
 [[sources]]
 path = "core/fold_hand.py"
@@ -384,10 +372,6 @@ path = "core/fold_resolve.py"
 sha256 = "46aa70701b9cf843e14de3472dc44e081350c09f14679e550d6348e286f1d59c"
 
 [[sources]]
-path = "core/gpu_failure.py"
-sha256 = "26aa87f713bc857ada452296d76e406786bfb35ec499898471a565eba5a224e9"
-
-[[sources]]
 path = "core/iline.py"
 sha256 = "5c263ad4a852848a6ec5141f17cabb5e13723d64004bfca84c5b45627a6bba7f"
 
@@ -400,20 +384,12 @@ path = "core/job_workspace.py"
 sha256 = "9d0cce6d3e92761c7dae127388af3491a73781f8424cb67d080057e6a5ce4c6f"
 
 [[sources]]
-path = "core/kernel_cache.py"
-sha256 = "9fb4587fed0cd00064536935bd083b81f0b2bb7e7e4ce6990453c5aae6e615fb"
-
-[[sources]]
 path = "core/lay.py"
 sha256 = "7eab19f322f0ff7ab4982545d092c3b0bf89c08d0cd71784cddd7ce933380fde"
 
 [[sources]]
 path = "core/line_track.py"
 sha256 = "2558c7581bc308034013c6796cb8ce727cd75130ef3c425892a5ce9c048a410b"
-
-[[sources]]
-path = "core/live_session.py"
-sha256 = "da202b80839b8b38568d03857ce165c0c3e8f68c46a24f4d4fe62edcd708342d"
 
 [[sources]]
 path = "core/look.py"
@@ -436,14 +412,6 @@ path = "core/mirror_result.py"
 sha256 = "80697830426dc179f390aab2eb96cb57ee17a4a49ed800a6b7e19ac0dbd58ebd"
 
 [[sources]]
-path = "core/native_three.py"
-sha256 = "bdfe9d8d4248afe352131c52f1bddf94a5cb344b44a11faf8c4b9b1b0bd2ce3a"
-
-[[sources]]
-path = "core/native_three_io.py"
-sha256 = "501e281b77cef93dcdd5cc4081baea9f507d80030eb0e892c7bf1d0413026c90"
-
-[[sources]]
 path = "core/notch_import.py"
 sha256 = "191f2231ccdbfe918a3e7627b8f699f5d24e4bdaabf0c47945d23d55d82b093d"
 
@@ -461,7 +429,7 @@ sha256 = "1bcc6f68994f766052a0c312c149c8de2bd5c304ae1867ce4a52ca8e0a4b3871"
 
 [[sources]]
 path = "core/path_wait.py"
-sha256 = "869cd605210a3d230c7ab6bcf691a41a872137a42fc68963a1a1f1f58e201357"
+sha256 = "ab2b51b07e9ab62c65e946e09d0eef18009a7dc4b77cf392e1b1153a726cacd9"
 
 [[sources]]
 path = "core/pattern_build.py"
@@ -485,15 +453,11 @@ sha256 = "97c07b036525089213a648bfc2f36e7edd469cf3e8ada147facb764f9bdbe64b"
 
 [[sources]]
 path = "core/prepare_plan.py"
-sha256 = "c727c54ff34d3b01fb7e07f81b69e6759fdacf104dc0d095a0df2707b9ffc1a2"
-
-[[sources]]
-path = "core/prepared_candidate.py"
-sha256 = "aa29ea14cfc58bf294365d2fd344dbae9efa60a74fa97e01de2d938a64f6ecd4"
+sha256 = "75e69d700202d5922dcbe1bb87ea2ce6fba4015ec641affdd893f6f89e08bf87"
 
 [[sources]]
 path = "core/presets.py"
-sha256 = "ce2834cee775632a416001edd540bbcafa92483ceed93ec86d229ecfd70de3c2"
+sha256 = "e8ece1af388d04cb415f494ac342022d6a7f483bcf230dda1f9ae1ef785b8f6d"
 
 [[sources]]
 path = "core/read_cache.py"
@@ -501,7 +465,7 @@ sha256 = "9ab9bcb75d6d9224700c0ab6a361b373e677cfd91dd463ce9dd5a38cd408702e"
 
 [[sources]]
 path = "core/recipe.py"
-sha256 = "49dc2b6b2b6548d79755932064e97fc71a28de6f0abb60b2acd541c8e49572b1"
+sha256 = "999100b547e489320bbf140abe6850b954267de435bd5a96b0e5ef5975559c8b"
 
 [[sources]]
 path = "core/result_names.py"
@@ -526,10 +490,6 @@ sha256 = "948a0e8d1039f3197fce5aeb34653ee7ba8225a8dddd52f56be6aefab5939c2d"
 [[sources]]
 path = "core/seam_twin.py"
 sha256 = "c591edc2296bc2f3b7aa743ae047d896d1457db633af1a19b66f06e0b1e152aa"
-
-[[sources]]
-path = "core/session_acquire.py"
-sha256 = "862d3d27aa5a924268e4bc4ce83f9f5bea78012bdda0e3dd16e186576cd949f9"
 
 [[sources]]
 path = "core/shape_source.py"
@@ -592,10 +552,6 @@ path = "core/walk.py"
 sha256 = "5d667068821f904d365b3ea043089716b13eb05d61b539fa485a97ac1100357d"
 
 [[sources]]
-path = "core/watch_record.py"
-sha256 = "7eea3aeb3b09b6eaa4061b3b059e7e5e3b1c309fb32adb112276721c2c85d33c"
-
-[[sources]]
 path = "core/zippers.py"
 sha256 = "1f8850384d0aea123081ad6ec2c0279803ea90ec3199c621ea1b5acb4e86dac0"
 
@@ -605,7 +561,7 @@ sha256 = "2568fb74cb014535ce62e9812ffe0e8ee8ceab6016fd693cb62f780cc4f0cfce"
 
 [[sources]]
 path = "diagnose.py"
-sha256 = "8c6cb813743442b75bcf677099cb5328c5ea45b7e63adb96ce80c47a11676d5f"
+sha256 = "7a4a9c79445ed2b434037aa020fe1904a86d5faca23ca5e84afc3ac07d2c4b4e"
 
 [[sources]]
 path = "diagnosis.py"
@@ -624,12 +580,8 @@ path = "display_state.py"
 sha256 = "39d6b5f872589c244a129f4914b4168d62172a0c84744008e6e89af1b4f8d938"
 
 [[sources]]
-path = "distribution.py"
-sha256 = "87f1bc4d6f573336130ab5c809aea58adc75efa566f9087480b95e409323a6c6"
-
-[[sources]]
 path = "draft_tool.py"
-sha256 = "9c4d0a7541e70286e5852bc0f6f8365031b5eec0cb0bb483a0370b51588d5a90"
+sha256 = "947d1593935fd0c8783d1f7f6630c272248cf6af74867586a04a18b18265b487"
 
 [[sources]]
 path = "drape_fbx.py"
@@ -637,7 +589,7 @@ sha256 = "5529c1b3326dadbaf1a94c1b183b2d70d3a8054e194b0d4987a0aef6c659c6c0"
 
 [[sources]]
 path = "dress.py"
-sha256 = "553ecf53bdeeeb78b5a565364cba1ce23964cf1e44fae6a8bdf37c3b233d9180"
+sha256 = "ff21b01a8ac689b4394a0ab7b42e7d34e5ae4e6797b8a5f02c9451d8de43db5a"
 
 [[sources]]
 path = "edit_window.py"
@@ -677,7 +629,7 @@ sha256 = "e00228240dbd8bac62419834c756d680a0ada8da0e610f020740d028456cc3c3"
 
 [[sources]]
 path = "i18n_ja.py"
-sha256 = "f6588968b8262beca8ad854e33e418393879cf4bdfc29aec2b00a6e42a8342b8"
+sha256 = "36317ff9ebf219bc3c361a5b028f6c3bf057089c4da130a0b041a61f95f24638"
 
 [[sources]]
 path = "icons.py"
@@ -685,11 +637,11 @@ sha256 = "dc703ac2fe7dead52eb946e3b442ff0f0d9dc0d90b9ec0d84530ce222fe98fd0"
 
 [[sources]]
 path = "job_archive.py"
-sha256 = "3149b347f33f050261b79f01760d7990942d3ab588ab19347d5c56c3fe2c4691"
+sha256 = "955df446cb7bb49566f4219b41a99039d069c43549fc2da19aa605f3516bb675"
 
 [[sources]]
 path = "latency_trace.py"
-sha256 = "d9259495e2c2faf34d9420a3f4d261cb277e1c56edd8659d9224f1435575a4f7"
+sha256 = "50d34c1095c2914591f977123313591dd70ab56eef6f2fe0b320272473a32a65"
 
 [[sources]]
 path = "legacy_garment.py"
@@ -698,10 +650,6 @@ sha256 = "47a7790e4025044db3872598fd96b62f116b91c67b0b4aae6d64320eee08712f"
 [[sources]]
 path = "live_key.py"
 sha256 = "8ffdd8fef8739eb8136d1fbc08586ad6802438505f6840f919f71cd499ee1bd6"
-
-[[sources]]
-path = "live_resume.py"
-sha256 = "d537f08ca4955172fc6e46a6948b1c8e2f954d6439af06aca82f3b1aa10477e0"
 
 [[sources]]
 path = "look_apply.py"
@@ -729,7 +677,7 @@ sha256 = "49c45d1a5a10c87055761789ea4aece7f2512817bb2eae14937db686fd8517cb"
 
 [[sources]]
 path = "messages.py"
-sha256 = "1016681c833375f56f0df8cd23ee9073bab1a54eab4f9f4070052e4f7b4b13f4"
+sha256 = "f745746d4455c218624d72e3965adc4b264c074792962fc496d7ea39478fbd21"
 
 [[sources]]
 path = "nedo.py"
@@ -773,11 +721,11 @@ sha256 = "5c956899858713d6ec29cc303b42bc1808906d94e7f2ec9d250ddd0b145f06f0"
 
 [[sources]]
 path = "place_candidate.py"
-sha256 = "51f8cdd5a07cdc55e160f9d3086bac3be5530624f7fdc5127a1ec8fed6a3a6ea"
+sha256 = "f672db027b7f7161773a692be0b94125792b39ec03b9bc5d887f416251d0e01f"
 
 [[sources]]
 path = "place_check.py"
-sha256 = "7f9abe4adc1254908909ca68401d53f714a9052aa1ebe9acc898ded89e0013dd"
+sha256 = "14717996bb12e7f72a8f119b6cd4413dbb3f7e7524f4c5348988fb100bcead91"
 
 [[sources]]
 path = "place_fold.py"
@@ -785,7 +733,7 @@ sha256 = "81649935c4edba9919a094c44b5c38ede58fbb7cd3dad6e647ce7e16ed8f6888"
 
 [[sources]]
 path = "place_lay.py"
-sha256 = "91c4cca37c2f055d030aa265eecfc8e8223199b4a2a042731755baee91b4f3a6"
+sha256 = "40cc9f3d865b8c38e12164780dbf2fff594b7d653743c474f150da9fd4154354"
 
 [[sources]]
 path = "place_seam.py"
@@ -805,7 +753,7 @@ sha256 = "30244b90b515c67064928bc04b25e9bc343debe26799f68a022acdb969af1cd7"
 
 [[sources]]
 path = "placement.py"
-sha256 = "db7a719c0e3ac0c410ba7176796afa3b4348d8b85064d967a0144bab13976f62"
+sha256 = "1bafad1cf8ca1cf6754933774645fa2c09804b8cb6d54e6c57730e99e73a323e"
 
 [[sources]]
 path = "pre_click.py"
@@ -821,19 +769,11 @@ sha256 = "2c72fba8197c019dac4377893eb9156b02fed5021f574b44a6ec2b6c3260e67b"
 
 [[sources]]
 path = "properties.py"
-sha256 = "6742963080c057698dc53f9857895c6c4217e341f15f19312ebd56158cf93354"
+sha256 = "8ce486cbc86ce0455368dd06bbc0029d83a9d7ac927299c0c517baefc7fe8014"
 
 [[sources]]
 path = "result_reference.py"
 sha256 = "81b0f849b8acb624e4686339714dc81f7c5173e012f1d82e35eda3606cab5f27"
-
-[[sources]]
-path = "runtime_repair.py"
-sha256 = "08cf5a1253316af61e316cd1f75ce560632038a4f389db778581fe02c503c68b"
-
-[[sources]]
-path = "runtime_repair_worker.py"
-sha256 = "bac014ef50e0a2bc359a4d3aed119e41151ec538456a40790494581d72115e01"
 
 [[sources]]
 path = "seam_edit_tool.py"
@@ -868,388 +808,16 @@ path = "solver/arm_mask.py"
 sha256 = "c033b7362f1ec08c43ba7b115eddcf208de30f907b8f7b19588c86ee085fdb9c"
 
 [[sources]]
-path = "solver/bound_constraints.py"
-sha256 = "c146ad9bc46350ac5a02fffb141b40e8827c7ad585fb0959d2eebec2d1b095a1"
-
-[[sources]]
-path = "solver/compiler_paths.py"
-sha256 = "e4167cd3e7511bcffc4d596cd072b0819b6cdfbeade6b0cbf396acf8e702d666"
-
-[[sources]]
-path = "solver/crossings.py"
-sha256 = "6acef10ea3bcd6c047ecc22d17b9f12bedb1c5cefa58c7e33c467a4772b77c49"
-
-[[sources]]
-path = "solver/crossings_gpu.py"
-sha256 = "ca219f224e9bae5d9a3cb1c3ce410a199261a6ec388c1926c3f6f0f9a4c77e0c"
-
-[[sources]]
-path = "solver/dense_opt.py"
-sha256 = "9ac33b9f68b7a2d77c279be055fc082b9fbbd0fa29297a466bb936f2471c4f59"
-
-[[sources]]
-path = "solver/fast_live/__init__.py"
-sha256 = "2e2ac2006d84b2fb8907615ddda05987771cc5275d1680a903907afabe36d78d"
-
-[[sources]]
-path = "solver/fast_live/audit.py"
-sha256 = "1d6ac36e4d1980c61d53dd122ad3650297612dece4c5efc88cd203d88a0eae40"
-
-[[sources]]
-path = "solver/fast_live/bend_hysteresis.py"
-sha256 = "da99b983f07e2f469559c33ce67beaa55ac08467789248fbadf771452b6643fa"
-
-[[sources]]
-path = "solver/fast_live/bound_reduced.py"
-sha256 = "0609c50cd4161aed3ac3f3d444e977fd1c65a5fe87e13506bb893c5e24267dc4"
-
-[[sources]]
-path = "solver/fast_live/bw_projected_matrix_gpu_probe.py"
-sha256 = "37b94a38cdec82340b4cfce4622bcaceaa5baf38db22cbddaab2cbc65ed9bd8f"
-
-[[sources]]
-path = "solver/fast_live/cached_problem_energy_speed.py"
-sha256 = "f098811432be30fb514020a3847843a13632cde466e28b96a8b87c508c2eb0de"
-
-[[sources]]
-path = "solver/fast_live/contracts.py"
-sha256 = "2f54a4d9b0a4071f338a5815552426cfcb2a83aa6a4aa2a82fd424e7639de607"
-
-[[sources]]
-path = "solver/fast_live/correction.py"
-sha256 = "6b192f35242dee6f4ad0461372c42278b1726c12780b82cfcb63511e389a4ccd"
-
-[[sources]]
-path = "solver/fast_live/cpu_hinge_geometry.py"
-sha256 = "be23caa082fc9bb43df0d96941134f4317d985074653f2ffc1714f385fac2017"
-
-[[sources]]
-path = "solver/fast_live/diagnostics.py"
-sha256 = "b74a38a53612d412df74e80ddb45a3066b3f981b2ab944d29db9c0def19a7886"
-
-[[sources]]
-path = "solver/fast_live/fixed_problem_energy.py"
-sha256 = "d9ec776d6489db4973f0bc3ee70e5e75746b24b335302a04f9cc01aca3b802d2"
-
-[[sources]]
-path = "solver/fast_live/fresh_contacts_friction.py"
-sha256 = "24448285c8760c3da5de9dd32bf4d2685ee17776619eb3dd4ebec18eaf25b2e9"
-
-[[sources]]
-path = "solver/fast_live/fresh_contacts_open.py"
-sha256 = "ec2d502479116f0aa74470691444a0a3e390ad0202da96d2ff8a6fd381d9ee86"
-
-[[sources]]
-path = "solver/fast_live/friction_lagged.py"
-sha256 = "c74dea64f99a524ca574418f268910e9a02a4e9b0e498506a6585f9b5a374ba1"
-
-[[sources]]
-path = "solver/fast_live/gpu_assembly.py"
-sha256 = "521de7ff7c154925e72afdf24726ccd76ffe0e1e2f2acc212342645a2d9f702e"
-
-[[sources]]
-path = "solver/fast_live/gpu_assembly_pants.py"
-sha256 = "fd6f01bfb2c11a45e440e45001c49dfcb56f7110547f8eefdca91f1fd6679441"
-
-[[sources]]
-path = "solver/fast_live/gpu_block_pack.py"
-sha256 = "b15ec4175f156c3c845f8b89312849e950ea2d433374473b6c2020568ca70347"
-
-[[sources]]
-path = "solver/fast_live/gpu_problem_energy.py"
-sha256 = "4723d30c4d50d73349d554c859354b6bb209fcffe3fe82f554d0719efd0d462f"
-
-[[sources]]
-path = "solver/fast_live/gpu_system.py"
-sha256 = "e10ba9f5d5e9190e567818286065491e5d3aa3966cb650ccc98bcc966cf2c899"
-
-[[sources]]
-path = "solver/fast_live/gpu_system_fixed.py"
-sha256 = "1afcc0e1b2a08c2cd29f4257785836977518bdb8f1ddefa32fcfe16aa28352ed"
-
-[[sources]]
-path = "solver/fast_live/gpu_system_substep_budget.py"
-sha256 = "8af99d06466a2b7d42866b81654885e3f727d03f70d1852757da6a3601ae1b8b"
-
-[[sources]]
-path = "solver/fast_live/hinge_activity.py"
-sha256 = "5c0f648578d94849a0aec80e4ab953fae0da91d5b95f292d409ecb4d7d76dab0"
-
-[[sources]]
-path = "solver/fast_live/mesh_fixtures.py"
-sha256 = "4d12f9df6b217895345a8e5c93f8a27a4bf6f27ee24a2c94d964e6dc775a2587"
-
-[[sources]]
-path = "solver/fast_live/mesh_safety.py"
-sha256 = "6aedda40339d421951e143344a7a271e198c16b67574b05ff48029122e35b2ac"
-
-[[sources]]
-path = "solver/fast_live/native_hinge_geometry.py"
-sha256 = "37b938247a487f08a9c99cecca6f6c5f6cea739ade28e44182b1b723991c15d3"
-
-[[sources]]
-path = "solver/fast_live/native_stitched_terms.py"
-sha256 = "0d564ff39f8a1819210098b5a99b603ac5d224e9a1a0f0bbeb04dc19eb686e45"
-
-[[sources]]
-path = "solver/fast_live/open_mesh_guard.py"
-sha256 = "101fed433972fc3f469c193cacd40c69df4aad16c34c8a789a3c53d91a189fc1"
-
-[[sources]]
-path = "solver/fast_live/pants_contracts.py"
-sha256 = "9a84180a50c425931be560cb5fcdbb74cf396b29bcf8a4b4891b2c8bab097707"
-
-[[sources]]
-path = "solver/fast_live/runtime.py"
-sha256 = "2b2486257cb033649c78095fb2a7207b5947b0123e269802840940bd6bf19ae3"
-
-[[sources]]
-path = "solver/fast_live/self_contact_lagged.py"
-sha256 = "b8897c465f7935df221be63e252ab0f44c999acce7fb8c499c3a394bec8f5cae"
-
-[[sources]]
-path = "solver/fast_live/sewn.py"
-sha256 = "70abede0ac8276afee82c1ab0701db39fd9a67843a28ec3745406d7a3b1447f6"
-
-[[sources]]
-path = "solver/fast_live/spring_cpu_terms.py"
-sha256 = "9c2a35bcdc8032e2f8039d35dcd064906ed7a5abc3738f76bae55e630a4d8b44"
-
-[[sources]]
-path = "solver/fast_live/spring_terms.py"
-sha256 = "2868f26a512536e204a6877c73b8998b08f42fa597ad8d2cfb9e407731932afc"
-
-[[sources]]
-path = "solver/fast_live_contract.py"
-sha256 = "fae7c9295d91fae39967d6739acf09631f4cd94cfd7d6fc4ad74c3552b25974a"
-
-[[sources]]
-path = "solver/fold_turn.py"
-sha256 = "e99fe722b2783544bf7c3a5a6f1c1a9057db5e4bcbab1317778326e2cf484f30"
-
-[[sources]]
-path = "solver/job_cancel.py"
-sha256 = "9cef5365e1057a276ed005ef76fbab3015749249486e0aed24481c092845f78f"
-
-[[sources]]
-path = "solver/kernel_factory_memo.py"
-sha256 = "65105eabcd1420d0fd42b1d8623316da09480355216a23123607408f39bc0cc7"
-
-[[sources]]
-path = "solver/lay.py"
-sha256 = "cd44254254788da6f758e0ba581ed74c7056fcbc41c0135ad5d07bd057fc3879"
-
-[[sources]]
-path = "solver/lay_once.py"
-sha256 = "d213e4ff09f3af21324ae12ce87b7eadc00f5b3281dcebafe6a96debab57d193"
-
-[[sources]]
-path = "solver/layer_crossings.py"
-sha256 = "6fd7c0550873d52ea47a5d82fec60f533e9ebea6b1c147ae35151be21625b827"
-
-[[sources]]
-path = "solver/layer_overlap.py"
-sha256 = "87dd108a2913434b6103c7379243729f56c9b1ee580ab55a9e7d643d969ef388"
-
-[[sources]]
-path = "solver/layer_pairs.py"
-sha256 = "8706773661a6ce671306e01ed25ad26784a43113367dba992c3b245ba643c5d8"
-
-[[sources]]
-path = "solver/layer_patch.py"
-sha256 = "153180e3e59011bb0b7228850ee50f9fe9b6c1d33f7a8bfc0fcb2dae508000d2"
-
-[[sources]]
-path = "solver/layer_patch_active.py"
-sha256 = "2b23589b6764d524b76ac878d545243d7bf6553c429c966eabfef0a35de31f3d"
-
-[[sources]]
-path = "solver/layer_patch_contacts.py"
-sha256 = "eac3a55abfd1740eea28d7204394956a4a6c933ce5c6d875b26fdd09e04b339a"
-
-[[sources]]
-path = "solver/layer_patch_forces.py"
-sha256 = "173d7f5cb502cba422ba5c2fb4598b0ea146db5f81c842537381f1007df3427c"
-
-[[sources]]
-path = "solver/layer_patch_geometry.py"
-sha256 = "a5089438480697e2ef0b73548d4c07b604161163b98bf96e243f077efddc1cc4"
-
-[[sources]]
-path = "solver/layer_patch_runtime.py"
-sha256 = "3b12a1341196102f912988bebc5e9c75582ed15cf1b6a0265f611432f2612d00"
-
-[[sources]]
-path = "solver/layer_reach.py"
-sha256 = "2420d16718ea93abbf16c190d130505d759f2b97e520acd89973cd89efe3bda6"
-
-[[sources]]
 path = "solver/lifecycle_trace.py"
-sha256 = "02db46695fac823d5ed398569758c16feda9ae54a1a61a6d50626213d8ab9ffc"
-
-[[sources]]
-path = "solver/live_checkpoint.py"
-sha256 = "dfa579486af695044b8d410eac47c2a42222a09af3c9f2f03429eecd33494d42"
-
-[[sources]]
-path = "solver/live_session_worker.py"
-sha256 = "28bd9bb12362ff68afafd11d7ad12c7be7ff8d57a398dbfa2389433d960e1b8d"
-
-[[sources]]
-path = "solver/mesh_graph.py"
-sha256 = "d9b4836724d1c19bf336b41bf9ef1c55301893433d5f338859b0553c092935f3"
+sha256 = "4b393ed3dad2703b4ff8f6197b3fd509be6bbddf0affcb46d232ea60a0260fd2"
 
 [[sources]]
 path = "solver/mesh_weld.py"
 sha256 = "1bcf7b25728b1e8751ad9135bb5aeef83ff03cefff3f7ed9e07d34dfe8f6818f"
 
 [[sources]]
-path = "solver/native_coloring_neighbors.py"
-sha256 = "3194aa7ffda9a91552882040e7d5128b25a7d8534f4dd4714d92da331e636261"
-
-[[sources]]
-path = "solver/native_experimental_coloring.py"
-sha256 = "0ce34d4df711f1bf1d279189b07608172e1b1b004cea42ba0d0ecd443408c36e"
-
-[[sources]]
-path = "solver/native_experimental_contacts.py"
-sha256 = "95d995549c355f325d85de5fb565bdce8ef0e50e9d109077e97cd83f47555098"
-
-[[sources]]
-path = "solver/native_experimental_packed.py"
-sha256 = "91e399cba639df55b7edc2f65b2f2ff459700d28090f55eeb7d90fb1d5b1bdce"
-
-[[sources]]
-path = "solver/native_experimental_small_tiles.py"
-sha256 = "48c499071105396d5604357882da04856eaca3cf6c0dc24f59e04e71dbccabc7"
-
-[[sources]]
-path = "solver/native_experimental_sparse_contacts.py"
-sha256 = "f8e953b87fdcab5464aeb1a62dadfda90aabf66f33e1ab3dd1ae3ce9672c9d28"
-
-[[sources]]
-path = "solver/native_graph.py"
-sha256 = "ce9f3652bd76335d28c79b880f09c1ad3816127bbe26125da26a33e72962015d"
-
-[[sources]]
-path = "solver/native_jacobi_diagnostic.py"
-sha256 = "40b8650d5fa5e78a508ee87df7f93da2fca68c402c00770c053720332a7e5387"
-
-[[sources]]
-path = "solver/native_mesh_prepare.py"
-sha256 = "0f06897bc1f3a96ea2461596ce697459c8d1023e887714881031f73f16afd05b"
-
-[[sources]]
-path = "solver/native_runtime_io.py"
-sha256 = "239fbf40091073b854ebcd399544567a8b6a15439ca920d5ce1dd0171cac4102"
-
-[[sources]]
-path = "solver/native_stencil_arrays.py"
-sha256 = "301ff069d17026d9ef1994e9a6d6e6a2e9556838e2d538433653ffb1f78fb204"
-
-[[sources]]
-path = "solver/native_three_automatic.py"
-sha256 = "c48787dcecb014d7a632361e8186f7ca9a02f307e60f5249004d93709000f70f"
-
-[[sources]]
-path = "solver/native_three_cache.py"
-sha256 = "7d834b285bc6c9c82b211492ac86796b99415d496855b043033390beb20ef5d9"
-
-[[sources]]
-path = "solver/native_three_contract.py"
-sha256 = "44c6978dedce495668f2d0d3f03e2f5722bd8275e55cb38bc2824e810a34db20"
-
-[[sources]]
-path = "solver/native_three_prewarm.py"
-sha256 = "e291696ac540c977e7b1e313a3611cd5a8078c3b9e56031f4dc1b9d059375690"
-
-[[sources]]
-path = "solver/newton_patch/particle_vbd_kernels.py"
-sha256 = "1e7adefd79c2615bbf2858b57099b8e496ce964c109522836f0c27c647c32bcc"
-
-[[sources]]
-path = "solver/newton_patch/solver_vbd.py"
-sha256 = "d39dc18b1f3ff81a406f2cdd0f14329922a1698f29a64f78dcbe3a66c2bc35e6"
-
-[[sources]]
-path = "solver/newton_vbd.py"
-sha256 = "fd0e1fe93c990024c4d45b028ff3593bba14f95f1eebdad8e8512a0a675c616f"
-
-[[sources]]
-path = "solver/nring_filter.py"
-sha256 = "a5ffc74dbf7c373fc874e68a8a9ab58ae29d0bd9b6b6b302faee0de15af03b47"
-
-[[sources]]
-path = "solver/preload_config.py"
-sha256 = "3b40281066ef58a4b82d25a64afc0ec9ab5e50f5f9426a8d20b623c4a36136e9"
-
-[[sources]]
-path = "solver/preload_status.py"
-sha256 = "789b7af5fa874d570790b0c405cfbe8bbb6e6a814c4b49ddbc2947c0bd3deb48"
-
-[[sources]]
-path = "solver/prepared_live.py"
-sha256 = "f19e4e19abee20f3fa4d771dd7785404fcbe8a0c16a004d439001bc16327a585"
-
-[[sources]]
-path = "solver/prepared_worker.py"
-sha256 = "81066adbd9eaf77c07bcdc59f586257199912cc89bdbce7b7e9c99ef7fae5f1c"
-
-[[sources]]
-path = "solver/process_tree.py"
-sha256 = "df506adfecb398bce840d2fee49fd769525c3639dfd6a48c0fd24e89448a0828"
-
-[[sources]]
-path = "solver/resident_runner.py"
-sha256 = "8c85e43f84bd180d07d7f839a88d4072e6d69f99e121e4c1a7501262f3917821"
-
-[[sources]]
-path = "solver/resident_values.py"
-sha256 = "b73d60a8ba3ec5d91c71533b5dd60f5b51c6866b40d3c1ce55dedcd32eabc281"
-
-[[sources]]
 path = "solver/rigid_fit.py"
 sha256 = "1b9704e19b25769b5514366b402e4d58a3c704086d44a1060b9334548e0a58c6"
-
-[[sources]]
-path = "solver/run_stages.py"
-sha256 = "521a75ba11cf917a9dd03ee9e1ecd0a44ad2590db59d882c6207894d173c5da6"
-
-[[sources]]
-path = "solver/runtime_guard.py"
-sha256 = "e5a2da6441aa81865cdab3c0301c877c28938c6f2d7920301095381cf0baefd5"
-
-[[sources]]
-path = "solver/sew_first.py"
-sha256 = "160fe6e35c581c18ed8c35f30987546ad0c4b6e81fc890829d85b2a581be0265"
-
-[[sources]]
-path = "solver/spatial.py"
-sha256 = "8c42cbfda336a6808857385d990be26f12cda781e37f49bc7bce914e0483388f"
-
-[[sources]]
-path = "solver/spatial_native.py"
-sha256 = "490dc3cdc00e66a2c1c33c87ba47630fe81bdd673e2f20dd3ecd2a71f6735b5e"
-
-[[sources]]
-path = "solver/start_check.py"
-sha256 = "b5fdc3f72ef6bc424d37d50caa84a6767fc2be8a15d856225c16a37dff8b2e5e"
-
-[[sources]]
-path = "solver/stitch_groups.py"
-sha256 = "28684c9cae3e14edf633f9825d593921c805432bbfd0ae2947f9edfe37d085d1"
-
-[[sources]]
-path = "solver/stop_control.py"
-sha256 = "324fb408281d99c7c015876775d18ba6869ef125a65d24a325969c6d25424f92"
-
-[[sources]]
-path = "solver/terminal_checkpoint.py"
-sha256 = "4cdbc4b1fd67cd25375023c5c70d86aab1aa6546aa65fd10001a052d9c6cb059"
-
-[[sources]]
-path = "solver/untangle.py"
-sha256 = "a2d85406aeac1388c0875e731405e654f98b67c4a09e7631ea661a5311191b43"
 
 [[sources]]
 path = "spread_ui.py"
@@ -1266,10 +834,6 @@ sha256 = "4fea45ed3c9195727cab3911b1bfb17ef248ac812d2a1e35d33e23a1f10756a8"
 [[sources]]
 path = "support_info.py"
 sha256 = "6e87a3fe36cb11c14e13e857ed6c82a44e441cee4be921ee4eb6f6524143dbe3"
-
-[[sources]]
-path = "tests/check_gpu_kernel_budget.py"
-sha256 = "a7d24c9f32b05f018c07029485de434b58a48aa257705cbe7a6cf08fa25ce84d"
 
 [[sources]]
 path = "tests/context_contract_check.py"
@@ -1305,7 +869,7 @@ sha256 = "cd0cfcd8cafae2009cba3ea0f5ab4a332cd1764f1aa382339e1073f502e59202"
 
 [[sources]]
 path = "tests/i18n_routes.py"
-sha256 = "e3f5cd65d284d8ae99680fdaad98c59116a85d3f35eccda8f6fdb62f66f339dc"
+sha256 = "3676ae849c203e54b43959b27b5c6c883881dcc524abaf93d95849a658745d55"
 
 [[sources]]
 path = "tests/i18n_source.py"
@@ -1340,14 +904,6 @@ path = "tests/table_versions.py"
 sha256 = "71d5ad7e98fd6d7fa9716658a9e1d361a7c6bb2893a1e4c4abaf3ef83ec12027"
 
 [[sources]]
-path = "tests/test_accurate_research.py"
-sha256 = "3a037ad93e2bdb11b2c3c8f32a82e007efeb22f06662bc85c85827ab10b6d71f"
-
-[[sources]]
-path = "tests/test_ahead_prepare.py"
-sha256 = "ca7a6ea0f21af6ad6f3e61db7a3a8b3080bbff037ca3b90c9514d8c1064aa331"
-
-[[sources]]
 path = "tests/test_allocation_root.py"
 sha256 = "ad11f185e234b4deca8f37ef4bf754a4cef917c5e81a7bc05c51b2259094ff8b"
 
@@ -1372,6 +928,10 @@ path = "tests/test_axis_extension.py"
 sha256 = "0c6a69752dc4fc0ba97deb3aee958da41049ff7e17841647e11c7f635e647ae1"
 
 [[sources]]
+path = "tests/test_band_on_edge.py"
+sha256 = "160cd1be51ffcc6aee2a3833d799010256039c6c3241f46f6031559906421195"
+
+[[sources]]
 path = "tests/test_base_color.py"
 sha256 = "0aa19dac2b0a89d431f571fcdecd9d26377787393eeebf873ba8dc0d6aef210d"
 
@@ -1388,16 +948,8 @@ path = "tests/test_bom_drape.py"
 sha256 = "8d3c1f57f1f071721caf021892a5b6ce1b1884060cdb49edeb75d6e33840bb8a"
 
 [[sources]]
-path = "tests/test_bound_constraints_runtime.py"
-sha256 = "df5d4b5dcc91d03c47213c6f008433306acbaa230ec0da83d1d1e5836c81d70a"
-
-[[sources]]
 path = "tests/test_boundary_picker.py"
 sha256 = "1bcf994498a9bbcb7f26d3b1cb71852adb3db1d27ae5e5a7978f9fb172e7baef"
-
-[[sources]]
-path = "tests/test_build_ahead.py"
-sha256 = "45f2c456a00b58c23ba34756485b6504f1c608b7246038e81ee8c1208d1988cb"
 
 [[sources]]
 path = "tests/test_build_id.py"
@@ -1448,10 +1000,6 @@ path = "tests/test_cloth_seams.py"
 sha256 = "6117606d377f32313cf89d17a5bc26ac443f4fcee882f2d1521310523ff88744"
 
 [[sources]]
-path = "tests/test_cold_process_owner.py"
-sha256 = "9951c45f2f1369ed08c25a21943f29faeae7bf0c362718cb9b9895979bb15ec9"
-
-[[sources]]
 path = "tests/test_command_modal.py"
 sha256 = "150f64a07f86626b9d4ee8a28bfcbc4f406ca40d00cb745da835bae6ebf44274"
 
@@ -1464,14 +1012,6 @@ path = "tests/test_command_symmetry.py"
 sha256 = "22569ec59fbec1d70c7ee580d6f497f3e6d04c57fe6fb5e5b6e6c07d08eeb205"
 
 [[sources]]
-path = "tests/test_compilation_units.py"
-sha256 = "c9204e71c60b68e708ac648fb6551d174367c00b708c8323284d6e01bcfc480d"
-
-[[sources]]
-path = "tests/test_compiler_paths.py"
-sha256 = "001fd70f268026b1c1583475dc31833e8d069f106c4f4b251a954c189fe53bf7"
-
-[[sources]]
 path = "tests/test_context_contracts.py"
 sha256 = "5cc399bc3811472d928c2740000b2a2f74100ca4d17a56e47b10c88f60c72e77"
 
@@ -1481,7 +1021,7 @@ sha256 = "a4a5caa38e976d8015235a7a2721fb2e9807fdc4b727c81a63fceb96f3b770e5"
 
 [[sources]]
 path = "tests/test_control_basis.py"
-sha256 = "3729ae8aae0034ac01209fb325e9d25f15c530126f3c02f6341a7f4c2e8e7709"
+sha256 = "d9d45937ab97825229680b6cf76b4c5eccbc3a075e0c3edcd1073ad1ce9679a9"
 
 [[sources]]
 path = "tests/test_copy_names.py"
@@ -1529,7 +1069,7 @@ sha256 = "cb4963ee6e8f49a32f4bcc0b687b41d4956786dc7ecdea0e2021e68a8978b464"
 
 [[sources]]
 path = "tests/test_display_ownership.py"
-sha256 = "9464572a85400a4378863d9f655aab8707815709b2799b6430d4703e63cf1c3c"
+sha256 = "d7ac6b5ba976c5e18b546bb0b45a7c25e62094bfc314cd950f7c2b8a6a6fcefb"
 
 [[sources]]
 path = "tests/test_display_plan.py"
@@ -1538,18 +1078,6 @@ sha256 = "2b6dfb961f14f8616eb19771e6d66e90e5276d4f7e9a06ac714149f9156ae4e4"
 [[sources]]
 path = "tests/test_distribution_publication.py"
 sha256 = "194ddf69a7be122321c9fe4329f0e85334c57ebcd4023eaafc2951208852096a"
-
-[[sources]]
-path = "tests/test_distribution_repository_index.py"
-sha256 = "00697837a13027b944e0d526bc4d8a4693a77b6c493fcb5ea2b417f4283d88c5"
-
-[[sources]]
-path = "tests/test_driver_check.py"
-sha256 = "4cbc18896d882934e5ce58f54081fad34bc9f2d206cc1a607fffa18893b1fc9e"
-
-[[sources]]
-path = "tests/test_edge_filter_symmetric.py"
-sha256 = "540a0a097d94f538accd8b8e4664c57e85fa63f3c9a4fed34879441bb6868620"
 
 [[sources]]
 path = "tests/test_edit_copy_placement.py"
@@ -1592,36 +1120,8 @@ path = "tests/test_eyedropper_fields.py"
 sha256 = "e8c2761f9f1f27349408800b6dad0abbcac53bde0a9bb4364028a284af270e28"
 
 [[sources]]
-path = "tests/test_fast_live_contract.py"
-sha256 = "648fe97b92f5cc8fc5c35939dcba819e185dc5dfbeeb5b493350e6b43f85d43f"
-
-[[sources]]
-path = "tests/test_fast_live_cpu_geometry.py"
-sha256 = "f675311691997f0c86b9f3ae7bf9d00334ba36ee573eb502bc5807e5a216c0b6"
-
-[[sources]]
-path = "tests/test_fast_live_diagnostics.py"
-sha256 = "017af468cf31966eca9757232befeb25c1fdcb63b007087fe7354fa9300bf929"
-
-[[sources]]
-path = "tests/test_fast_live_resume.py"
-sha256 = "0784bdfcb327021c2afb76dd5ae71dff566f31b0796688d5d30349289a38491b"
-
-[[sources]]
-path = "tests/test_fast_live_sewn.py"
-sha256 = "d2f201096cce5372cea5cc7c74581cf7a3471231e09c3e2f7e252b1471560925"
-
-[[sources]]
-path = "tests/test_fast_start.py"
-sha256 = "6ad50411626aa7eb1d3d0e6b8380022beae539aeea285d924fa83ecc7ea02616"
-
-[[sources]]
-path = "tests/test_fingerprint_literals.py"
-sha256 = "1c767b716531c3608694ca29b987c903696152f5e7326aeb92852ec57f29f2c6"
-
-[[sources]]
 path = "tests/test_fold_effect.py"
-sha256 = "b6cf1a9fd960e96dc4e19e1693e2c94f290a812dc069ba2d7f18f7ac4a8c5f3d"
+sha256 = "370984cdb83a72f0f105870c328aaaf5b557714ed02c6edf8371e139b4db7499"
 
 [[sources]]
 path = "tests/test_fold_hand.py"
@@ -1633,15 +1133,11 @@ sha256 = "dee355bfcec902fc255ea64e16600b34b3afcc196959152182e0457e65794cab"
 
 [[sources]]
 path = "tests/test_fold_placement_regression.py"
-sha256 = "8a4cf482d85081de801372b0749d8d2926c69f47ceabf2c1ca5f97a0efece5dc"
+sha256 = "4498d5781d5a1d893205f0d24b4a2ef2d60715c83eb196e590a93a1b894a6fc8"
 
 [[sources]]
 path = "tests/test_fold_shared_mesh.py"
 sha256 = "a76a338a5bfb7e6fd340420c2cfb618abc3cd6c3e62f239d8260e1517037d08e"
-
-[[sources]]
-path = "tests/test_fold_shared_native.py"
-sha256 = "2e6b75ed170f6df479158980b566c729a041c6f07588b6627b08296b08148aa7"
 
 [[sources]]
 path = "tests/test_frames_names.py"
@@ -1650,14 +1146,6 @@ sha256 = "d0926abe5f772061d00720e0a4b1dd11491baa9f7d386335dcf277877ad94983"
 [[sources]]
 path = "tests/test_garment_hold.py"
 sha256 = "99a4377a69d6547d85af6b6a3e69e24f42bb4beed1eb97dcd3b3addeff95bc31"
-
-[[sources]]
-path = "tests/test_gpu_failure.py"
-sha256 = "f7f8a18f6f3b8483e6da0de22e72fca9f39379e56561be2ffc26a66087b75ca1"
-
-[[sources]]
-path = "tests/test_grain_direction.py"
-sha256 = "637dbf0ddea1ff86eb71026a08af2fb5b81227a596ccadf75141d0f6e704ef98"
 
 [[sources]]
 path = "tests/test_handle_names.py"
@@ -1669,7 +1157,7 @@ sha256 = "b0115a8b532e29e1f0af1fd426ca495e9111887806572e5ed8883ca9856e6457"
 
 [[sources]]
 path = "tests/test_i18n_coverage.py"
-sha256 = "f296e82a467f8c7f2ae58839ad802305903a2c129cc86a50bc3885753cbba601"
+sha256 = "0a6a876c239c35592f12862d5ede1fa4ad40ae8f1a65fd2b06a62ea6f59a5f1b"
 
 [[sources]]
 path = "tests/test_i18n_duplicates.py"
@@ -1696,20 +1184,12 @@ path = "tests/test_internal_sync.py"
 sha256 = "78ee3c21c3b9ed1292fa8e6973f37d722a92040fee76fa790b52ca964e06c4f0"
 
 [[sources]]
-path = "tests/test_interpreter_selection.py"
-sha256 = "e8a820bbc75d0a221d070703a66921389196b94140264a8f10d566fc1baa5201"
-
-[[sources]]
 path = "tests/test_ipoint_edit.py"
 sha256 = "6c0791a8d1d261f42313d8d6218afb194d2e345cdf78e077c7fc29d210876865"
 
 [[sources]]
 path = "tests/test_job_archive.py"
 sha256 = "17cf7dae80db62a0fcebec13b1f610dd9ce0624f463c411f291854fb70d5c904"
-
-[[sources]]
-path = "tests/test_job_cancel.py"
-sha256 = "96750f00dcb7df55753c1860efb76642a1ecf03146b50ded4445553deb718072"
 
 [[sources]]
 path = "tests/test_job_files.py"
@@ -1724,26 +1204,6 @@ path = "tests/test_job_workspace_long_paths.py"
 sha256 = "2950cdd70def367398b1fb58ccc74aa3d5eeb5612219900a57fdfbb193397741"
 
 [[sources]]
-path = "tests/test_kernel_cache.py"
-sha256 = "0a1d92d68534cd7b72fe2cebf225ea51767c6c579c99ae0f0cf950131a6ea8c3"
-
-[[sources]]
-path = "tests/test_kernel_clean_globals.py"
-sha256 = "e928916cf4726ad2ffaab9318b35c8547f4326fdd8c6bb2c4ace17e6324f97db"
-
-[[sources]]
-path = "tests/test_kernel_factory_memo.py"
-sha256 = "92672861ea6b6c07fed631a0b9260965e7ae0377d77c91490c860e4ee7aa48b6"
-
-[[sources]]
-path = "tests/test_kernel_finder_globals.py"
-sha256 = "55fb799067b151947357332322d81602cf1317a55f29d5cf29e082694f29d829"
-
-[[sources]]
-path = "tests/test_kernel_shared_stack.py"
-sha256 = "615620bc0d05142977ae8adce5e2c892a4248462dd6851b9ddf9837266e83f9b"
-
-[[sources]]
 path = "tests/test_key_help.py"
 sha256 = "76b5695b6f1ed9d752fcc206522292cd824b2af192350161d72ba42f91af7c89"
 
@@ -1754,10 +1214,6 @@ sha256 = "3d9c84440f7e47df4d37ca30b4e2782889b116d5c2c8f4fe36aadf24cf62a1f9"
 [[sources]]
 path = "tests/test_lay_round.py"
 sha256 = "38e37cdbb7e5161d50ec205f682c14bd84b8f1791d34d9c882de75f52a528da4"
-
-[[sources]]
-path = "tests/test_layer_reach.py"
-sha256 = "34b95f7dbff801d39a75b308a4fae7a405a5179bc4da34b772231432717a8c1b"
 
 [[sources]]
 path = "tests/test_layout_point_display.py"
@@ -1774,22 +1230,6 @@ sha256 = "69d708eee24fe42c924ead59dc99c3b16cc0ce08566987de056feb0f56047c0f"
 [[sources]]
 path = "tests/test_legacy_garment_owner.py"
 sha256 = "316b3406006d427c15b820e6aa8f338baa447128fdf38563f4b97f1527919ca6"
-
-[[sources]]
-path = "tests/test_live_seam_fold.py"
-sha256 = "81cfd38379e931ed18e8f24843cce5a915f40a9b81a0d0ebe507f8fcd045cc76"
-
-[[sources]]
-path = "tests/test_live_session.py"
-sha256 = "cffe12baf7c5b330782b780fa1d052780c0aff60d46850ed8609e1bc4f317307"
-
-[[sources]]
-path = "tests/test_live_sew_first.py"
-sha256 = "ef03bdd89046dea082789c97caf0ed549dea473ac7fbb5b0f04f488f45231c58"
-
-[[sources]]
-path = "tests/test_live_untangle.py"
-sha256 = "5838b4afe1ba846a9a49a4bd5520423259a42bda65e13f0ae255fa41e2a36e08"
 
 [[sources]]
 path = "tests/test_local_result_control.py"
@@ -1812,10 +1252,6 @@ path = "tests/test_material_frame.py"
 sha256 = "321cccb1bb36f4eabe8defdd9ea333d04c72d2107011b666803358332da64dfc"
 
 [[sources]]
-path = "tests/test_material_frame_native.py"
-sha256 = "6874445afe804cede8e3e67b5778855af366d5f156f5558a40b087762c70aa65"
-
-[[sources]]
 path = "tests/test_material_frame_scene.py"
 sha256 = "4cf24a26cc78713e8255b1fb0537c75ac6e8e9dfb990b2ff1a89cc31fa8d584b"
 
@@ -1836,12 +1272,8 @@ path = "tests/test_measure_completion.py"
 sha256 = "24758f8bcde75abb6477b569b6db5cd33423e40880fc04dc4bd8635b47682dbf"
 
 [[sources]]
-path = "tests/test_mesh_graph_pair_keys.py"
-sha256 = "3ab75d9db65d4024252f78df7281ff7ccdc4cc74018ee9b3ea44e7d18c6e428c"
-
-[[sources]]
 path = "tests/test_mesh_weld.py"
-sha256 = "15b55d3f3573874cd115fa29e864437c9febf8ec17f4e5d9524d81681758c707"
+sha256 = "514d0b7fd9f9bcdfe0fac983f74ac273a3c6930a5c07fdc9739ad7a7a41ebe2a"
 
 [[sources]]
 path = "tests/test_message_usage.py"
@@ -1857,7 +1289,7 @@ sha256 = "9e5fa3a88b8681fb5a1863863192aa49a71debfd288722640402d726a4fbea3b"
 
 [[sources]]
 path = "tests/test_missing_line_fold.py"
-sha256 = "e5139cdfb84a57556899b31cddd0b9cb83b6a28db916f20129561a563150509b"
+sha256 = "dd1927b95d045fc12faf1b3b2b9bec20cb3abe994b59b5abb7d92968545e2a28"
 
 [[sources]]
 path = "tests/test_modal_guard.py"
@@ -1880,52 +1312,8 @@ path = "tests/test_move_state_snapshot.py"
 sha256 = "cc867f195a8d8eb8dcb070381662ea98709dba51f0d0a8c24199eba495ad5111"
 
 [[sources]]
-path = "tests/test_native_coloring_neighbors.py"
-sha256 = "5b89c07f23862cefced29584db42d106bffa66de9509ddc4b79f6e51c48ee3c2"
-
-[[sources]]
-path = "tests/test_native_graph_runtime.py"
-sha256 = "1ec6ccb39a90bfa26998beafb6fb5c961ac9a2cfb3b3e67681ccf853c504d4a4"
-
-[[sources]]
-path = "tests/test_native_mesh_prepare.py"
-sha256 = "ac567c717bd67f9d110ba8f3dd679e4c44f5524b69c0a3f1661c5327efe446a2"
-
-[[sources]]
-path = "tests/test_native_plan_exact.py"
-sha256 = "5df1c57b895c2863430a0113503c93ec2d964e3476e872b87151cb0d65ce4e21"
-
-[[sources]]
-path = "tests/test_native_runtime_long_paths.py"
-sha256 = "b2aeebf3701779a793947e69768f5e1422c2e117b043045e89c94ac0ef8ca133"
-
-[[sources]]
-path = "tests/test_native_stencil_arrays.py"
-sha256 = "c12f560d3759b730966f99050295e91bbe9174967a4d6599fd91eea872c7bd9f"
-
-[[sources]]
-path = "tests/test_native_three_cache.py"
-sha256 = "feaeb1e12573c5b0598118305b9c4cee58d1aaff6b3e87d712836136c357e2ca"
-
-[[sources]]
-path = "tests/test_native_three_cache_plan.py"
-sha256 = "f899429b3da964890d28777ef5c31d487db10d372195b2e66684f1fce872740d"
-
-[[sources]]
-path = "tests/test_native_three_contract.py"
-sha256 = "f704467680ba8c5979aa69d4afcba88390bc59da51593e27cac85f338300abad"
-
-[[sources]]
-path = "tests/test_native_three_io.py"
-sha256 = "3c6deae6949b564b874d6753f18169237536a9cb484060b85f3151b15daa38b3"
-
-[[sources]]
-path = "tests/test_native_three_signature_skip.py"
-sha256 = "ab9f7b29cd1a6a93676b424b8a3a26ae951591ae6feddaf6030c35081954443d"
-
-[[sources]]
 path = "tests/test_nedo.py"
-sha256 = "375b83fe3273cc6c12cbe20813515ed3f177912bab119c8ccd0d6b6457d2df02"
+sha256 = "c4f140c3409f65a26c4453afb509cdd242c4d5dd5d86595b43eaa14e214a429d"
 
 [[sources]]
 path = "tests/test_nedo_cloth.py"
@@ -1941,15 +1329,11 @@ sha256 = "0116e82046dcc91584dd869732a5f9ab534af5a84bca2ae7bf8da948235ce22b"
 
 [[sources]]
 path = "tests/test_nedo_results.py"
-sha256 = "0f272a1161d26378473f461a4a0b27a6ee4f87e3aa84da605b3da3e4e05a5698"
+sha256 = "8a6987a091f9055d75d25c4b1d6034ed21b8e235ac71f6d09d9a685638c15554"
 
 [[sources]]
 path = "tests/test_nedo_simulate.py"
-sha256 = "8e535ad08e992803e84069aa393943d0f35925237c446ed8da89327b87ce58dd"
-
-[[sources]]
-path = "tests/test_newton_digest_cache.py"
-sha256 = "33477885067c33d0c0a313c17c7182ec34677834fd760822e384b5891acea69d"
+sha256 = "3e6f73252a939864e9d808e53a6e55be20efeb36a2900f62ad90956f04a2e097"
 
 [[sources]]
 path = "tests/test_notch_snap.py"
@@ -1958,10 +1342,6 @@ sha256 = "5c6cb16553dfe8be7046bcbf8636da2272416546f5cf879fab27ca67917caac0"
 [[sources]]
 path = "tests/test_notice.py"
 sha256 = "f376f02ad79f87c7c02d569f04142c196eb1921e23652ed19d6538a27b90c9dd"
-
-[[sources]]
-path = "tests/test_nring_edge_rows.py"
-sha256 = "9a24e9d360ac195e352137725908f7bf236b0c3a567f42c7d69c378fde071cc4"
 
 [[sources]]
 path = "tests/test_numeric_gap_symmetry.py"
@@ -1985,7 +1365,7 @@ sha256 = "e8ef714dd5afdebb5c2e2070864ead7c4b23cb6cb1a5a7622ff534499d0bb69d"
 
 [[sources]]
 path = "tests/test_overlay_display.py"
-sha256 = "66e84d03a9a8fc7e5e3d0d7bb57e6be81492955e9373b145df829dbe95604c3f"
+sha256 = "770bf47617b61c8f9b85c3294c58df7af036d56fefa6d4615faed92428011f0a"
 
 [[sources]]
 path = "tests/test_overlay_policy.py"
@@ -2001,7 +1381,7 @@ sha256 = "e6af9772a26dac9ae2f5b679cd77136d97f4ed14add1496bd357a8f4278c0060"
 
 [[sources]]
 path = "tests/test_pair_links_blender.py"
-sha256 = "c159411ddf7b3b8320239b6503fc14ec5ade735927f291cab23e41b2d73973bb"
+sha256 = "5346719e02da37489daaa7dc36c4e1c18311c55f0b02ceebaf45f37a0a6af8ae"
 
 [[sources]]
 path = "tests/test_pair_panel_imports.py"
@@ -2048,10 +1428,6 @@ path = "tests/test_phase_from.py"
 sha256 = "e3dbd6a79317601498c8129b809a5cf3d28f674e21d641d169bdf5e207669b32"
 
 [[sources]]
-path = "tests/test_phase_start_guard.py"
-sha256 = "6f0e3423dfa7ae665381d81d29b58894fc4a7eaff7ba8f4261dba28fef2b9460"
-
-[[sources]]
 path = "tests/test_piece_elastic_field.py"
 sha256 = "03b45e8ccbb5321c7e911e17e2051331c918d1d4a4c8bef0e53f542745661e98"
 
@@ -2069,7 +1445,7 @@ sha256 = "1de986f449d642784186d62e8c16c7e6930880ca9c1cac185d0583213828b819"
 
 [[sources]]
 path = "tests/test_place_candidate.py"
-sha256 = "7e5ebb20ae56a717108171425c3a8ed76d374e1016ab198a31a4968f430df8c4"
+sha256 = "b2982d1c6576b57fb5ae0957f2e9d5963f78b1ba0ae552d741dd0c7ea87b3cf3"
 
 [[sources]]
 path = "tests/test_place_check.py"
@@ -2120,52 +1496,16 @@ path = "tests/test_point_connection.py"
 sha256 = "1559b4f584dde8f37f721aed8f99fc804614db1a68d2b8e3720fffbcf47a01ee"
 
 [[sources]]
-path = "tests/test_preload_config.py"
-sha256 = "862c4d2b7b524d1330b4c187f3bbf22bbee63668dd1010cd6109a399d7a518fb"
-
-[[sources]]
-path = "tests/test_preload_presentation.py"
-sha256 = "a2f6afdec1fdba7a656a3a372b963f6c52b9f87eb56363a640ed66f491f1fa73"
-
-[[sources]]
-path = "tests/test_preload_row.py"
-sha256 = "579399c914ef4bab872ec4fc443c10e5e56e2e26a3abb9cd7a7a5c4e1911ac64"
-
-[[sources]]
-path = "tests/test_preload_status.py"
-sha256 = "598af3ff53c8172e23a69e227ea105203bc31c20f683c1f3a7d921f2eebe8565"
-
-[[sources]]
 path = "tests/test_prepare_contracts.py"
-sha256 = "731d8db63a917cc3fc60cc47dfaa8d158be567163b01fbbaf03cd31301e623e3"
-
-[[sources]]
-path = "tests/test_prepared_automatic_diagnostics.py"
-sha256 = "f7b01f4f7c7800d3551b4f3e5d12f3a36a5bec524a97cc52268093ce59c237a8"
-
-[[sources]]
-path = "tests/test_prepared_candidate.py"
-sha256 = "1f5e93bf0b02a16d519544d1258320f78233fab1f864c75394779c5db5c580f4"
-
-[[sources]]
-path = "tests/test_prepared_live.py"
-sha256 = "de69183e9852b34d34c906825c3561f8fc645b8b5218fcb754f031e421087a0c"
-
-[[sources]]
-path = "tests/test_prepared_metadata.py"
-sha256 = "04740256e575c77838f61e884d21b9f74ac1ec5f6f2fe752f1edce9449cb0f28"
+sha256 = "5fb2906772c9c48b54784cdea715dd72e47bbd9ac1bfe99084210a7de12f5235"
 
 [[sources]]
 path = "tests/test_prewarm_one_thread.py"
-sha256 = "7032158741a0a832618a95c4a576597da0ae80516f662a8effa9c6a77c081608"
+sha256 = "32cbfda71aa87ef3c814c5930ea6fcee7defc048dc406d7f67b718b9f68efbe5"
 
 [[sources]]
 path = "tests/test_private_snapshots.py"
 sha256 = "034486811fd6b3b16a1c267e223f793c0287c55921715ae040f1384b2b7f505e"
-
-[[sources]]
-path = "tests/test_process_tree.py"
-sha256 = "42042c7d287d817b5d086f558fb475a1b4f5ed64f457b0fe8f2bacc3d6926bac"
 
 [[sources]]
 path = "tests/test_product_reports.py"
@@ -2204,14 +1544,6 @@ path = "tests/test_repo_layout.py"
 sha256 = "9c7862e2939d015ec6e15e1064010ffd992b126746b008d11119af7e178fa587"
 
 [[sources]]
-path = "tests/test_resident_runner.py"
-sha256 = "e0e938736c7406aeb4f21b0c8f8baaad517b6ab3c9e4e7d17f349699679a81af"
-
-[[sources]]
-path = "tests/test_resident_values.py"
-sha256 = "5dabb49f8724a7d9cb7ccbefc2c2e9ec17dcebd6ed229f7080a0ff1be07e4249"
-
-[[sources]]
 path = "tests/test_result_contract.py"
 sha256 = "8370b3b08308b433e553f6cb8a822925c7eb0057f00836df668e24475e80335e"
 
@@ -2228,20 +1560,12 @@ path = "tests/test_run_names.py"
 sha256 = "e564dea0e7a82182629c08a03be3d4c1a20eacb86ce671a5295153a733430ff6"
 
 [[sources]]
-path = "tests/test_runtime_heal.py"
-sha256 = "affadbbd0c91a9463c8eb03fa12756e58962f1110fbe5b590c72edf37945eea4"
-
-[[sources]]
 path = "tests/test_runtime_release_inputs.py"
 sha256 = "4cc7488a25b209a44371884fbf5a99bf9fa369e32d7005e90fe725a03060fbd9"
 
 [[sources]]
-path = "tests/test_runtime_repair.py"
-sha256 = "b0973c5c2f27d70e9642c28a1cbdff2af1f8b62b233b3d544240bc6efe836518"
-
-[[sources]]
 path = "tests/test_saved_names.py"
-sha256 = "070dcb8befaef34453ac55dd0cd3a18c54478cfedb411cf2da8659ac72581ae1"
+sha256 = "8ce14d4f770cd5cb1eff031657fdabaa29040c597e06a99f8c2c6a9b4f742755"
 
 [[sources]]
 path = "tests/test_seam_edit_mirror.py"
@@ -2272,16 +1596,8 @@ path = "tests/test_selection_writers.py"
 sha256 = "e90b05a257e0c23dc1f98edc5cab86e0a691811f33bf9a9258fb7a1c15e72428"
 
 [[sources]]
-path = "tests/test_session_acquire.py"
-sha256 = "11d49fe3940966e70d27e640634411aa5142acf1bc6dd190d9ca25cb49040e8a"
-
-[[sources]]
 path = "tests/test_settle_vertex_paths.py"
 sha256 = "b14d6e2c263632673a2f37b6cd424c8488e470a61983e7abb037d8883c6c1671"
-
-[[sources]]
-path = "tests/test_sew_first_pieces.py"
-sha256 = "56eab0cffbbd7df05caf19caf43ec8a58115030dab98325790029c36f6bf774e"
 
 [[sources]]
 path = "tests/test_sewing_overlay_visibility.py"
@@ -2289,11 +1605,11 @@ sha256 = "3286fb292e1e1956267971f34742d81e8b81499baf87a1888d68b35deb7b33e6"
 
 [[sources]]
 path = "tests/test_shape_source_guard.py"
-sha256 = "5422748bf4db72a89d03392690bf54785d9f57f3eff5efa7258b0ca828e1cd3b"
+sha256 = "4f23c1a139a72aa86be739b59143a2f3f2f484c589e73bbebae90ef5b0fe8574"
 
 [[sources]]
 path = "tests/test_shape_sync.py"
-sha256 = "1e23c737f487c3790350f9d463b4fdf10bccf00e5152097e856d4c389e52fde7"
+sha256 = "d3398854c060773318ab9ebc87757989ae748e3cb1bf8f354364d004d5836101"
 
 [[sources]]
 path = "tests/test_shape_terms.py"
@@ -2320,20 +1636,8 @@ path = "tests/test_simlog_counts.py"
 sha256 = "8b927ca31860d200ed8818ed2e9e0e052931b20a1a086690fa5cb580baca6dc8"
 
 [[sources]]
-path = "tests/test_solver_math.py"
-sha256 = "129ef59bdcdb784711efb9f014dea43da2f0b12414dea49a3b17c30ca8ff2a50"
-
-[[sources]]
-path = "tests/test_solver_start_check_paths.py"
-sha256 = "2871fe5e4a4123b912b3994f521c14bd83b7cbcd2baed1a8cf242859ebb63df2"
-
-[[sources]]
 path = "tests/test_spread_center.py"
 sha256 = "08802e107eabc79ba089fdc209a378bfb048258f28e9cc0eb7ec9fe419da34ea"
-
-[[sources]]
-path = "tests/test_stage_cleanup.py"
-sha256 = "ea16dd93e99a5dfc881bf0a11201f284615db5ae0c65ff57ad574eb3d9ab6a8f"
 
 [[sources]]
 path = "tests/test_start_check.py"
@@ -2348,16 +1652,8 @@ path = "tests/test_state_names.py"
 sha256 = "7ab0396fe2ab828019fa63ae195031c53f5b9dcf2406ca870cf479f491a3a1fd"
 
 [[sources]]
-path = "tests/test_stitch_groups.py"
-sha256 = "eee4eaa489e069ccb7c8b27fdc561b14093d2bc4c1fbaf28a367c13c08ea6971"
-
-[[sources]]
-path = "tests/test_stop_control.py"
-sha256 = "eb56812385971a52f9f0c3f7093a136ef5312797591b4879c819adc1b9fd20f3"
-
-[[sources]]
 path = "tests/test_strengthen.py"
-sha256 = "6d143b7b800a4671e0afdba440414053016b051c442381e996581a2e18cfdd0b"
+sha256 = "eadfbeb36c2f286848dc37ec50f4f34945638f7b86faec8071f96febf7bd501c"
 
 [[sources]]
 path = "tests/test_support_info.py"
@@ -2452,10 +1748,6 @@ path = "tests/test_unplace.py"
 sha256 = "dde14aefd4540217d6627dbed83dfacedbd56fb74a71ea6e31a8885a6926eaed"
 
 [[sources]]
-path = "tests/test_untangle_topology.py"
-sha256 = "5f2372f9152df90bbe7817694e5b63122dc87a6ca4e36e58c30f46200475c38a"
-
-[[sources]]
 path = "tests/test_update_3d_refusal.py"
 sha256 = "94052313093a44605b526eb3e5327a5a182144ff9b182a3ff35c07c7401d1e6b"
 
@@ -2466,10 +1758,6 @@ sha256 = "e435fd6f494550bf088c5a7be8cae919bc621e5937a4ee585847ad1fe7507abb"
 [[sources]]
 path = "tests/test_visibility_lifetime.py"
 sha256 = "e89ebd39a752b17162b8a2514ecf2aa117d64ec7908030a86636c30f5688ab4f"
-
-[[sources]]
-path = "tests/test_watch_record.py"
-sha256 = "434507c9527158c941966bc82bee632b5515594e52e894d7f7f7572d75f6700f"
 
 [[sources]]
 path = "tests/test_whole_frame.py"
@@ -2486,10 +1774,6 @@ sha256 = "b3cdf2e8a5bc6ac11ef32c44c735d9b6ffe08ba90f8564c0b63984efd6e75e40"
 [[sources]]
 path = "tests/test_work_screen_armature.py"
 sha256 = "da841daba5f9fdc897023518782443b5b4a7f01185f7cd80d8a591c9068a4a77"
-
-[[sources]]
-path = "tests/test_worker_launch_identity.py"
-sha256 = "bf48b51d720e83ef6338eaeec7b5efa15523e1fc804a180ee93ea5799faf7402"
 
 [[sources]]
 path = "tests/test_wrap_taper.py"
@@ -2569,7 +1853,7 @@ sha256 = "9460d50e957832fe2674f42666386cf7377ad7ffa1d23369cb97b5e321e284eb"
 
 [[sources]]
 path = "ui.py"
-sha256 = "8d76e24205297637b4d51a7555a13939e5a62793993873918a467e217e6087a2"
+sha256 = "b3045f66494395b1c0c5dc1b4bbe9b3e742a76d6e6549bf9efef59406f498f6f"
 
 [[sources]]
 path = "undo_guard.py"

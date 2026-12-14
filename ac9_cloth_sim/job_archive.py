@@ -44,12 +44,6 @@ def working_root(context):
     return W.work_root(value, bpy.app.tempdir or tempfile.gettempdir())
 
 
-def worker_temp(context):
-    root = working_root(context) / 'tmp'
-    W.PW.io_path(root).mkdir(parents=True, exist_ok=True)
-    return str(root)
-
-
 def _recovery_root(context):
     entry = context.preferences.addons.get(__package__)
     preference = getattr(entry.preferences, 'simulation_work_dir', '') if entry else ''

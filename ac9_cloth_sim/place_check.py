@@ -27,8 +27,8 @@ NAME = diagnosis.NAME
 HEADING = "Check and Fix"
 KIND = 'check'                  # diagnose.KINDS: its red in the Overlays' Problems
 OLD_KINDS = ('placement', 'hand', 'left')   # older red on the same pieces, dropped when they are diagnosed
-INSIDE_MM = 0.5                 # solver/start_check: inside deeper than this
-REACH_MM = 50.0                 # newton_vbd _sc_inside: mesh_query_point_sign_normal(m, p, 0.05)
+INSIDE_MM = 0.5                 # Count points inside the body by more than this distance
+REACH_MM = 50.0                 # Maximum distance to inspect around the body
 
 # what the last press found, per garment: {'line': (English, args), 'stamps': {object name: stamp}, 'n': pieces}
 _LAST = {}

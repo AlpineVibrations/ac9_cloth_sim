@@ -85,14 +85,12 @@ def view_text_origin(context, top=150):
 # direction (the seams folded when the run began, user 2026-11-22), a seam's On / Off, a piece's
 # Active / Freeze, Strengthen and a whole piece's Elastic. Every other field is read when a run starts, so it is
 # grayed while one of these runs, and the fields that act at once carry LIVE_ICON (user 2026-11-16: which values
-# can be moved during Simulate was not visible). A new key in live_params needs its field marked here too. The marks and
+# can be moved during Simulate was not visible). Mark fields that take effect immediately. The marks and
 # the gray are the whole message: the list of those fields under the run buttons came at the press and moved the
 # panel down (user 2026-12-01).
 LIVE_ICON = 'REC'
 LIVE_STATES = ('active', 'freeze')
 LIVE_LABEL = "Live"
-# the folds' fields come from core/fold_effect (when each fold field takes effect)
-from .core import fold_effect as _FE
 
 
 def live_running():
@@ -727,16 +725,7 @@ def draw_seam_attrs(layout, context, spec, act, viewport=True):
     # which end of a closure is on top is the piece's Ends now (AC9 Piece > Placement, user 2026-11-22); a seam's
     # 'over' from an older file is still read while the piece has no Ends (closure.top_end)
     from . import dart_ui
-    from . import dress as _D
     dart_ui.draw_dart_rows(layout, context, spec, act, viewport)
-    # the angle the two sides keep across the seam while simulated (user 2026-10-23), as on internal lines; on
-    # every seam alike, a dart's or a one-piece sleeve's too (user 2026-10-23)
-    # Live takes the angle and the direction of a seam folded when it began (user 2026-11-22, its fold hinges ease
-    # to the new angle), not Turns nor a seam it began with unfolded
-    folded = L and str(act['id']) in _D.AC9_OT_SimDress.live_seam_folds()
-    live_fold = _FE.live_now("ac9_seam_fold_angle", L, folded)
-    # under the Simulation Properties heading, as on internal lines (the three line panels in one grammar, Fable
-    # a-9 2026-11-29); what a running Live takes stays live, the rest grays
     ang = context.scene.ac9_seam_fold
     from . import tool_tab as TT_
     sb = TT_.fold(outer, "ac9_cloth_sim_seam_sim", "Simulation",
@@ -748,18 +737,14 @@ def draw_seam_attrs(layout, context, spec, act, viewport=True):
         return
     layout = sb.column()
     layout.enabled = not L
-    f = (sb if live_fold else layout).column()
+    f = layout.column()
     f.use_property_split = True
     f.use_property_decorate = False
     # an angle and Mountain / Valley, as on internal lines (user 2026-11-22: a signed angle did not say which way the
     # seam folds), seen from the face of the piece that turns (Turns)
-    f.prop(context.scene, "ac9_seam_fold_angle", icon=live_icon(live_fold))
+    f.prop(context.scene, "ac9_seam_fold_angle")
     if abs(context.scene.ac9_seam_fold) > 1e-6:
         f.row(align=True).prop(context.scene, "ac9_seam_fold_dir", expand=True)
-    if live_fold:
-        f = layout.column()
-        f.use_property_split = True
-        f.use_property_decorate = False
     if abs(context.scene.ac9_seam_fold) > 1e-6 and act['a']['piece'] != act['b']['piece']:
         # the piece that turns on the adjusted shape (user 2026-10-24: was the Fold button's Tab)
         f.row(align=True).prop(context.scene, "ac9_seam_fold_turn", expand=True)
@@ -1297,7 +1282,7 @@ def draw_fabric(layout, context, spec, fabric=True):
     # a settings set saved in this file (core/presets.py, set by a test): Dress runs it, not the default. The
     # panel rows it fixes are grayed out (Fable review 2026-10-08)
     from .core import presets as PR
-    fixed = {k:v for k,v in PR.fixed_fabric(props.preset).items() if k != 'watch'} if props.preset else {}
+    fixed = PR.fixed_fabric(props.preset)
     col = layout.column()
     col.use_property_split = True
     col.use_property_decorate = False

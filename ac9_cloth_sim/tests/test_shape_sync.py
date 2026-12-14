@@ -10,10 +10,7 @@ from ac9_cloth_sim.core import spec as S, draft as D, extend as E, pattern_build
 
 class ShapeSync(unittest.TestCase):
     def setUp(self):
-        self.wake=patch.object(DR,'standby_wake',lambda *a,**k:None);self.wake.start()
         self.reset()
-
-    def tearDown(self):self.wake.stop()
 
     def reset(self, mode='plain', two=False):
         for ob in list(bpy.data.objects):bpy.data.objects.remove(ob,do_unlink=True)

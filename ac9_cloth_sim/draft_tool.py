@@ -1552,10 +1552,6 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
     if old_spec is None:
         return saved_note
     from . import dress as DR
-    try:
-        DR.standby_wake(context)                    # optional preload, not part of the saved edit
-    except Exception as exc:
-        saved_note = MSG.join('; ', (x for x in (saved_note, MSG.message("Preload not started: {0}", exc)) if x))
     if not context.scene.ac9_cloth_sim.follow_edits:      # 3D Follows Edits off: the 3D waits (sync_3d)
         _defer(context, old_spec, names, rigid)
         if not rigid:
@@ -1653,11 +1649,6 @@ def prewarm_later(context, delay=0.4):
     _PREWARM_TIMER['due'] = time.monotonic() + delay
     if not bpy.app.timers.is_registered(_prewarm_tick):
         bpy.app.timers.register(_prewarm_tick, first_interval=delay, persistent=False)
-    try:                                            # then the solver's model too (the kept Live model, Fast Simulation Start)
-        from . import build_ahead
-        build_ahead.later(context)
-    except Exception:
-        pass
 
 
 def _prewarm_tick():
@@ -1672,7 +1663,6 @@ def _prewarm_tick():
             return None
         if not DR.prewarm_build(spec, bpy.context.scene.ac9_cloth_sim.mesh_size):
             if time.monotonic() - _PREWARM_TIMER['due'] > 5.0:
-                DR.prewarm_give_up()                # an older thread that does not stop: the press builds it
                 return None
             return 0.05                             # an older edit's mesh is stopping: tried again shortly
     except Exception:                               # an optional head start: the press builds it anyway

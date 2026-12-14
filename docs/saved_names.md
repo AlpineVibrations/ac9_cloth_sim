@@ -14,9 +14,9 @@
 - 名前の後ろの `{…}` は、その後ろに服やピースの名前などを足して作る名前（頭だけを表に持つ）。
 - 種類の「（推定）」は、定数の名前からの推定で、使い方からは確かめていない。
 - 表の外（ここに載らない保存される名前）: プロパティグループの中の項目名、列挙の識別子、型紙 JSON・結果フォルダの鍵、
-  オペレーター・道具の bl_idname、保存形式の版番号。計算の別プロセス（`solver/`）の名前は .blend に入らない。
+  オペレーター・道具の bl_idname、保存形式の版番号。`solver/` の共通計算関数は .blend に名前を書き込まない。
 
-全 167 行・印あり 7・確認済み 160
+全 166 行・印あり 13・確認済み 153
 
 | 印 | 名前 | 種類 | 定義（定数） | 使う場所 | 意味 | 旧名 | 初めて出た版 | 最後に変わった版 | 初めて見た日 | 最後に変わった日 | 確認日 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -27,8 +27,7 @@
 |  | `AC9 Cloth Sim` | ワークスペース名 | work_screen.py:NAME | work_screen.py×6 | 作業画面のワークスペース名（名前で探す）。画面のタブ名でもある |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `AC9 Pair` | モディファイア名 |  | draft_tool.py, placed_view.py×2 | 対のピースの片側をミラーで作るモディファイア |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `AC9 Zippers` | モディファイア名 |  | zipper_view.py×2 | ジッパーの帯のオブジェクトに付ける、服の上に置くジオメトリノードのモディファイア |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-|  | `AC9_Anomaly_area` | 頂点グループ | dress.py:ANOMALY_GROUP | dress.py×3 | 着た服の、異常（体の中・交差など）が出た所の頂点グループ |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-|  | `AC9_Anomaly` | カラー属性・頂点グループ | dress.py:ANOMALY_ATTR | dress.py×4 | 異常の所の色（カラー属性）。古い結果では同名の頂点グループもあり、見つけたら消す | 古い結果は頂点グループ | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
+| 種類変更・場所変更 | `AC9_Anomaly_area` | 頂点グループ（推定） | dress.py:ANOMALY_GROUP | dress.py | 着た服の、異常（体の中・交差など）が出た所の頂点グループ |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
 |  | `ac9_avatar` | IDプロパティ | work_screen.py:AVATAR_MARK | work_screen.py×2 | 「アバターを追加」で足したコレクションの目印（名前を変えられても見つける） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_before_seam` | IDプロパティ | placed_view.py:BEFORE_SEAM_PROP | placed_view.py×24 | 縫い付け前の置いた形を残すメッシュ（偽ユーザー）の目印。どのピースのものかを持つ |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `AC9_BeforeSeam_{…}` | データ名 |  | placed_view.py | 縫い付け前の置いた形を残すメッシュの名前。後ろに服とピースの名前 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
@@ -64,7 +63,7 @@
 |  | `AC9_ClothSim_Recovery` | コレクション名 |  | pattern_view.py | 持ち主の分からなくなったピースを退避するコレクション（隠す） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `AC9_ClothSim_Results` | コレクション名 | view_setup.py:RESULTS | view_setup.py | 着た服を入れるコレクション |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `AC9_ClothSim_Spec` | テキスト名 | store.py:TEXT_NAME | dress.py, look_reference.py, store.py×2, ui.py | 型紙と服の設定の全部を JSON で持つテキスト（服ごとに _服の名前）。アドオンのデータの本体 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-|  | `ac9_collider` | IDプロパティ | dress.py:COLLIDER_PROP, toolbar.py:COLLIDER_PROP | ahead_prepare.py, dress.py×4, live_resume.py, properties.py, toolbar.py, view_show.py | オブジェクトに付ける、次のシミュレーションで動かない当たり物にする印 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
+| 場所変更 | `ac9_collider` | IDプロパティ | dress.py:COLLIDER_PROP, toolbar.py:COLLIDER_PROP | dress.py×4, properties.py, toolbar.py, view_show.py | オブジェクトに付ける、次のシミュレーションで動かない当たり物にする印 |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
 |  | `ac9_control_basis` | IDプロパティ | control_basis.py:PROP | control_basis.py×2 | 着た服のメッシュに付ける、手で動かす制御の基準の形（JSON） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_control_owner` | IDプロパティ | control_basis.py:OWNER | control_basis.py×3, garment_owner.py | 制御の基準の持ち主の型紙テキスト |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_control_pose_projection` | IDプロパティ | control_basis.py:POSES | control_basis.py×6 | 制御の基準を各ポーズへ写した値（JSON） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
@@ -76,10 +75,10 @@
 |  | `ac9_flat` | IDプロパティ・メッシュ属性 | placed_view.py:FLAT_ATTR | garment_mark.py, placed_view.py×18 | 置いたピースの頂点ごとの型紙の点（mm）。型紙を直しても配置で対応させる |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_fold_before_` | メッシュ属性 | place_fold.py:BEFORE_ATTR | place_fold.py×7, placed_view.py | 折りの前の頂点の形（後ろに折りの番号）。折り直すときに使う |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_fold` | IDプロパティ | placed_view.py:FOLD_PROP | placed_view.py×6 | 置いたピースが「折り」で折られた印（人の形として残す） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-|  | `ac9_from_frame` | IDプロパティ | dress.py:FROM_FRAME_PROP | ahead_prepare.py, dress.py×8, piece_move.py×5 | 着た服に付ける、その形を取ったコマ（そこから続きを回す） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
+| 場所変更 | `ac9_from_frame` | IDプロパティ | dress.py:FROM_FRAME_PROP | dress.py×9, piece_move.py×5 | 着た服に付ける、その形を取ったコマ（そこから続きを回す） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
 |  | `ac9_from_sim` | IDプロパティ | placed_view.py:SIM_PROP | placed_view.py×7 | 置いたピースの形が計算の結果から来た印 | 旧名 ac9_hand | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_g0` | IDプロパティ |  | guide_edit.py×5, overlay.py | ガイドの円柱オブジェクトに付ける、作ったときのガイドの値（JSON） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-| 場所変更 | `AC9_Garment_` | 名前の頭（推定） | dress.py:GARMENT_PREFIX, garment_mark.py:GARMENT_PREFIX, toolbar.py:GARMENT_PREFIX | dress.py×11, garment_mark.py×3, live_resume.py, measure_tool.py×2, properties.py, toolbar.py×4, view_setup.py | 着た服のオブジェクト名の頭。後ろに服の名前（確かめた: オブジェクト名） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-13 |  |
+| 場所変更 | `AC9_Garment_` | 名前の頭（推定） | dress.py:GARMENT_PREFIX, garment_mark.py:GARMENT_PREFIX, toolbar.py:GARMENT_PREFIX | dress.py×11, garment_mark.py×3, measure_tool.py×2, properties.py, toolbar.py×4, view_setup.py | 着た服のオブジェクト名の頭。後ろに服の名前（確かめた: オブジェクト名） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
 |  | `ac9_garment_spec` | IDプロパティ | garment_owner.py:GARMENT | control_basis.py, dress.py, garment_owner.py×4, operators.py, piece_move.py, selection.py×2 | 着た服に付ける、持ち主の型紙テキスト |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_gen` | IDプロパティ・メッシュ属性 | placed_view.py:GEN_ATTR | placed_view.py×14 | 置いたピースの頂点ごとの、作ったときの世界の位置（m） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_generation_frame` | IDプロパティ | placed_view.py:GEN_FRAME_PROP | placed_view.py×11 | 置いたピースの、作ったときの座標の枠（自由に動かした後も元を辿る） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
@@ -100,11 +99,11 @@
 |  | `ac9_iline_fold_layers` | Scene のプロパティ（RNA） |  | draft_tool.py | 内部線の欄: 二つ折りの層（Both/Keep A/Keep B） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_iline_fold_side` | Scene のプロパティ（RNA） |  | draft_tool.py | 内部線の欄: 動く側（A/B） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_iline_fold` | Scene のプロパティ（RNA） |  | draft_tool.py | 内部線の欄: 折りの値（表示用） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-|  | `ac9_job_generation` | IDプロパティ |  | ahead_prepare.py×2, dress.py, job_archive.py×5, measure_tool.py, overlay.py×2 | 着た服に付ける、結果の世代（同じフォルダの書き直しを見分ける） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
+| 場所変更 | `ac9_job_generation` | IDプロパティ |  | dress.py×2, job_archive.py×5, measure_tool.py, overlay.py×2 | 着た服に付ける、結果の世代（同じフォルダの書き直しを見分ける） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
 |  | `ac9_job_history` | IDプロパティ | blend_record.py:HISTORY_PROP | blend_record.py×3 | 着た服に付ける、書いた結果フォルダと当時の .blend の一覧（JSON）。古い実行の片付けに使う |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 | 場所変更 | `ac9_job_missing` | IDプロパティ | dress.py:JOB_MISSING_PROP | dress.py×9 | 着た服に付ける、結果フォルダが見つからなかったときの元のパス |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-13 |  |
 |  | `ac9_job_recovery` | IDプロパティ |  | job_archive.py×3, measure_tool.py | 着た服に付ける、結果フォルダを退避した先 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-| 場所変更 | `ac9_job` | IDプロパティ |  | ahead_prepare.py, blend_record.py×2, build_ahead.py, companion_state.py, diagnosis.py, display_state.py, draft_tool.py, dress.py×10, export_retopo.py, job_archive.py×11, measure_tool.py, mesh_import.py, result_reference.py×3 | 着た服に付ける、結果フォルダのパス |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-13 |  |
+| 場所変更 | `ac9_job` | IDプロパティ |  | blend_record.py×2, companion_state.py, diagnosis.py, display_state.py, draft_tool.py, dress.py×9, export_retopo.py, job_archive.py×11, measure_tool.py, mesh_import.py, result_reference.py×3 | 着た服に付ける、結果フォルダのパス |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
 |  | `ac9_keep` | IDプロパティ | placed_view.py:KEEP_PROP | placed_view.py×27 | 残しておいた置いた形のメッシュに付ける、ピース・服・行列・印（JSON） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_kk` | IDプロパティ | placed_view.py:KK_PROP | placed_view.py×4 | 置いたピースの頂点番号が作ったときの型紙メッシュと同じ、という印 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_laid` | IDプロパティ | placed_view.py:LAID_PROP | placed_view.py×3 | 置いたピースが「縫い目に載せる」で載せられた印（人の形として残す） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
@@ -118,7 +117,7 @@
 |  | `ac9_material_owner` | IDプロパティ |  | dress.py | 着た服のメッシュに付ける、生地の向きの持ち主の型紙テキスト |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_material_topology_schema` | IDプロパティ |  | shape_sync.py×6 | ac9_material_topology の形式の版 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_material_topology` | IDプロパティ |  | shape_sync.py×6 | 着た服のメッシュの面の並び（生地の領域を対応させる） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-|  | `ac9_measure_geo` | IDプロパティ | measure_tool.py:GEO | dress.py, measure_tool.py×15, operators.py, work_screen.py | 体に付ける、採寸の線の形（体のローカル、mm） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
+| 場所変更 | `ac9_measure_geo` | IDプロパティ | measure_tool.py:GEO | measure_tool.py×15, operators.py, work_screen.py | 体に付ける、採寸の線の形（体のローカル、mm） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
 |  | `ac9_measure` | IDプロパティ | measure_tool.py:PROP | measure_tool.py×6, work_screen.py | 体と服に付ける、採寸の値・高さの調整・テープの定義（JSON） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_mirror_plane` | IDプロパティ | placed_view.py:PLANE_PROP | placed_view.py×9 | 対の片側に付ける、鏡の面（y は前後の対） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_move_piece_ids` | IDプロパティ | core/piece_table.py:HANDLE_IDS | core/piece_table.py×2 | ピースを動かすハンドルに付ける、動かすピースの ID（JSON 配列） | 旧形式 ac9_move_pieces | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
@@ -154,7 +153,7 @@
 |  | `ac9_record_key` | IDプロパティ | blend_record.py:KEY_PROP | blend_record.py×3 | 着た服に付ける、記録がどの結果か（ピースと頂点数） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_recovered_piece` | IDプロパティ | pattern_view.py:RECOVERY_PROP | pattern_view.py×3 | 退避したピースに付ける、元のピースの名前 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `AC9_reset_hidden` | 頂点グループ | dress.py:HIDE_GROUP | dress.py×4 | 一部 Reset したピースの所を着た服で隠す頂点グループ |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
-|  | `ac9_reset_pieces` | IDプロパティ | dress.py:RESET_PROP | ahead_prepare.py, display_state.py, dress.py×9, place_seam.py | 着た服に付ける、Reset したピースの一覧（JSON） |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
+| 場所変更 | `ac9_reset_pieces` | IDプロパティ | dress.py:RESET_PROP | display_state.py, dress.py×9, place_seam.py | 着た服に付ける、Reset したピースの一覧（JSON） |  | 0.5.0 以前 | 未公開 | 2026-12-01 | 2026-12-14 |  |
 |  | `AC9_ResetHidden` | モディファイア名 | dress.py:HIDE_MOD | dress.py×4 | その頂点グループで着た服を隠すマスクのモディファイア |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_seam_fold_angle` | Scene のプロパティ（RNA） |  | ui.py | 縫い目の欄: 折りの角度 |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |
 |  | `ac9_seam_fold_dir` | Scene のプロパティ（RNA） |  | ui.py | 縫い目の欄: 折る向き |  | 0.5.0 以前 | 0.5.0 以前 | 2026-12-01 | 2026-12-01 | 2026-12-01 |

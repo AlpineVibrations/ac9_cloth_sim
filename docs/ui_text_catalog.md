@@ -18,7 +18,7 @@
 - 表の外（この表に載らない文）: 状態で変わるツールチップ（`description()` の戻り値）のうち見本の状態で通らない分岐、
   Blender 自身の文、実行ログ（`log()`）と問題の記録（`mark()`、英語のまま）、ソルバーの別プロセスの文。
 
-全 2374 行・訳あり 2327・未訳 47・印あり 2350（引き継ぎ 2283・新規 60・英語変更 3・訳変更 7・場所変更 145）・確認済み 24・検査の外 423・最後に変わった版が未公開 53
+全 2280 行・訳あり 2233・未訳 47・印あり 2258（引き継ぎ 2194・新規 61・英語変更 3・訳変更 7・場所変更 132）・確認済み 22・検査の外 384・最後に変わった版が未公開 54
 
 | 印 | 機能 | 種類 | 英語 | 日本語 | 使う場所 | 初めて見た日 | 最後に変わった日 | 初めて出た版 | 最後に変わった版 | 確認日 | 前の英語 | メモ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -255,7 +255,7 @@
 | 引き継ぎ | core/notch_import.py | 報告 | the pattern was not read from a BOM | この型紙は BOM から読み込まれていません | core/notch_import.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/parallel_curve.py | 報告 | no parallel line fits inside the outline | 外周の内側に収まる平行線を作れません | core/parallel_curve.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | core/parallel_curve.py | 報告 | that line bends too tightly for a parallel curve | 線の曲がりが急すぎるため、平行な曲線を作れません | core/parallel_curve.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | core/prepare_plan.py | 報告 | No placed pieces to simulate | シミュレーションする配置済みピースがありません | core/prepare_plan.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 引き継ぎ・場所変更 | core/prepare_plan.py / messages.py | 報告 / 実行時の文 | No placed pieces to simulate | シミュレーションする配置済みピースがありません | core/prepare_plan.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/seam_checks.py | 画面の文 | If that is meant (gathered or eased), switch it on | ギャザーやいせなど意図したものなら、オンにしてください | core/seam_checks.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | core/seam_checks.py | 画面の文 | If they are sewn (a pocket sitting off the body), switch it on | 縫われているもの（身頃から浮いたポケットなど）なら、オンにしてください | core/seam_checks.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | core/seam_checks.py | 画面の文 | Its two sides are {0:.1f} mm apart on the 3D drape, so it came in switched off | FBX の上で両側が {0:.1f} mm 離れていたので、オフで取り込みました | core/seam_checks.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -333,15 +333,12 @@
 | 引き継ぎ | diagnose.py | 画面の文 | Cloth crossing {0} faces | 交差{0}面 | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | Crossing candidate {0} faces | 交差候補{0}面 | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | Face Side: blue the face, red the back | 表裏: 青が表、赤が裏 | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | diagnose.py | 画面の文 | First run on this PC: building the compute programs for its GPU. | このパソコンで初めての実行: GPU 用の計算プログラムを作っています。 | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | inside the body {0}, through cloth {1} | 体の中 {0}・貫通 {1} | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | Intrusion {0} vertices | 侵入{0}点 | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | Maximum stretch x{0}: {1} | 最大伸び {0}倍: {1} | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | diagnose.py | 画面の文 | Preparing the simulation ({0:.0f} s elapsed) | シミュレーションを準備中（経過 {0:.0f} 秒） | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | Red on {0}: {1} | {0} が赤: {1} | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | Stretch: above x{0} yellow, x{1} to x{2} yellow to red; blue compressed | 伸び: {0}倍超から黄・{1}～{2}倍で黄→赤・圧縮は青 | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | the garment | 衣服 | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | diagnose.py | 画面の文 | This can take a few minutes, once. Later runs start quickly. | 数分かかることがありますが、最初の 1 回だけです。2 回目からはすぐ始まります。 | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | diagnose.py | 画面の文 | {0}: {1:.2f} median, {2:.2f} max | {0}: 中央 {1:.2f}、最大 {2:.2f} | diagnose.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | diagnosis.py | 実行時の文 / 画面の文 | 3D Stretch Map | 3Dで伸びの分布 | diagnosis.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | diagnosis.py | 画面の文 | Body/obstacles: no collision surfaces (not applicable) | 体・衝突物: 対象なし（検査対象外） | diagnosis.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -392,21 +389,6 @@
 | 引き継ぎ | display_settings.py / ui.py | パネル名 / 実行時の文 / 項目名 | Pattern | 型紙 | AC9_PT_SimDraft / AC9_PT_SimOverlays / display_settings.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | display_settings.py / ui.py | 実行時の文 / 選択肢 | Pieces | ピース | AC9_PT_SimLists / display_settings.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | display_settings.py / ui.py | 実行時の文 / 選択肢 / 項目名 | Seams | 縫い目 | AC9_PT_SimLists / AC9_PT_SimOverlays / display_settings.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 | Allow Online Access in Blender Preferences to install the runtime | 物理エンジンの導入にはBlenderの設定でオンラインアクセスを許可してください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 | Another extension operation is in progress | ほかの拡張機能の操作が終わるまでお待ちください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 | Finish simulation work before changing the runtime | 物理エンジンを入れ替える前に計算処理を終了してください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | distribution.py | 画面の文 | Preparing runtime... | 物理エンジンを準備しています… | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 | Release the owned simulation workers before repairing the runtime | 計算処理の終了を待ってから復旧してください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 | Runtime repair is already in progress | 物理エンジンを復旧しています | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 / 画面の文 | Runtime repair must be verified before starting simulation | 物理エンジンの確認が必要です。復旧ボタンを押してください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | distribution.py | 画面の文 | Runtime setup | 物理エンジンの導入 | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | distribution.py | 画面の文 | Simulation Runtime | 物理エンジン | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 | The extension repository is unavailable | 導入元のリポジトリが利用できません | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 | The installed runtime does not match this build | 物理エンジンの版がこの本体と合っていません | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | distribution.py | 画面の文 | The physics engine files are missing; press Repair Runtime | 物理エンジンのファイルが見つかりません。「物理エンジンを復旧」を押してください | distribution.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
-| 引き継ぎ | distribution.py | 報告 | The runtime is disabled; enable it in Blender Preferences | 物理エンジンが無効です。Blenderの設定で有効にしてください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | distribution.py | 報告 | This build does not use a separate runtime | この版の物理エンジンは別配布ではありません | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・場所変更 | distribution.py / messages.py | 報告 / 実行時の文 | Split installation requires an extension repository | 拡張機能のリポジトリから導入してください | distribution.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | ({0} items) | （{0} 個） | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | ({0} lines) | （{0} 本） | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | ({0} pieces, {1} lines) | （ピース {0}・線 {1}） | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -561,7 +543,6 @@
 | 引き継ぎ | draft_tool.py | 選択肢 | Point | ポイント | AC9_OT_SimImportSVG.units | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Points for a file a drawing app that works in points wrote, else px (1/96 inch) | ポイントで描く描画アプリのファイルならポイント、それ以外は px（1/96 インチ） | AC9_OT_SimImportSVG.units | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Points: {0} | 点: {0} 個 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | draft_tool.py | 報告 | Preload not started: {0} | 事前の準備を始められませんでした: {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 新規 | draft_tool.py | 実行時の文 | Put a notch (a matching mark) on the outline under the cursor; X removes it, a drag slides it | カーソル下の外周にノッチ（合印）を付けます。X で削除し、ドラッグで位置をずらします | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Read a DXF-AAMA pattern from a 2D pattern CAD as a new garment (outlines, corners, internal lines, notches, piece names). DXF has no seams: sew the pieces with Edit Seams | 2D型紙CADのDXF-AAMAの型紙を新しい服として読み込みます（外周・角・内部線・合印・ピース名）。DXFには縫い目がないので、縫い目編集でピースを縫い合わせてください | AC9_OT_SimImportDXF | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Read an SVG pattern from a drawing app or a pattern generator as a new garment (outlines, corners, internal lines, notches, piece names). Every closed line not inside another is a piece; a cut line round a sewing line is left out. SVG has no seams: sew the pieces with Edit Seams | 描画アプリや型紙ジェネレーターの SVG の型紙を新しい服として読み込みます（外周・角・内部線・合印・ピース名）。ほかの線の中にない閉じた線が 1 枚のピースです。仕上がり線を囲む裁断線（縫い代の線）は読みません。SVG には縫い目がないので、縫い目編集でピースを縫い合わせてください | AC9_OT_SimImportSVG | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -723,8 +704,6 @@
 | 引き継ぎ | dress.py | ツールチップ | Give the selected pieces' dressed shape to the other side of their left / right pairs, mirrored (a side grabbed into shape in Simulate, given to the other side). Select the pieces sewn to it too, so their seams stay together. Where the two sides close over each other (an Over on their seam, or buttons between them), the top one lies outside. Nothing is simulated: Simulate goes on from it. Ctrl+Z puts it back | 選んだピースの着た形を、左右ペアの反対側へミラーで渡します（シミュレート中につかんで整えた片側を、もう片側へ）。縫い目を保つため、縫い合わせたピースも一緒に選んでください。左右が重なって閉じる所（縫い目の Over や、間のボタン）では、上になる側が外に来ます。計算はしません。シミュレートで続けます。Ctrl+Z で戻せます | AC9_OT_SimMirrorResult | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | dress.py | tip / 実行時の文 | Go on from the last result (frozen pieces stay) | 前回の結果から続けます（フリーズしたピースはそのまま） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Keep the folder of every run beside the .blend. Off: only the latest run of each garment is kept, the older runs' folders are deleted. The .blend holds the result either way; a deleted folder only takes its frames with it | .blendの隣にすべての実行のフォルダを残します。オフ: 服ごとに最新の実行だけを残し、古い実行のフォルダは消します。結果はどちらでも.blendの中にあり、消えるのはそのフォルダの途中経過だけです | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | dress.py | 画面の文 | Layer has no effect on {0}: all {1} of its vertices are next to a seam joining it to another layer (there the usual contact holds) | {0} のレイヤーは効きません: {1} 点すべてが、別のレイヤーのピースとつなぐ縫い目の近くにあります（そこでは普通の当たりになります） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | dress.py | 画面の文 | Layer reaches {1} of {2} vertices of {0}: the rest are next to a seam joining it to another layer (there the usual contact holds) | {0} のレイヤーが効くのは {2} 点のうち {1} 点だけです: 残りは、別のレイヤーのピースとつなぐ縫い目の近くにあります（そこでは普通の当たりになります） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 未訳・新規 | dress.py | 報告 | Live frame {0}. Ctrl-drag to grab. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 未訳・新規 | dress.py | 報告 | Live needs a Blender window. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 新規 | dress.py | 報告 | Local Sim did not start: select the pieces to simulate first | ローカルシムを始めませんでした: 先にシミュレートするピースを選んでください | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
@@ -749,7 +728,6 @@
 | 引き継ぎ | dress.py | ボタン名 | Open Timing Logs | 計測ログを開く | AC9_OT_OpenLatencyLogs | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Prepared; display refresh failed: {0} | 準備はできました。表示の更新に失敗しました: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Prepared; result cleanup failed: {0} | 準備はできました。結果の片付けに失敗しました: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | dress.py | ツールチップ | python.exe of an environment with newton and warp-lang (development setup; empty: the release's bundled ones in Blender's own Python) | newton と warp-lang が入った環境の python.exe（開発用の設定。空欄: Blender 自身の Python に同梱された配布版を使用） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Record local operation durations, stalls, 3D clicks and solver steps for troubleshooting; no automatic upload. Logs older than 7 days are deleted | 調査用に処理時間・応答停止・3D のクリック・ソルバーの計算経過をこの PC に記録します。自動送信はしません。7 日を過ぎたログは削除します | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 選択肢 | Sculpt | スカルプト | AC9_OT_SimEditFrame.mode | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 画面の文 | Select a piece of a left / right pair (both of a pair: click the side to copy last) | 左右ペアのピースを選んでください（両方を選ぶときは、写す元の側を最後にクリック） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -761,19 +739,15 @@
 | 引き継ぎ | dress.py | ツールチップ | Show the how-to lines in the panels (what to press next) | パネルの操作の説明（次に押すもの）を表示します | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Show the simulation log of the last Simulate run: the mesh of each stage, a shape carried from another mesh, the stages and the result (also in the Text AC9_ClothSim_Log and the job's log.jsonl) | 前回のシミュレートのログを表示します。各段の網目、別の網目から写した形、段と結果を確認できます（テキスト AC9_ClothSim_Log とジョブの log.jsonl にもあります） | AC9_OT_SimLog | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規 | dress.py | tip / 実行時の文 | Simulate only the selected pieces. Stop or Esc keeps their last shape. | 選んだピースだけをシミュレートします。停止または Esc で最後の形を残します。 | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 引き継ぎ | dress.py | 報告 | stage {0} failed: {1} (details: {2}) | 段 {0} が失敗しました: {1}（詳細: {2}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | dress.py | ツールチップ | Start the simulation sooner: the solver is started ahead and waits, keeps the garment of the last Simulate run, and after a pattern edit builds the next Simulate run in the background. Uses more GPU memory, and Blender may pause briefly after an edit. Off: every run starts the solver anew (for a GPU short of memory) | シミュレーションを早く始めます。ソルバーを先に起動して待たせ、前の シミュレート の服を持っておき、型紙を直した後は次の シミュレート を裏で組んでおきます。GPU のメモリを多めに使い、編集の後に Blender が少し止まることがあります。オフ: 実行のたびにソルバーを起動し直します（GPU のメモリが足りないとき） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | stopped at {0} | {0} で停止 | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | stopping... | 停止中… | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 未訳・新規 | dress.py | 報告 | Switch to Object Mode to simulate. |  | dress.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Temporary backup cleanup failed: {0} | 一時バックアップの片付けに失敗しました: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 未訳・新規 | dress.py | 報告 | The garment changed during simulation. Start the simulation again. |  | dress.py | 2026-12-13 | 2026-12-13 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the garment's mesh is its shape: fix it, then Simulate | 服のメッシュがそのまま服の形です。直してから、シミュレートを押してください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | dress.py | 報告 | The solver process ended abnormally (code 0x{0:08X}) in stage {1}. Press again: it may run the second time. If it keeps happening, please send the folder {2} to the developers (details: {3}) | 段 {1} の途中でソルバーのプロセスが異常終了しました（コード 0x{0:08X}）。もう一度押してください。2 回目は通ることがあります。何度も起きるときは、フォルダ {2} を開発者に送ってください（詳細: {3}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the start of {0} has triangles squashed flat, which the solver cannot take: put it back with Back to Placed Shape (a simulated piece: Back to Adjusted Shape first) and place it again | {0} の開始の形に、つぶれた三角形があります（ソルバーが受け取れません）。「配置した形に戻す」で戻して置き直してください（シミュレーション済みのピースは先に「調整した形に戻す」） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the start of {0}, carried from the last result onto the new mesh, has triangles squashed flat, which the solver cannot take: set Particle Distance back, or Reset the piece and run again | 前の結果から新しい網目へ写した {0} の開始の形に、つぶれた三角形があります（ソルバーが受け取れません）。粒子間隔を元に戻すか、そのピースをリセットしてからもう一度回してください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | The unit a new garment starts in, when the scene still has the default units. Pressing a unit in Setup sets it | シーンの単位が初期設定のままのとき、新しい服に使う単位です。セットアップで単位を押すと設定されます | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | dress.py | 報告 | Too many points for Simulate: {0} (up to {1}). Make Particle Distance coarser | シミュレートに使える点の数を超えています: {0}（上限 {1}）。粒子間隔を大きくしてください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 未訳・新規 | dress.py | 報告 | Use Phase Sim to sew the adjusted pieces back before running Local Sim. |  | dress.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | Use the selected objects (a garment already simulated, an accessory) as static collision objects for the next simulation, or stop using them | 選択したオブジェクト（シミュレート済みの服、付属品）を、次のシミュレーションの固定コリジョンとして使います。または使用をやめます | AC9_OT_SimCollider | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | When an action in the 3D view or the pattern view cannot be done, show why next to the cursor as well as in the status bar | 3D ビューまたは型紙ビューで操作を実行できなかった場合、その理由をステータスバーに加えてマウスカーソル付近にも表示します | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -938,8 +912,6 @@
 | 引き継ぎ | messages.py | 実行時の文 | Pair: {0} | ペア: {0} | messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | messages.py | 実行時の文 | Preparing Newton | Newtonを準備中 | messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 未訳・新規 | messages.py | 実行時の文 | retired source {0} |  | messages.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
-| 引き継ぎ・場所変更 | messages.py | 実行時の文 | Runtime operation could not start; check add-on preferences | 物理エンジンの処理を開始できませんでした。アドオンの設定を確認してください | messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | messages.py | 実行時の文 | Set the Newton Python in the add-on preferences | アドオンの設定で Newton の Python を指定してください | messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py | 実行時の文 | The cloth fronts point in opposing directions: select a smaller piece | 相手の表側が複数の方向を向いています。より小さなピースを選ぶか、「ピース全体」で動かしてください | messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / operators.py | 報告 / 実行時の文 | done | 完了 | messages.py / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / operators.py | 報告 / 実行時の文 | No mirror line to match | そろえるミラーの相手の線がありません | messages.py / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -969,7 +941,6 @@
 | 引き継ぎ・場所変更 | messages.py / shape_tool.py | 報告 / 実行時の文 | : keep the shape inside the piece | : 図形はピースの内側に収めてください | messages.py / shape_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / shape_tool.py | 報告 / 実行時の文 | No pattern yet: draw a piece first | 型紙がまだありません: 先にピースを描いてください | messages.py / shape_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / shape_tool.py | 報告 / 実行時の文 | Start the shape on a piece | 図形はピースの上から始めてください | messages.py / shape_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | messages.py / solver/fast_live_contract.py | 報告 / 実行時の文 | AC9 Fast Live: the preset sets a layer order (layer / layer_all). Use a preset without it, or turn off AC9 Fast Live | AC9 Fast Live: プリセットにレイヤーの順序（layer / layer_all）が指定されています。指定のないプリセットを使うか、AC9 Fast Live をオフにしてください | messages.py / solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / spread_ui.py | 報告 / 実行時の文 | ; its mirror line too | 。ミラー側の線も同じだけ開きました | messages.py / spread_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / spread_ui.py | 報告 / 実行時の文 | Not cut: | 切っていません: | messages.py / spread_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / spread_ui.py | 報告 / 実行時の文 | Point at an internal line drawn from outline to outline | 外周から外周まで引いた内部線を指してください | messages.py / spread_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1290,15 +1261,13 @@
 | 引き継ぎ | place_lay.py | 画面の文 | (over {0} gaps where they are not sewn yet) | （まだ縫われていない隙間 {0} か所をまたいで） | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py | 画面の文 | ; inside the body {0}, through other cloth {1} | 。体の中 {0}、他の布を突き抜け {1} | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py | 画面の文 | ; its sewn edge is {0:.2f} times its length | 。縫う相手の縁が帯の長さの {0:.2f} 倍です | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | place_lay.py | 報告 | Band on Edge failed: {0} | 「帯を縁に載せる」に失敗しました: {0} | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py | ツールチップ | Choose target pieces, then lay the selected narrow bands on their sewn edges, extending the bands' width. Shift-click adds targets, A chooses all, Enter applies, Esc cancels. Other seams stay enabled for simulation | 寄せ先を指定し、その縫い付け線に細い帯を幅方向も含めて配置します。Shiftで相手追加、Aで全相手、Enterで適用、Escで取消。ほかの縫い目もシミュレーションでは引き続き有効です | AC9_OT_SimLayOnEdge | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | place_lay.py | 報告 | No solver Python: set it in the add-on's preferences | ソルバーの Python がありません。アドオンのプリファレンスで設定してください | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py | 画面の文 | {0} has a fold of 90 degrees or more: Band on Edge lays one layer | {0} には 90° 以上の折りがあります。「帯を縁に載せる」は 1 層だけを載せます | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py | 画面の文 | {0} is not a narrow band ({1} x {2}): Band on Edge lays bands (a rib); Part to Seam carries a part | {0} は細い帯ではありません（{1} × {2}）。「帯を縁に載せる」は帯（リブ）用、「縫い目へ寄せる」は部品用です | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py | 画面の文 | {0} is sewn on more than one long side: Band on Edge lays a band sewn along one edge | {0} は長い辺の 2 か所以上で縫われています。「帯を縁に載せる」は 1 辺に沿って縫われた帯用です | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py | 画面の文 | {0} laid on its edge to {1} | {0} を {1} の縁に載せました | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | place_lay.py | 画面の文 | {0} not laid: {1} | {0} は載せていません: {1} | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py | 画面の文 | {0} not laid: {1} triangles would be squashed flat | {0} は載せていません: 三角形 {1} 個が潰れるため | place_lay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 新規 | place_lay.py | 画面の文 | {0}: Band on Edge needs a usable surface and two distinct stitch points | {0}: 縫い目に載せるには有効な面と異なる 2 つの縫い目点が必要です | place_lay.py | 2026-12-14 | 2026-12-14 | 未公開 | 未公開 |  |  |  |
 | 引き継ぎ | place_lay.py / place_seam.py | 画面の文 | The selected piece is not placed: Place it first | 選んだピースは配置されていません: 先に配置してください | place_lay.py / place_seam.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | place_lay.py / place_seam.py | 画面の文 | {0} is not sewn to another piece | {0} は他のピースに縫われていません | place_lay.py / place_seam.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_lay.py / place_seam.py | 報告 / 画面の文 | {0} is part of the dressed garment: Back to Adjusted Shape it first (Placement) | {0} は着装した服の一部です。先に「調整した形に戻す」（配置）を押してください | place_lay.py / place_seam.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1464,7 +1433,6 @@
 | 引き継ぎ | properties.py | ツールチップ | Draw the selected pieces with their fabric's thickness (display only). Off for a piece folded flat on itself, where the two layers' thickness runs into each other | 選んだピースを生地の厚みつきで描画します（表示のみ）。裏どうしで平らに折り重ねたピースでは、2 枚の厚みがぶつかるのでオフにします | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Each pattern edit changes the dressed garment and the adjusted shapes at once. Off: they wait until Update 3D or the next simulation, and the pattern can be edited without waiting | 型紙を直すたびに、着装した服と調整した形をすぐ直します。オフ: 「3D を更新」 か次のシミュレーションまで待たせ、型紙の編集を待たずに続けられます | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | End Taper | 終端の減衰 | Scene.ac9_iline_end_taper | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | properties.py | ツールチップ | Experimental solver for Simulate: 2 substeps with a correction. Static body only; may be slower and does not guarantee more realistic drape. Off restores your Native setting. Phase and Local Sim are unchanged | シミュレート用の試験中の方式。2分割と補正を使います。静止した体のみ対応。遅くなる場合があり、現実的な落ち感を保証しません。OFFで元のNative設定に戻ります。フェーズSim・ローカルSimは変わりません | properties.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Fabric weight in g/m² (wool suiting about 250-280, shirting 100-140) | 生地の目付（g/m²）（ウールのスーツ地で約 250〜280、シャツ地で 100〜140） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Flexural rigidity in µN·m, as a cantilever (FAST B) measures it (shirting 2.5-13, wool suiting 11-25, fused collars far more). Below about 12 the 6 mm mesh is too coarse: use 4 mm | 曲げ剛性（µN·m）、カンチレバー法（FAST B）で測った値（シャツ地 2.5〜13、ウールのスーツ地 11〜25、接着芯の衿はもっと大きい）。約 12 未満では 6 mm のメッシュは粗すぎます。4 mm を使ってください | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | How far the bottom of the selected open pieces bends round their guide. Less than Wrap lays the bottom flatter, round a cone (a long skirt's hem clear of its other panels); never stretched. Their pairs follow | 選んだ開いたピースの下端をガイドにどれだけ巻くか。巻きより小さくすると下ほど平らになり、円錐に巻きます（ロングスカートの裾がほかのピースと重ならないように）。型紙は伸ばしません。ペアも付いてきます | properties.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -1473,7 +1441,6 @@
 | 引き継ぎ | properties.py | ツールチップ | How far the selected open pieces bend round their guide: 100% round its cylinder, 0% flat where placed. Their top stays on the guide; never stretched. Their pairs follow | 選んだ開いたピースをガイドにどれだけ巻くか。100% でガイドの円柱に沿わせ、0% で置いた所に平らに置きます。上端はガイドに付いたまま、型紙は伸ばしません。ペアも付いてきます | properties.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | How far the selected pieces laid flat are turned on the face they lie on, in degrees: 0 = the pattern's top up the face (on the ground: toward +Y), 90 = turned counter-clockwise. Where they lie stays. Their pairs follow | 平らに置いたピースが、置いた面の上でどれだけ回っているか（°）。0 で型紙の上が面の上向き（床なら +Y 向き）、90 で左回りに 90°。置いた場所は変わりません。ペアも付いてきます | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | How far the selected placed pieces are tilted about the line round their guide through their center, in degrees: 90 lays the top flat out, 180 turns them upside down (a collar's outer edge next to the neck). The part tilted out is stretched round. Their pairs follow | 選んだ置いたピースを、中心を通るガイドまわりの線を軸に何度倒すか。90 で上側が外へ水平に、180 で上下逆（衿の外周が首の側）。外へ倒れた部分は周方向に伸びます。ペアも付いてきます | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | properties.py | ツールチップ | How hard the smooth brush presses the cloth down and carries it along (the cloth's physics stays on) | ならすブラシが布を押さえて運ぶ強さ（布の物理は効いたまま） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | How high the selected placed pieces are along their guide (their angle kept). Several selected move by as much. Their pairs follow | 選んだ置いたピースのガイドに沿った高さ（角度はそのまま）。複数選ぶと同じ量だけ動きます。ペアも付いてきます | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | How the selected placed pieces go round their guide: open, or closed with their two ends meeting or one end over the other. Left and right along the pattern's width. Their pairs follow, left and right swapped | 選んだ置いたピースをガイドにどう巻くか。開いたまま、または 1 周して両端を突き合わせるか、片方の端を上に重ねます。左右は型紙の横の向き。ペアも付いてきます（左右は入れ替わります） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Layers | 計算する層 | Scene.ac9_iline_fold_layers | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1487,13 +1454,10 @@
 | 引き継ぎ | properties.py | ツールチップ | Pattern edits made with 3D Follows Edits off that the 3D has not taken | 「編集を 3D に写す」をオフにして直した型紙のうち、3D にまだ写していないもの | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Picked Buttons | 選んだボタン | Scene.ac9_button_sel | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Placing | 置き方 | Scene.ac9_button_layout | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | properties.py | ツールチップ | Radius of the smooth brush (Ctrl+Shift+drag while Simulate runs) | ならすブラシの半径（シミュレート中に Ctrl+Shift+ドラッグ） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | properties.py | ツールチップ | Record candidate piece drift and seam pulling or turning during simulation; see the run log | 実行中のピースの移動や縫い目の引き合い・裏返りの候補を記録します。実行ログで確認できます | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Red where the add-on found something wrong: left inside the body or through other cloth, a run's anomaly, cloth still moving at the end | アドオンが見つけた問題を赤で示します: 体の中や他の布を通ったまま残った所、シミュレーションの異常、最後まで動いていた所 | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Seam Selection | 縫い目の選び方 | WindowManager.ac9_seam_pick_mode | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規 | properties.py | ツールチップ | Show the AC9 tools (pattern, seams, measuring tapes, 3D Placement) in the left toolbar | AC9 のツール（型紙・縫い目・採寸のテープ・3D 配置）を左のツールバーに表示します | properties.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Simulate pulls the cloth down by gravity (can be switched while it runs) | シミュレートで布に重力をかけます（走っている間も切り替えられます） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | properties.py | ツールチップ | Simulate with 2 substeps and a correction in each (a test feature). Static body only, with lower contact damping. Native remains the default | サブステップ 2 回、それぞれに補正を入れるシミュレート（試験中の機能）。動かない体だけ、接触の減衰は低め。既定は Native のまま | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Snap | スナップ | WindowManager.ac9_pattern_snap | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Snap to Grid | グリッドにスナップ | WindowManager.ac9_grid_snap | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Stiffness and weight from the fabric's measured values (off: the older cloth settings) | 生地の実測値から硬さと重さを決めます（オフ: 従来の布の設定） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1501,7 +1465,6 @@
 | 引き継ぎ | properties.py | ツールチップ | Take the overlap from the seam or the button joining the selected pieces' two ends (none: 0, the ends meet) | 重なりを、選んだピースの両端をつなぐ縫い目かボタンから決めます（無ければ 0 で突き合わせ） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | The avatar's body mesh the garment is placed round and sewn onto | 服を配置して縫い付ける、アバターの体のメッシュ | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | The fabric of every piece without one of its own (a preset is added to the garment's list) | 専用の生地がないピース全部の生地（プリセットは服のリストに追加されます） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | properties.py | ツールチップ | The faster solver for Simulate (on by default). Keeps the fabric and time step settings; the body does not move, and Simulate starts again from the shape on screen. A garment with a piece on a Layer above 0 runs the usual solver | シミュレートを速くする方式（既定でオン）。生地とタイムステップの設定はそのまま。体は動かず、シミュレートは画面の形から始め直します。レイヤーが 0 より上のピースがある服は通常の方式で回ります | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | The garment spec (JSON) this scene uses | このシーンが使う服のスペック (JSON) | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | The look of every piece without one of its own | 専用のマテリアルがないピース全部のマテリアル | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | The mesh with UV seams From Mesh makes the pattern from (empty: the active object) | 「メッシュから」で型紙を作る、UV シーム付きのメッシュ（空ならアクティブなオブジェクト） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1600,24 +1563,6 @@
 | 引き継ぎ | silhouette.py | ツールチップ | Click on the pattern to move the silhouettes; Esc cancels | 型紙上をクリックしてシルエットの位置を変更します。Escで取り消します | AC9_OT_SilhouettePosition | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | silhouette.py | 画面の文 | Click to place silhouettes; Esc cancels | クリックで3像を配置、Escで取り消し | silhouette.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | silhouette.py / ui.py | ボタン名 | Move Silhouettes | シルエットの位置を変更 | AC9_OT_SilhouettePosition / AC9_PT_SimOverlays | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live configuration changed: {0} | AC9 Fast Live の設定が変わりました: {0} | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live contract does not match effective settings | AC9 Fast Live の計算条件が実際の設定と一致しません | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live contract is generated from effective settings | AC9 Fast Live の計算条件は実際の設定から作成されます | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live does not support grab through cloth | AC9 Fast Live では布を通り抜けてつかめません | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live does not support {0} | AC9 Fast Live は {0} に対応していません | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live does not support {0}; use Native Live | AC9 Fast Live は {0} に対応していません。Native Live を使ってください | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live is available only in Simulate | AC9 Fast Live はシミュレートでのみ使えます | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live mode cannot be overridden | AC9 Fast Live のモードは上書きできません | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live needs positive finite FPS | AC9 Fast Live の FPS には有限の正の値が必要です | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live requires finite nonnegative contact coefficients | AC9 Fast Live の接触係数には有限の 0 以上の値が必要です | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live supports spring grab only | AC9 Fast Live はばねによるつかみにのみ対応しています | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live: fold Layers (AC9 Internal Line) is A only / B only on {0}. Set it to Both, or turn off AC9 Fast Live | AC9 Fast Live: {0} の折りの「レイヤー」（AC9 内部線）が A のみ／B のみです。「両方」にするか、AC9 Fast Live をオフにしてください | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live: Layer (layer order, AC9 Piece) is above 0 on {0}. Set it to 0, or turn off AC9 Fast Live | AC9 Fast Live: {0} の「レイヤー」（AC9 ピース）が 0 より大きい値です。0 にするか、AC9 Fast Live をオフにしてください | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live: override conflicts with {0} | AC9 Fast Live: 上書き設定が {0} と矛盾しています | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live: the preset takes folds out of the simulation (fold_bake: {0}). Use a preset without it, or turn off AC9 Fast Live | AC9 Fast Live: プリセットで折りがシミュレーションから除外されています（fold_bake: {0}）。指定のないプリセットを使うか、AC9 Fast Live をオフにしてください | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live: {0} cannot change while Live runs. Stop and start Live again, or turn off AC9 Fast Live | AC9 Fast Live: 実行中に {0} は変更できません。停止してから再開するか、AC9 Fast Live をオフにしてください | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-|  | solver/fast_live_contract.py | 報告 | Accurate (Experimental) and Native 3 cannot run together | 精密（試験中）と Native 3 は同時に実行できません | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 | 2026-12-01 |  | 0.6.0 の紙 §4 で本人 OK |
-| 引き継ぎ | solver/fast_live_contract.py | 報告 | Unsupported AC9 Fast Live version | 対応していない AC9 Fast Live の版です | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | spread_ui.py | 報告 | ; its mirror line too: new piece {0}, seam {1} | 。ミラー側の線も切りました: 新しいピース {0}、縫い目 {1} | spread_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | spread_ui.py | ツールチップ | Cut the piece along the internal line under the cursor (drawn from outline to outline) and open it: a flare turns one side about an end of the line, gathers move it square to the line; the opening is bridged by a straight edge (the twin gets the mirror image) | カーソルの下の内部線（外周から外周まで引いたもの）でピースを切って開きます。フレアは線の一端を軸に片側を回し、ギャザーは線に直角に動かします。開いた部分は直線の辺でつなぎます（ペアにはミラー像が適用されます） | AC9_OT_SimSpread | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | spread_ui.py | ツールチップ | Cut the piece in two along the internal line under the cursor (drawn from outline to outline): the line becomes an edge of each half and a new seam sews them together; nothing moves, so a dressed garment hangs as before (the twin is cut along the mirror image) | カーソルの下の内部線（外周から外周まで引いたもの）でピースを 2 枚に切ります。線は両方の辺になり、新しい縫い目で縫い合わされます。何も動かないので、シミュレート済みの服は以前のまま垂れます（ペアはミラー像の位置で切られます） | AC9_OT_SimCutLine | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1983,7 +1928,6 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | 3D Placement: place pieces in the 3D view (in the pattern view it only selects) | 3D 配置: ピースは 3D ビューで配置します（型紙ビューでは選ぶだけです） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | >>> Enter / click: add the seam <<< | >>> Enter／クリック：縫い目を確定 <<< | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | a dart: Close Dart | ダーツ: ダーツを閉じる | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | A different runtime location was imported | 別の場所の物理エンジンが読み込まれています | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | A girth through one point with a chosen direction | 体の1点と指定した向きで一周を測ります | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | A girth through three points on the body | 体の3点を通る断面で一周を測ります | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | A mountain fold seen from the pattern's face: the side turns behind the face (in towards the body when the face looks out) | 布の表から見て山折り: 倒す側が布の裏へ倒れます（表が外を向いていれば体の側へ） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1999,10 +1943,8 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | A: click the START | A側：始点をクリック | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | AC9 Cloth Sim result | AC9 Cloth Sim の結果 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | AC9 Cloth Sim: no frame | AC9 Cloth Sim: フレームなし | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 場所変更・検査の外 | （不明） | 不明（検査で通らない） | AC9 Cloth Sim: the physics engine files were missing, so they are being restored (nothing is downloaded). Press again when you are told it is ready | AC9 Cloth Sim の物理エンジンのファイルが消えていたため、復旧しています（再ダウンロードはしません）。準備ができたとお知らせしたら、もう一度押してください | （場所不明） | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | AC9 pattern collection is not in this view layer; the views were not separated | AC9 の型紙コレクションがこのビューレイヤーにないため、ビューを分けられませんでした | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Accessory | 副資材 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 場所変更・検査の外 | （不明） | 不明（検査で通らない） | Accurate (Experimental) | 精密（試験中） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  | 0.6.0 の紙 §4 で本人 OK |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Actions (3D Placement) | 操作（3D 配置） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Add a corner on the edge under the cursor | カーソルの下の辺に角を足します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Add Dart at Middle | 中点にダーツを追加 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -2039,15 +1981,11 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Both sides of the fold are simulated as two layers | 折りの両側を 2 層としてシミュレートします | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Bust | バスト | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Button | ボタン | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Cancel Repair | 復旧を中止 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Cancel runtime preparation before it replaces any live files | 使用中のファイルを変更せず、物理エンジンの準備を中止します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Cancelling runtime repair... | 復旧を中止しています… | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Center | 中央へ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Change the active seam | アクティブな縫い目を変えます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Change the ring's direction (Auto, Level, Front-back, Side) | リングの向きを変えます（自動、水平、前後、側面） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Check a local paste before sharing; copying can fail silently. | コピーできない場合もあるため、共有前にローカルで貼り付けて確認してください。 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Check and Fix | 点検と直し | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Checking runtime... | 物理エンジンを確認しています… | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Choose a point away from the line between the first two points | 最初の2点を結ぶ線から離れた位置を指定してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Click | クリックで指す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Click the start and end on an outline or internal line | 外周・内部線上で始点と終点をクリックします | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2092,7 +2030,6 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Experimental Features | 試験中の機能 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Export it from the same garment as the BOM | BOM と同じ服から書き出した FBX を使ってください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Facing | 見返し | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Fast Simulation Start | シミュレーション高速起動 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Fasteners | 留め具 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Fill Hole | 穴を戻す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Flap | フラップ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2110,7 +2047,6 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Front Leg | 前パンツ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | front to back | 前後 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Front-back | 前後 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Full simulation state is unavailable; Simulate rebuilds from the shown shape | シミュレーションの全状態を使えません。シミュレートは表示中の形から作り直します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Fusible Tricot | 接着芯（トリコット） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Garment Wireframe | 衣服のワイヤーフレーム | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Gizmo | ギズモ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2126,12 +2062,9 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | How long the seam is held to its tape: to the end, or only while it is sewn (released when gravity comes on) | 縫い目をテープに固定しておく期間。最後まで、または縫っている間だけ（重力がかかると解除） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | How the seam is pulled together while it is sewn: straight, or round a body part on the side chosen (a test feature). Round: closed in the stage its pieces come in, not held open for a later one | 縫っている間に縫い目をどう引き寄せるか。直線、または選んだ側で体の部位のまわりに回します（試験中の機能）。回す場合: ピースが入る段で閉じ、後の段まで開けたままにはしません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | In the AC9 Cloth Sim work screen, wherever the mouse is. Elsewhere the key does what it did before (Space keeps Blender's playback, tools or search action) | AC9 Cloth Sim の作業画面の中で、マウスの位置にかかわらず効きます。ほかの画面では、そのキーは今までどおりの働きです（Space は Blender 標準の再生・ツール・検索の設定に従います） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Inputs changed; Simulate rebuilds from the shown shape | 入力が変わりました。シミュレートは表示中の形から作り直します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Inside | 内側 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | inside the body | 体の中 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Inside the body {0} ({1} pieces), through cloth {2}; stretch up to x{3} | 体の中 {0}（{1} 枚）・貫通 {2}・伸び最大 ×{3} | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Install Runtime | 物理エンジンを入れる | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Install the simulation runtime using Blender's extension installer | Blender標準のインストーラで物理エンジンを導入します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Invalid pattern objects: {0} | 型紙として扱えない実体：{0} | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Jacket | ジャケット | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | K: add point C: curve N: notch | K: 点を追加 C: カーブ N: 合印 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2162,16 +2095,12 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Neck | 首回り | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Neck height | 首付根高 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Neckband | 衿リブ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Newton Python | Newton の Python | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No body, Collision object or floor: sewn without gravity and stopped there (turn on Floor (Z = 0) or add a Collision object to drape) | 体・衝突オブジェクト・床がありません: 重力なしで縫って止めました（垂らすには床（Z = 0）をオンにするか衝突オブジェクトを足してください） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No buttons yet: Pattern > Fasteners (Add Button, Line Up, From BOM). | ボタンはまだありません: Pattern › 留め具（ボタンを足す・並べる・BOM から） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No closed ring passes through these points; choose another third point | 3点を通る閉じた輪がありません。3点目を指定し直してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No NVIDIA driver was found: the simulation needs an NVIDIA GPU and its driver. Install the NVIDIA driver | NVIDIA ドライバーが見つかりません。シミュレーションには NVIDIA の GPU とそのドライバーが要ります。NVIDIA ドライバーを入れてください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No pattern document matches the saved pattern | 保存時の型紙と一致する文書がありません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No problems ({0} pieces); stretch up to x{1} | 問題なし（{0} 枚）・伸び最大 ×{1} | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No saved simulation state; Simulate rebuilds from the shown shape | 保存したシミュレーションの状態がありません。シミュレートは表示中の形から作り直します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No Side | 指定なし | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | No valid simulation checkpoint; Simulate rebuilds from the shown shape | 有効なシミュレーションの途中状態がありません。シミュレートは表示中の形から作り直します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | not simulated yet (or hidden / Off): a placed pair already follows as a mirror image, moving one moves the other. This copies a simulated side's shape to its pair | まだシミュレーションしていません（または隠す・Off）。調整した形のペアは自動でミラーになっていて、片側を動かすと反対側も動きます。このボタンは、シミュレーション後の片側の形を反対側へ写します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Notch This Side | 合印をこちら側だけ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Objects from another pattern document: {0} | 別の型紙データに属する実体：{0} | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2218,17 +2147,14 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Put a notch on the outline under the cursor | カーソルの下の外周に合印を入れます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Put it in the BOM's folder, the only FBX there | FBX は BOM と同じフォルダに 1 本だけ置いてください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Radius | 半径 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Record Run Anomalies | シミュレーション中の異常を記録 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Record UI Timing | 操作の待ち時間を記録 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Recorded Run Checks | 実行時の検査記録 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Remove Corner | 角を消す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Remove the corner under the cursor (its two edges become one straight edge) | カーソル下の角を削除します（2つの辺が1本の直線の辺になります） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Rename this garment | この服の名前を変えます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Repair Runtime | 物理エンジンを復旧 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Reset Position | 位置を戻す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Restart | やり直し | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Restart from the placement? | 配置からやり直しますか？ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Restore missing runtime files from the installed wheels without downloading | 導入済みのファイルから、通信せずに物理エンジンの欠けたファイルを復旧します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Review the add-on version, Blender version and OS, then copy them without sending anything | アドオン版・Blender版・OSを確認してコピーします。送信はしません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Right on Top | 右端が上 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Rotate | 回転 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2239,14 +2165,6 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Run | 実行 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Run a menu item on what was under the cursor | カーソルの下にあった物にメニューの項目を実行します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Run anomaly candidates (history; see the run log) | 実行中の異常候補の履歴（実行ログを参照） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Run anomaly recording enabled | 実行中の異常記録が有効 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Run anomaly recording: off | 実行中の異常記録: オフ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Run anomaly recording: on, no candidates recorded | 実行中の異常記録: オン、候補の記録なし | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Run anomaly recording: state unavailable; see the run log | 実行中の異常記録: 状態不明。実行ログを確認してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Run anomaly recording: {0} candidate(s); see the run log | 実行中の異常記録: 候補{0}件。実行ログを確認してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Runtime ready | 物理エンジンを利用できます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Runtime repair cancelled | 復旧を中止しました | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Runtime repair failed; use Blender's installer | 復旧できませんでした。Blenderのインストーラで物理エンジンを入れ直してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | same distance | 同じ距離 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Scale | 拡大縮小 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Seam | 縫い目 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2292,18 +2210,12 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Side | サイド | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Side Panel | 脇 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulate pulls it from this ring onto the sewn edge by its seams. | シミュレートでは、この輪から縫い目に引かれて縫った縁に付きます。 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulate restarts from the shown shape; velocity and contact history are reset | シミュレートは表示中の形から始め直します（速度と接触の履歴はリセット） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulation code changed; Simulate rebuilds from the shown shape | シミュレーションのコードが変わりました。シミュレートは表示中の形から作り直します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulation runtime is unavailable; open add-on preferences | 物理エンジンを利用できません。アドオンの設定を開いてください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulation Working Directory | 作業用の一時フォルダ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Skirt | スカート | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Skirt Panel | スカートパネル | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Sleeve | 袖 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Sleeve Panel | 袖パネル | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Sleeve Placket | 袖前立て | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Smooth Radius | ならす半径 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Smooth Radius (mm) | ならす半径 (mm) | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Smooth Strength | ならす強さ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Spec | スペック | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Split Edge | 辺を分ける | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Start Simulate, or stop it while it runs | シミュレートを始めます。走っている間は止めます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2321,14 +2233,11 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Tape Around: click the first point Esc: cancel | 一周テープ：1点目をクリック Esc：取消 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Tape Around: click the second point Backspace: back Esc: cancel | 一周テープ：2点目をクリック Backspace：1点戻る Esc：取消 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Tape Around: {0}click the third point to keep Backspace: back Esc: cancel | 一周テープ：{0}3点目をクリックで確定 Backspace：1点戻る Esc：取消 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 場所変更・検査の外 | （不明） | 不明（検査で通らない） | The AC9 Cloth Sim physics engine files were missing and have been restored (nothing was downloaded) | AC9 Cloth Sim の物理エンジンのファイルが消えていたため、復旧しました（再ダウンロードはしていません） | （場所不明） | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 |  |  |  |
-| 場所変更・検査の外 | （不明） | 不明（検査で通らない） | The AC9 Cloth Sim physics engine is ready. Press the button again | AC9 Cloth Sim の物理エンジンの準備ができました。もう一度押してください | （場所不明） | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | the body | 体 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | the body and the pattern | 体と型紙 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The body part whose axis the seam is pulled round (a test feature) | 縫い目を回して引き寄せる軸にする体の部位（試験中の機能） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The buttons and zippers | ボタンとファスナー | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The garment is sewn and dressed again from the start; the current result is replaced (its job folder stays) | 服を最初から縫って着せ直します。今の結果は置き換えられます（ジョブのフォルダは残ります） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The garment was edited; Simulate rebuilds from the shown shape | 服が編集されました。シミュレートは表示中の形から作り直します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The garment's fabrics and interlinings | 衣服の生地と芯地 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The garment's run could not be compared with its mesh | 服の実行をメッシュと比べられませんでした | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The garment's run folder is not here: the next run starts from the garment as shown | 服の実行フォルダがありません。次の実行は表示中の服から始まります | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2336,7 +2245,6 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The garments and pieces | 衣服とピース | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | the ground | 地面 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The last run did not start as shown: {0}. Undo it (Ctrl+Z) and press again; see the recorded run checks | 前の実行は表示と違う形で始まりました: {0}。「実行時の検査記録」を確認し、元に戻して（Ctrl+Z）もう一度実行してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The NVIDIA driver is older than this add-on needs (CUDA {0}, needs {1} or newer): the run may fail. Update the NVIDIA driver with the NVIDIA App | NVIDIA ドライバーが、このアドオンに必要な版より古いため、失敗するかもしれません（CUDA {0} 相当、必要なのは {1} 以上）。NVIDIA App からドライバーを更新してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The older runs' folders are deleted | 古い結果のフォルダを消します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The original result folder is unavailable | 元の結果フォルダを確認できません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | the outline turns a corner there ({0:.0f} deg): a corner meant to be one, not a line to blend | 外周がそこで角になっています（{0:.0f}°）。ブレンドする線ではなく、残す角です | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2348,7 +2256,6 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The result folder does not match the mesh layout | 結果フォルダとメッシュの対応が一致しません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The result is shared or linked; its ownership was kept unchanged | 共有・リンクされた結果のため、所属を変更していません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The result is taken off and the next simulation dresses from the adjusted shapes (its job folder stays; Ctrl+Z brings it back). Select pieces first to put back only those | 結果を外し、次のシミュレーションは調整した形から着せ付けます（ジョブのフォルダは残り、Ctrl+Z で戻せます）。一部だけ戻すときは先にピースを選んでください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The runtime is being prepared; please wait | 物理エンジンを準備しています。完了までお待ちください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The saved ownership references disagree or are invalid | 保存された所属情報が一致しないか無効です | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The saved run does not match the garment shown: press Use the Shown Garment (or any run, which does the same) | 保存された実行が表示中の服と合いません。「表示中の衣服から続ける」を押してください（どの実行ボタンでも同じになります） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The seam's end | 縫い目の終点 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2369,7 +2276,6 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | this object | このオブジェクト | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | This only prepares diagnostic text. Nothing is sent. | 診断情報の準備だけを行います。送信はしません。 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | This piece turns over the seam on the adjusted shape | 調整した形でこのピースが縫い目を軸に回ります | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | This result has no full Simulate checkpoint; Simulate rebuilds from the shown shape | この結果にはシミュレートの完全な途中状態がありません。シミュレートは表示中の形から作り直します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Three Points | 3点で指定 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Tie | ひも | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Tilt (deg) | 倒す角度 (°) | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |

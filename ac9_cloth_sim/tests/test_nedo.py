@@ -10,6 +10,7 @@ Pass `--default-repo` after the ZIP path to use Blender's User Default repositor
 """
 
 import os
+import importlib.util
 from pathlib import Path
 import sys
 import unittest
@@ -21,7 +22,7 @@ if __name__ == '__main__':
 import bpy
 
 import ac9_cloth_sim
-from ac9_cloth_sim import distribution, draft_tool, nedo, store
+from ac9_cloth_sim import draft_tool, nedo, store
 from ac9_cloth_sim.core import draft, spec
 
 
@@ -46,10 +47,10 @@ class NedoPreflight(unittest.TestCase):
                                            R=[[1, 0, 0], [0, 1, 0], [0, 0, 1]]), anchor=[50, 50])
         draft_tool.commit(context, garment, [panel])
         before = spec.dumps(store.get(context)[0])
-        with patch.object(distribution, 'launch_error') as launch:
-            with self.assertRaisesRegex(RuntimeError, 'Install the NeDO Neural Physics 1.6.2 ZIP'):
-                bpy.ops.ac9_cloth_sim.dress(mode='START')
-            launch.assert_not_called()
+        self.assertIsNone(importlib.util.find_spec('newton'))
+        self.assertIsNone(importlib.util.find_spec('warp'))
+        with self.assertRaisesRegex(RuntimeError, 'Install the NeDO Neural Physics 1.6.2 ZIP'):
+            bpy.ops.ac9_cloth_sim.dress(mode='START')
         self.assertEqual(spec.dumps(store.get(context)[0]), before)
 
         repos = prefs.extensions.repos
@@ -84,9 +85,7 @@ class NedoPreflight(unittest.TestCase):
         self.assertIn('NumPy', numpy.backend_name)
         print(f'{namespace}: {installation.backend_name}, forced {numpy.backend_name}', flush=True)
 
-        with patch.object(distribution, 'launch_error') as launch:
-            self.assertEqual(bpy.ops.ac9_cloth_sim.dress(mode='START'), {'FINISHED'})
-            launch.assert_not_called()
+        self.assertEqual(bpy.ops.ac9_cloth_sim.dress(mode='START'), {'FINISHED'})
 
         manifest = Path(repo.directory) / 'nedo_sim' / 'blender_manifest.toml'
         original = manifest.read_bytes()

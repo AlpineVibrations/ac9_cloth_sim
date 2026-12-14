@@ -18,7 +18,6 @@ from ac9_cloth_sim import companion_state as CS
 from ac9_cloth_sim.core import spec as S,draft as D
 ctx=bpy.context
 DR.mesh_cache_dir=lambda c:str(output.parent/'pair_mesh_cache')
-DR.standby_wake=lambda *a,**k:None
 result={'checks':[],'errors':[],'fixture':'Generated healthy rectangles, finite positive-area triangles; isolates pair state, no physical-quality conclusion.'}
 
 def points():

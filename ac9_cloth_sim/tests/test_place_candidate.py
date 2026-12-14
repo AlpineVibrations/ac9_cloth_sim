@@ -4,7 +4,6 @@ import copy
 import json
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -67,7 +66,7 @@ class PlacementCandidate(unittest.TestCase):
         op = SimpleNamespace(_hit=lambda *_: True, _draw=lambda *_: None, _status=lambda *_: None)
         event = SimpleNamespace(ctrl=False, mouse_region_x=20, mouse_region_y=30)
         SEL.apply(self.ctx, ['A'], active='A')
-        with patch.object(D, 'standby_wake'), patch.object(PL, 'selected_pieces', return_value=['A']), \
+        with patch.object(PL, 'selected_pieces', return_value=['A']), \
                 patch.object(PL.TB, 'under', return_value=(None, None, -1)), \
                 patch.object(PL.TB, 'start_modal', return_value={'CANCELLED'}) as schedule:
             PL.AC9_OT_SimPlace.invoke(op, self.ctx, event)
@@ -221,7 +220,7 @@ class PlacementCandidate(unittest.TestCase):
         op = SimpleNamespace(dragged=True, _draw=lambda *_: None, _status=lambda *_: None)
         op._hit = lambda *a, **k: hit
         event = SimpleNamespace(ctrl=True, mouse_region_x=20, mouse_region_y=30)
-        with patch.object(D, 'standby_wake'), patch.object(PL.TB, 'under', return_value=('PLACED', touched, 0)), \
+        with patch.object(PL.TB, 'under', return_value=('PLACED', touched, 0)), \
                 patch.object(PL.TB, 'start_modal', return_value={'CANCELLED'}):
             PL.AC9_OT_SimPlace.invoke(op, self.ctx, event)
         self.addCleanup(bpy.types.SpaceView3D.draw_handler_remove, op._handle, 'WINDOW')
@@ -332,7 +331,7 @@ class PlacementCandidate(unittest.TestCase):
         said=[];place=SimpleNamespace(dragged=True,_hit=lambda *a,**k:None,report=lambda k,t:said.append(t))
         free=Mock(return_value={'RUNNING_MODAL'})
         press=SimpleNamespace(p=dict(event=event,kind='PLACED',idx=0),_ob=lambda:ob,_worn_note=lambda:None,_start_move=free)
-        with patch.object(D,'standby_wake'),patch.object(PL.TB,'under',return_value=('PLACED',ob,0)), \
+        with patch.object(PL.TB,'under',return_value=('PLACED',ob,0)), \
                 patch.object(PL.TB,'_call',side_effect=lambda *a,**k:PL.AC9_OT_SimPlace.invoke(place,self.ctx,event)):
             self.assertEqual(PL.TB.AC9_OT_SimPlacePress._drag_(press,self.ctx,event),{'CANCELLED'})
         free.assert_not_called()
@@ -429,24 +428,18 @@ class PlacementCandidate(unittest.TestCase):
         self.assertEqual(CB.contexts(self.ctx, self.sp)['A']['basis'], CB.RESULT)
         self.assertEqual(store.text(self.ctx).as_string(), saved)
 
-    def test_save_displayed_local_output_keeps_coordinates_and_ownership(self):
+    def test_save_mixed_result_keeps_coordinates_and_ownership(self):
         g = self.install_mixed_garment()
-        g.data.vertices[0].co.z += .025
+        CB.adopt(self.ctx, g, ['A'])
+        g.data.vertices[0].co.z += 0.025
         g.data.update()
-        cls = D.AC9_OT_SimDress
-        run = SimpleNamespace(ob_name=g.name, _displayed_output=True, local=['A'],
-                              _control_binding=(store.text(self.ctx), g.session_uid, g.data.session_uid))
-        run._garment = lambda context: cls._garment(run, context)
         with tempfile.TemporaryDirectory() as tmp:
-            path = str(Path(tmp) / 'live.blend')
-            with patch.object(cls, '_active_instance', run), patch.object(cls, '_running_mode', 'LOCAL'), \
-                    patch.object(cls, '_running_t', time.time()):
-                self.assertEqual(cls.running(), 'LOCAL')
-                bpy.ops.wm.save_as_mainfile(filepath=path)
+            path = str(Path(tmp) / 'local.blend')
+            bpy.ops.wm.save_as_mainfile(filepath=path)
             bpy.ops.wm.open_mainfile(filepath=path)
-            restored = CB.garment(bpy.context, self.sp)
-            self.assertAlmostEqual(restored.data.vertices[0].co.z * 1000., 25., places=5)
-            self.assertEqual(CB.basis(restored), {'A': CB.RESULT, 'B': CB.RESULT, 'C': CB.PLACED})
+        restored = CB.garment(bpy.context, self.sp)
+        self.assertAlmostEqual(restored.data.vertices[0].co.z * 1000, 25, places=5)
+        self.assertEqual(CB.basis(restored), {'A': CB.RESULT, 'B': CB.RESULT, 'C': CB.PLACED})
 
 
 ac9_cloth_sim.register()

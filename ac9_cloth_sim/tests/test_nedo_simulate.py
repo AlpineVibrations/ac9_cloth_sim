@@ -103,8 +103,7 @@ def verify_drape():
 def verify_idle(directory=None):
     cls = dress.AC9_OT_SimDress
     assert cls.running() is None and cls._active_instance is None
-    for timer in (dress._watch_run_window, dress._preload_tick, dress._wake_now):
-        assert not bpy.app.timers.is_registered(timer), timer
+    assert not bpy.app.timers.is_registered(dress._watch_run_window)
     if directory is not None:
         assert not directory.exists(), directory
 

@@ -10,7 +10,27 @@ No Blender calls.
 """
 import os
 from pathlib import Path
-from ..solver.native_runtime_io import io_path
+
+
+def io_path(path, *, force=False):
+    """OS I/O spelling only; descriptors and ownership keep their canonical paths.
+
+    Blender's Windows host does not enable the same long-path behavior as its
+    standalone Python. Include room for atomic filenames, and count UTF-16 units.
+    """
+    if os.name != 'nt':
+        return Path(path)
+    value = os.path.normpath(os.path.abspath(os.fspath(path)))
+    prefix = chr(92)*2+'?'+chr(92)
+    if value.startswith(prefix) or (not force and len(value.encode('utf-16-le',errors='surrogatepass'))//2 < 240):
+        return Path(value)
+    if value.startswith(chr(92)*2):
+        value = prefix+'UNC'+chr(92)+value[2:]
+    else:
+        value = prefix+value
+    return Path(value)
+
+
 
 if os.name == 'nt':
     import ctypes

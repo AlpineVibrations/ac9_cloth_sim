@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 import bpy,numpy as np
-from ac9_cloth_sim import pattern_view as PAT, dress as DR, placed_view as PLV, prepare_build as PB, store as ST, live_resume as LR
+from ac9_cloth_sim import pattern_view as PAT, dress as DR, placed_view as PLV, prepare_build as PB, store as ST
 from ac9_cloth_sim.core import prepare_plan as PP, shape_source as SH, spec as S, draft as D, fabric as FA
 
 
@@ -47,10 +47,6 @@ class PreparePlans(unittest.TestCase):
         sp['placement']={'A':{'guide':S.FLAT,'flat':{'o':[0,0,2],'R':np.eye(3).tolist()},'anchor':[50,50]}}
         plan=PP.resolve(sp,self.panel,environ={})
         self.assertEqual([p['name'] for p in plan.spec['pieces'] if p.get('enabled',True)],['A'])
-    def test_native_default_does_not_gain_experimental_false_keys(self):
-        plan=PP.resolve(self.sp,self.panel,environ={})
-        self.assertNotIn('native_experimental',plan.settings)
-        self.assertNotIn('native_experimental_variant',plan.settings)
     def test_assembly_keeps_arrays_and_exact_indices(self):
         pattern=dict(names=np.array(['A','B']),V0=np.array([[0,0],[1,0],[0,1.]]),
                      V1=np.array([[2,0],[3,0],[2,1.]]),stitch=np.array([[0,1,1,2]],np.int32))
@@ -145,30 +141,36 @@ class JobOwnership(unittest.TestCase):
         self.assertEqual((Path(first)/'keep.txt').read_text(),'first job')
 
 
-class ResumeResources(unittest.TestCase):
-    """Only the preparation ownership boundary is mocked; this does not validate a solver checkpoint."""
+class ObstacleResources(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory(prefix='prepare_resume_',dir=os.environ.get('AC9_CONTRACT_OUTPUT'))
+        self.tmp=tempfile.TemporaryDirectory(prefix='prepare_obstacles_',dir=os.environ.get('AC9_CONTRACT_OUTPUT'))
         self.root=Path(self.tmp.name).resolve();self.previous_body=bpy.context.scene.ac9_cloth_sim.body
         bpy.ops.mesh.primitive_cube_add(size=.1);self.body=bpy.context.object
         bpy.context.scene.ac9_cloth_sim.body=self.body
-        self.sp=S.new_spec('OwnedResumeBoundary');D.add_polygon(self.sp,[[0,0],[100,0],[100,100],[0,100]],name='A')
+        self.sp=S.new_spec('OwnedObstacleBoundary');D.add_polygon(self.sp,[[0,0],[100,0],[100,100],[0,100]],name='A')
         self.sp['placement']={'A':dict(guide='torso',theta=90.,h=0.,anchor=[50,50])}
         self.sp['guides']={'torso':dict(o=[0,0,0],R=np.eye(3).tolist(),r=100,h0=-100,h1=100,points=[])}
         self.text=ST.new_text(bpy.context,self.sp['name']);ST.write(bpy.context,self.sp,keep=True)
         from ac9_cloth_sim import pattern_view
         pattern_view.rebuild(bpy.context,*ST.get(bpy.context),switch_document=True)
-        self.stack=[];self.count=0;self.obstacles=[]
+        self.count=0;self.obstacles=[]
         def allocate(context,**options):
             self.count+=1;return PB.OwnedJobDirectory.create(self.root,'job_'+str(self.count))
         self.patcher=patch.object(DR,'job_dir',allocate);self.patcher.start();self.addCleanup(self.patcher.stop)
         self.temp_patcher=patch.object(DR.tempfile,'gettempdir',lambda:str(self.root));self.temp_patcher.start();self.addCleanup(self.temp_patcher.stop)
-        self.source,self.arrays=DR.prepare(bpy.context,20.)
-        np.save(Path(self.source['dir'])/'final.npy',self.arrays[3]*.001)
-        (Path(self.source['dir'])/'keep.txt').write_text('previous result')
+
+        from ac9_cloth_sim import result_reference as RR
+        shapes = DR.prepare(bpy.context, 20., shapes_only=True)
+        pat = shapes['pat']
+        mesh = PP.assemble(pat, shapes['tris'], shapes['X'])
+        folder = self.root / 'source'
+        RR.write_result(str(folder), 'from mesh', mesh.names, mesh.offsets, mesh.triangles,
+                        mesh.face_pieces, mesh.flat, mesh.initial, pattern=pat, stitches=mesh.stitches)
+        self.source = {'dir': str(folder)}
+        self.arrays = (mesh.flat, mesh.triangles, mesh.face_pieces, mesh.initial, mesh.stitches)
+
     def tearDown(self):
         self.patcher.stop();self.temp_patcher.stop()
-        bpy.context.scene.ac9_cloth_sim.fast_live=False
         bpy.context.scene.ac9_cloth_sim.body=self.previous_body
         for ob in self.obstacles:
             mesh=ob.data;bpy.data.objects.remove(ob,do_unlink=True)
@@ -176,52 +178,11 @@ class ResumeResources(unittest.TestCase):
         me=self.body.data;bpy.data.objects.remove(self.body,do_unlink=True)
         if me.users==0:bpy.data.meshes.remove(me)
         bpy.data.texts.remove(self.text);ST._discard_cache();self.tmp.cleanup()
-    def callback(self,outcome):
-        def resume(context,h,previous,shown,folder,gate,last_frame):
-            self.stack.append((str(folder),gate));(Path(folder)/'owned_copy.txt').write_text('copied input')
-            if outcome=='raise':raise RuntimeError('injected resume copy failure')
-            if outcome=='decline':return None,'owned resume refusal'
-            info=dict(self.source,dir=str(folder),kind='live')
-            return (info,self.arrays),None
-        return resume
     def obstacle(self):
         mesh=bpy.data.meshes.new('OwnedStaleObstacle');mesh.from_pydata((self.arrays[3]*.001).tolist(),[],self.arrays[1].tolist())
         ob=bpy.data.objects.new('AC9_Garment_StaleObstacle',mesh);bpy.context.scene.collection.objects.link(ob);self.obstacles.append(ob)
         ob['ac9_job']=self.source['dir'];ob.modifiers.new('Owned stale cache','MESH_CACHE')
         return ob
-    def test_native_accepted_resume_hands_over_only_accepted_job(self):
-        with patch.object(LR,'prepare',self.callback('accept')):
-            info,arrays=DR.prepare(bpy.context,20.,live=True,continue_job=self.source['dir'],continue_shown=self.arrays[3])
-        self.assertEqual(info['dir'],self.stack[0][0]);self.assertTrue((Path(info['dir'])/'owned_copy.txt').exists())
-        self.assertFalse((Path(info['dir'])/'.ac9_prepare_owner').exists())
-        self.assertEqual(len(list(self.root.glob('job_*'))),2)
-    def test_declined_resume_removes_abandoned_directory(self):
-        with patch.object(LR,'prepare',self.callback('decline')):
-            info,arrays=DR.prepare(bpy.context,20.,live=True,continue_job=self.source['dir'],continue_shown=self.arrays[3])
-        self.assertFalse(Path(self.stack[0][0]).exists());self.assertTrue(Path(info['dir']).is_dir())
-        self.assertEqual(len(list(self.root.glob('job_*'))),2)
-    def test_resume_copy_failure_keeps_previous_result_and_no_new_job(self):
-        with patch.object(LR,'prepare',self.callback('raise')):
-            with self.assertRaisesRegex(RuntimeError,'resume copy failure'):
-                DR.prepare(bpy.context,20.,live=True,continue_job=self.source['dir'],continue_shown=self.arrays[3])
-        self.assertEqual(len(list(self.root.glob('job_*'))),1)
-        self.assertEqual((Path(self.source['dir'])/'keep.txt').read_text(),'previous result')
-    def test_accurate_accepted_resume_removes_the_redundant_built_job(self):
-        # the accurate path is opted into by accurate_research since 2026-11-14 (a saved fast_live is ignored)
-        props=bpy.context.scene.ac9_cloth_sim;self.addCleanup(setattr,props,'accurate_research',props.accurate_research)
-        props.accurate_research=True
-        with patch.object(LR,'prepare',self.callback('accept')):
-            info,arrays=DR.prepare(bpy.context,20.,live=True,continue_job=self.source['dir'],continue_shown=self.arrays[3])
-        self.assertEqual(info['dir'],self.stack[0][0]);self.assertFalse((self.root/'job_2').exists())
-        self.assertEqual(len(list(self.root.glob('job_*'))),2)
-    def test_legacy_resume_gate_uses_planned_migration_then_commits_it(self):
-        legacy=S.loads(S.dumps(self.sp));legacy.pop('fabrics');legacy.pop('default_fabric_id')
-        ST.write(bpy.context,legacy,keep=True);body=self.text.as_string()
-        with patch.object(LR,'prepare',self.callback('accept')):
-            DR.prepare(bpy.context,20.,live=True,continue_job=self.source['dir'],continue_shown=self.arrays[3])
-        import json
-        self.assertIn('fabrics',json.loads(self.stack[0][1]['spec']))
-        self.assertNotEqual(self.text.as_string(),body);self.assertFalse(FA.needs_migrate(ST.get(bpy.context)[0]))
     def test_obstacle_plan_rejects_transform_and_in_place_geometry_changes(self):
         ob=self.obstacle();plan=DR.plan_frame_drop(bpy.context,ob);self.assertIsNotNone(plan)
         ob.location.x=.01;bpy.context.view_layer.update()
@@ -242,10 +203,10 @@ class ResumeResources(unittest.TestCase):
 
 class OperationScopes(unittest.TestCase):
     """A final placed-shape consumer and every child plan share one source/retirement commit."""
-    obstacle=ResumeResources.obstacle
+    obstacle=ObstacleResources.obstacle
     def setUp(self):
         self.queue=list(DR._DROP_LATER);DR._DROP_LATER.clear()
-        ResumeResources.setUp(self)
+        ObstacleResources.setUp(self)
         world=self.arrays[3]*.001
         np.save(Path(self.source['dir'])/'s1/frames.npy',np.stack([world,world+[0,0,.02]]).astype(np.float32))
         DR.write_pc2(str(Path(self.source['dir'])/'drape.pc2'),np.stack([world,world+[0,0,.02]]))
@@ -254,7 +215,7 @@ class OperationScopes(unittest.TestCase):
         ST.write(bpy.context,legacy,keep=True);self.old_body=self.text.as_string()
     def tearDown(self):
         PLV.remove(list(PLV.objects(self.sp)),self.sp)
-        ResumeResources.tearDown(self);DR._DROP_LATER[:]=self.queue
+        ObstacleResources.tearDown(self);DR._DROP_LATER[:]=self.queue
     def consume(self,prepared):
         return PLV.build(bpy.context,ST.get(bpy.context)[0],prepared['pat'],prepared['tris'],prepared['X'],prepared['pairs'])
     def assert_not_committed(self):

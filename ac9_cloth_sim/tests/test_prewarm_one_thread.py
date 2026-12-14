@@ -1,6 +1,5 @@
 """The mesh prewarm after a pattern edit (dress.prewarm_build): one background thread at a time. A newer edit stops
-the older thread and waits for it to end (it is counted as running meanwhile, so build_ahead does not make the mesh on
-the main thread); a stopping thread's key is not "started". Runs without Blender: the prewarm functions are taken
+the older thread and waits for it to end. A stopping thread's key is not "started". Runs without Blender: the prewarm functions are taken
 from dress.py and run against a stand-in mesher."""
 import ast
 from pathlib import Path
@@ -10,7 +9,7 @@ import types
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = ('_PREWARM', '_PENDING_S', '_prewarm_running', 'prewarm_give_up', 'prewarm_build', '_prewarmed')
+NAMES = ('_PREWARM', 'prewarm_build', '_prewarmed')
 
 
 class Stopped(Exception):
@@ -71,7 +70,6 @@ class PrewarmOneThread(unittest.TestCase):
         self.assertTrue(D['prewarm_build']('a', 4.0))
         time.sleep(0.03)
         self.assertFalse(D['prewarm_build']('b', 4.0))          # a is told to stop; b not started beside it
-        self.assertTrue(D['_prewarm_running']())                # counted as running while b waits
         t0 = time.monotonic()
         while not D['prewarm_build']('b', 4.0):
             self.assertLess(time.monotonic() - t0, 20.0)       # eventually starts (a wait, not a speed claim)
@@ -79,7 +77,6 @@ class PrewarmOneThread(unittest.TestCase):
         self.assertEqual(D['_prewarmed'](repr(('b', 4.0))), ('mesh', 'b'))
         self.assertEqual(self.M.most, 1)
         self.assertEqual(self.M.ended, [('stopped', 'a'), ('made', 'b')])
-        self.assertFalse(D['_prewarm_running']())
 
     def test_a_stopping_threads_key_is_not_started(self):
         D = self.D
@@ -90,20 +87,6 @@ class PrewarmOneThread(unittest.TestCase):
             self.assertLess(time.monotonic() - t0, 20.0)
             time.sleep(0.005)
         self.assertEqual(D['_prewarmed'](repr(('a', 4.0))), ('mesh', 'a'))
-
-    def test_the_waiting_mark_ends(self):
-        D = self.D
-        D['prewarm_build']('a', 4.0); time.sleep(0.03)
-        D['prewarm_build']('b', 4.0)
-        self.assertIsNone(D['_prewarmed'](repr(('b', 4.0))))    # the press came first: it makes b itself
-        self.assertIsNone(D['_PREWARM']['pending'])
-        D['prewarm_build']('c', 4.0)
-        D['prewarm_give_up']()                                  # the timer stopped trying
-        self.assertIsNone(D['_PREWARM']['pending'])
-        D['_PREWARM']['pending'] = time.monotonic() - D['_PENDING_S'] - 1   # a timer lost on a file load
-        D['_PREWARM']['thread'].join(2)
-        self.assertFalse(D['_prewarm_running']())
-
 
 if __name__ == '__main__':
     unittest.main()

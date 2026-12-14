@@ -129,13 +129,6 @@ class ControlBasis(unittest.TestCase):
         bpy.ops.wm.save_as_mainfile(filepath=str(path));bpy.ops.wm.open_mainfile(filepath=str(path));ST.invalidate()
         self.g=CB.garment(bpy.context);PM._busy[0]=True
         self.assertEqual(CB.basis(self.g),{'A':CB.UNKNOWN,'B':CB.UNKNOWN});self.assertFalse(D.has_result(self.g));self.assertIsNone(PM.ensure_handle(bpy.context,self.g,['A']))
-    def test_no_frame_finish_restores_seed_and_basis(self):
-        from types import SimpleNamespace
-        before=self.co();CB.adopt(bpy.context,self.g);D.set_positions(self.g,(before+20)*.001)
-        op=SimpleNamespace(info={'dir':str(OUT.parent/'no_frames'),'stages':['s1']},ob=self.g,prev_job=None,_pushed=False,
-                           _basis_before={'A':CB.PLACED,'B':CB.PLACED},_mk=('',None,None,None,before,None))
-        with self.assertRaises(D.NoFrame):D.AC9_OT_SimDress._finish(op,bpy.context)
-        np.testing.assert_allclose(before,self.co(),atol=.00003);self.assertEqual(CB.basis(self.g),{'A':CB.PLACED,'B':CB.PLACED})
     def test_identity_delta_restores_shape_and_pose(self):
         before=self.co();sp=ST.text(bpy.context).as_string();h=PM.ensure_handle(bpy.context,self.g,['A']);M=h.matrix_world.copy();st=PM._state[h.name]
         h.matrix_world=Matrix.Translation((.01,0,0))@M;PM._apply(bpy.context,h,st)

@@ -12,11 +12,11 @@ screen's Dress, the jacket's ring placement was only in a test's environment). N
   {"base": "<set name>", <key>: <value>, ...} for a one-off variant of a named set.
 - resolve() turns that into the full settings of a job: the set over DEFAULTS, then (for now) the old environment
   variables (from_env, recorded in 'from_env' so a job says what it took from there), then the Dress panel for the
-  keys left None (Physical Fabric, Weight, Bending, Watch).
+  keys left None (Physical Fabric, Weight, Bending).
 - build_stages() assembles every stage's solver config from the recipe and the settings, in one order:
   recipe stages -> (Continue) the cloth of the stage the shape came from -> physical fabric -> per-stage extras
-  (the caller's, which need the meshed pattern) -> watch -> cfg_override. The job keeps the settings (job.json
-  'settings', with the solver process's environment in 'solver_env').
+  (the caller's, which need the meshed pattern) -> cfg_override. The job keeps the settings (job.json
+  'settings').
 
 A key's default is the behavior before this module; the screen's Dress is unchanged by it (regression
 cloth_sim_dev/regress, 2026-10-08).
@@ -35,14 +35,6 @@ DEFAULTS = {
     'physical': None,                # Physical Fabric (False: the cloth before 2026-10-07, the test set legacy_cloth)
     'weight_gsm': None,              # Weight g/m2
     'bending_uNm': None,             # Bending uN m
-    'watch': None,                   # Watch for Anomalies
-    # cloth taken into a seam and closed seams reopening, counted every 10 frames and recorded (never stopped). On by
-    # default (user 2026-10-09, DECISIONS cloth-sim-guard-on-by-default-2026-10-09); a dict overrides its thresholds
-    'guard': True,
-    # vertices that keep moving differently from their neighbors (a collar end jittering to the last frame), smoothed
-    # every frame and recorded at each stage's end (never stopped). On by default (user 2026-10-15, chats/jitter-detector.md);
-    # a dict overrides its thresholds (rel_mm, flick_deg, alpha, skip, tail)
-    'jitter': True,
     # the cloth defined per length / area so the same fabric is the same cloth at any mesh size (Physical only;
     # Fable REVIEW_fable_mesh_integration_r3 S1). On since the regression check 2026-10-08 (regress runs/mi_on)
     'mesh_independent': True,
@@ -70,17 +62,11 @@ DEFAULTS = {
     'layer_all': False,              # keep the layer order on every stage (AC9_SIM_LAYER_ALL)
     'ease_w_mm': None,               # ease every seam with sides 2-43 % apart over w mm (AC9_SIM_EASE_W)
     'cfg_override': {},              # merged into every stage's config last; "s<k>" for stage k only (AC9_SIM_CFG_OVERRIDE)
-    # the solver process: Newton's compression scale (read when newton is imported, one value for the whole job).
-    # None = 0.3 for the sleeved recipe (the experiment's jacket and shirt), the solver's own otherwise
-    'compression_scale': None,       # (NEWTON_VBD_COMPRESSION_SCALE)
 }
-
-JITTER_DEFAULT = {"rel_mm": 0.5, "flick_deg": 4.0, "alpha": 0.1, "skip": 10, "tail": 30}
-GUARD_DEFAULT = {"every": 10, "far_mm": 15.0, "near_mm": 3.0, "min": 30, "share": 0.03, "reopen_n": 5}
 
 JACKET6_RING = ['PARTS1', 'PARTS19', 'PARTS4', 'PARTS14', 'PARTS9', 'PARTS17']
 
-# the keys only a test may set (the rest: the fabric, the spec overlay, the solver's compression). A user set
+# the keys only a test may set (the rest: the fabric, the spec overlay). A user set
 # naming one of them is an error (check_sets), so what the add-on ships never runs a test switch
 TEST_KEYS = ('ring_pieces', 'no_stack', 'arm_legacy', 'arm_profile_pad_mm', 'prefold_torso', 'twin_swap', 'fold_free',
              'fold_bake', 'stack_under', 'stack_depth_mm', 'layer', 'layer_free', 'layer_mode', 'layer_opts',
@@ -100,8 +86,8 @@ TEST_PRESETS = {
     # the jacket bodice laid as a ring (APPROVED v2 jacket bodice, RESULT_G3 note 14; the calibration's
     # "Dress path, hems -7..+11 from the reference" was measured with it)
     'test_jacket_ring': {'ring_pieces': JACKET6_RING},
-    # the solver's per-frame diagnostics on (diag.npz, hinges.npz) and the watch
-    'test_measure': {'watch': True, 'cfg_override': {'diag': True}},
+    # Kept so a saved scene can still resolve this old preset name.
+    'test_measure': {},
     # the cloth before the mesh-independent definitions (2026-10-08), to compare with
     'test_mesh_dependent': {'mesh_independent': False},
     # undo small cloth-through-cloth crossings and vertices deep in the body (solver deep_push + untangle_free,
@@ -150,7 +136,6 @@ _ENV = {
     'AC9_SIM_LAYER_ALL': ('layer_all', 'flag'),
     'AC9_SIM_EASE_W': ('ease_w_mm', 'float'),
     'AC9_SIM_CFG_OVERRIDE': ('cfg_override', 'json'),
-    'NEWTON_VBD_COMPRESSION_SCALE': ('compression_scale', 'str'),
 }
 
 
@@ -213,15 +198,14 @@ def fixed_fabric(value):
     does not parse (the panel must still draw)."""
     try:
         return {k: v for k, v in named(value)[1].items()
-                if k in ('physical', 'weight_gsm', 'bending_uNm', 'watch') and v is not None}
+                if k in ('physical', 'weight_gsm', 'bending_uNm') and v is not None}
     except ValueError:
         return {}
 
 
 def resolve(value, panel=None, environ=None):
     """The full settings of a job: DEFAULTS < the named set < the old environment variables, then the panel's
-    values for the fabric keys left None. panel: an object with physical_fabric, fabric_weight, fabric_bending,
-    watch (the scene's ac9_cloth_sim) or None. environ: None reads os.environ; the screen passes {} (a Blender
+    values for the fabric keys left None. panel: an object with physical_fabric, fabric_weight and fabric_bending (the scene's ac9_cloth_sim) or None. environ: None reads os.environ; the screen passes {} (a Blender
     started from a shell with test variables set must not run them unseen, Fable review 2026-10-08)."""
     name, st = named(value)
     bad = sorted(set(st) - set(DEFAULTS))
@@ -238,21 +222,11 @@ def resolve(value, panel=None, environ=None):
     out['fixed_fabric'] = sorted(k for k in ('weight_gsm', 'bending_uNm') if out[k] is not None)
     if out['physical'] is None:
         out['physical'] = True
-    for key, attr, fallback in (('weight_gsm', 'fabric_weight', 276.0), ('bending_uNm', 'fabric_bending', 18.0),
-                                ('watch', 'watch', False)):
+    for key, attr, fallback in (('weight_gsm', 'fabric_weight', 276.0), ('bending_uNm', 'fabric_bending', 18.0)):
         if out[key] is None:
             out[key] = getattr(panel, attr, fallback) if panel is not None else fallback
-            if key == 'watch' and not getattr(panel, 'watch_panel_enabled', True):
-                out[key] = False
-    out['physical'], out['watch'] = bool(out['physical']), bool(out['watch'])
+    out['physical'] = bool(out['physical'])
     out['weight_gsm'], out['bending_uNm'] = float(out['weight_gsm']), float(out['bending_uNm'])
-    # Explicit research opt-in (2026-11-14). Keep the Native preference untouched so switching off restores it.
-    # Legacy fast_live values in saved files remain ignored. Only Live consumes this solver choice.
-    if panel is not None and getattr(panel, 'accurate_research', False):
-        out.pop('native_three', None)
-        out['fast_live'] = True
-    elif panel is not None and getattr(panel, 'native_three', False):
-        out['native_three'] = True
     out['name'] = name
     out['from_env'] = sorted(env)
     return out
@@ -264,15 +238,6 @@ def spec_for_job(spec, st):
     if st.get('twin_swap'):
         sp['twin_swap'] = True
     return sp
-
-
-def solver_env(st, kind):
-    """Environment variables of the solver process."""
-    cs = st.get('compression_scale')
-    # until 2026-10-16 a sleeved garment ran at 0.3 (the spike's jacket and shirt). At 0.3 the T-shirt's rib trembles
-    # without end (p99 0.15 mm/frame after 600 more frames of the last stage, 1.0: 0.03) and the hem stands 2.5 mm
-    # further from the reference drape (experiments/seam_open_B_2026-10-16, settle_A_2026-10-16). None = Newton's own 1.0.
-    return {} if cs is None else {'NEWTON_VBD_COMPRESSION_SCALE': str(cs)}
 
 
 # the cloth Continue takes over from the stage its shape came from (10/06: Continue ran on the recipe's base cloth,
@@ -305,8 +270,7 @@ def build_stages(spec, names, rings, pattern_path, crop, h, st, extras=None, pre
                  new=(), live=False, hand=()):
     """(kind, [(label, cfg)]) for a job: the recipe's stages (or Continue / Live's), the settings applied in the
     order the module docstring gives. extras(k, cfg): the caller's per-stage additions that need the meshed
-    pattern (init_from, the grab file, mirror map, test options' vertex lists), applied before the watch and the
-    override."""
+    pattern, applied before the override."""
     if live and not continue_:
         # Live before any result (user 2026-10-22): Live's one stage from the placement, gravity on from the start
         # and every seam closing over the ordinary sewing ramp; no stages, nothing inherited
@@ -364,14 +328,6 @@ def build_stages(spec, names, rings, pattern_path, crop, h, st, extras=None, pre
     for k, (_label, cfg) in enumerate(stg):
         if extras is not None:
             extras(k, cfg)
-        # the panel's "Watch for Anomalies" (off by default, user 2026-10-07): the solver's watch with the thresholds
-        # the tests ran with (drift 0.4 mm/frame, tug of war, seam turned over); records, never stops
-        if st['watch']:
-            cfg['watch'] = {"drift_mm": 0.4, "tug": {}}
-        if st.get('guard'):
-            cfg['guard'] = dict(GUARD_DEFAULT, **(st['guard'] if isinstance(st['guard'], dict) else {}))
-        if st.get('jitter'):
-            cfg['jitter'] = dict(JITTER_DEFAULT, **(st['jitter'] if isinstance(st['jitter'], dict) else {}))
         ch = _override(cfg, k, st.get('cfg_override'))
         if ch:
             st['overridden'][f"s{k + 1}"] = sorted(ch)

@@ -91,8 +91,6 @@ def _reload_all_submodules():
 if "_spec" in locals():
     if '_latency_trace' in locals():
         _latency_trace.unregister()
-    if '_dress' in locals() and hasattr(_dress, 'standby_end'):  # noqa: F821
-        _dress.standby_end()  # noqa: F821
     if "_place_targets" in locals():
         _place_targets.unregister()  # noqa: F821
     _reload_all_submodules()
@@ -103,22 +101,9 @@ from . import prepare_build as _prepare_build
 from . import undo_guard as _undo_guard
 from . import latency_trace as _latency_trace
 from . import notice as _notice
-from . import build_ahead as _build_ahead
 from .core import spec as _spec                     # noqa: E402
 from .core import piece_table as _piece_table       # noqa: E402
 from .core import phase_from as _phase_from         # noqa: E402
-from .solver import fast_live_contract as _fast_contract
-from .core import fast_live as _fast_live
-from .solver import native_three_contract as _native_three_contract
-from .core import native_three as _native_three
-from .solver import native_runtime_io as _native_runtime_io
-from .core import native_three_io as _native_three_io
-from .solver import preload_status as _preload_status # noqa: E402
-from .solver import preload_config as _preload_config
-from .solver import prepared_live as _prepared_live
-from .solver import process_tree as _process_tree
-from .core import prepared_candidate as _prepared_candidate
-from .core import live_session as _live_session
 from .core import fold_reference as _fold_reference # noqa: E402
 from .core import bom_parse as _bom_parse           # noqa: E402
 from .core import bom_to_spec as _bom_to_spec       # noqa: E402
@@ -190,9 +175,7 @@ from . import guide_edit as _guide_edit           # noqa: E402
 from . import piece_move as _piece_move           # noqa: E402
 from . import garment_mark as _garment_mark       # noqa: E402
 from . import work_screen as _work_screen         # noqa: E402
-from . import live_resume as _live_resume            # noqa: E402
 from .solver import lifecycle_trace as _lifecycle_trace
-from .solver import stop_control as _stop_control
 from . import dress as _dress                       # noqa: E402
 from . import place_fold as _place_fold             # noqa: E402
 from .core import place_targets as _target_scope

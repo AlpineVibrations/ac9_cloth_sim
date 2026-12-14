@@ -127,9 +127,6 @@ def physical(stages, weight_gsm, bending_uNm, h_mm, mesh_independent=False, memb
         if cfg.get('gravity_z', -9.81) == 0.0:
             cfg['friction_epsilon'] = 1e-3
             cfg['stitch_cap_N'] = stitch_cap_N(h_mm)
-        if cfg.get('sew_first'):
-            # Live sews without gravity first (solver/newton_vbd.py sew_first): the same cap as the stages without gravity
-            cfg['sew_first'] = dict(cfg['sew_first'], cap_N=stitch_cap_N(h_mm))
         # Orthotropic membrane (user 2026-10-17, DECISIONS cloth-sim-aniso-membrane-first-2026-10-17): stretch along
         # the flat x / y (tri_ke / tri_ka) and the shear apart, after Baraff-Witkin. Shear 29 N/m = cotton shirting,
         # KES G 0.52 gf/(cm deg) x 56.2 (a physical value, not a matched one). The isotropic membrane held shear as stiff as
@@ -308,61 +305,10 @@ def hold_user_pieces(spec, stg):
 
 LIVE_FRAMES = 0                   # Live has no frame cap (user 2026-10-23): the solver runs it until stopped
 SEW_RAMP_FRAMES = 60              # Ordinary sewing from the current shape (user 2026-10-30).
-# Live sews without gravity (the stitch cap of the zero-gravity stages, added by physical()) until the widest stitch
-# gap is under 3 mm, holds the velocity at 0 for 24 frames so the sewing's momentum and stretch go without throwing
-# the garment, then turns the gravity on; the bend hysteresis waits until the garment is quiet (or 600 frames). A
-# Live going on from a sewn result skips all of it (solver/newton_vbd.py sew_first).
-# hold: while a piece still floats (a collar placed again on a garment already sewn), the sewn pieces are held still
-# so the stitches bring the piece to them rather than lifting the garment; let go once it is sewn, or when the widest
-# stitch gap has not closed for hold_stall frames (a partner it cannot reach; twice the sewing's own 30-frame stall,
-# so a piece the sewing counts as sewn by its stall rule stays held through relax_frames). Keep hold_stall > 30 + relax_frames (now 54, a margin of 6 frames; lengthening
-# relax_frames must raise it too, tests/test_live_sew_first.py checks it). The scene switch "Freeze Garment While
-# Sewing" turns it off (dress.py): both sides then pull. Weighing the sewn pieces 10x instead still let the garment
-# rise and wrinkle on still test garments.
-LIVE_SEW_FIRST = {'gap_max_mm': 3.0, 'zero_v': True, 'relax_frames': 24, 'quiet_mm': 0.05, 'hyst_after': 600,
-                  'max_frames': 600, 'hold': True, 'hold_stall': 60}
 # The stitches slow to a stop as they arrive instead of all meeting at full speed (solver stitch_ramp_shape): only
 # where the sewing runs with gravity from the current shape -- Live and Continue's gravity stage. The no-gravity
 # stage that sews pieces added since keeps the linear ramp (its stitch force cap reshapes the pull, untested there).
 SEW_RAMP_SHAPE = 'ease_out'
-# A Live that starts by sewing (from the adjusted shape) first frees what crosses: cloth passing through cloth of
-# another piece loses its cloth contacts (with two rings) and cloth inside the body gets a push out, so the stitches
-# can carry it back through (solver untangle_free / deep_push); only while it still gets fewer crossings, at most 30
-# frames, then the ordinary Live. A Live going on from a sewn garment runs without it (sewing_only). On a test coat
-# whose sleeves crossed each other and the bodice at the start: 714 crossing edges -> 25-51 at frame 300 (391-423
-# without), 300 frames 21.7-22.9 s against 22.8-23.0 s (no measurable cost); freed all the way it ends at 57-110 (the freed cloth makes new crossings at the seams).
-LIVE_UNTANGLE = {'rings': 2, 'seams': True, 'idle': 3, 'flat': 3, 'max_frames': 30, 'sewing_only': True}
-LIVE_DEEP_PUSH = {'cap_mm': 5, 'with_free': True}
-
-
-def live_params(spec, names, gravity, active_pieces=None):
-    """What a Live stage takes while it runs (user 2026-10-23, solver live_params): the spec's values the person can
-    change then -- the folds' angles (fold lines' and, user 2026-11-22, seams'), the seams switched off, the pieces held (Freeze), the whole-piece elastics --
-    and gravity on / off. The add-on writes it to the job's params.json whenever it changes; the solver eases each
-    change in. Changed in the spec, so they stay as the pieces' settings after the run."""
-    from . import elastic as EL
-    held = [p['name'] for p in spec['pieces'] if p['name'] in names
-            and (p.get('frozen') or S.piece_state(p) == 'freeze')]
-    result = {'gravity': bool(gravity), 'fold': fold_deg(spec, names),
-            'seams_off': sorted(str(sm['id']) for sm in spec.get('seams', []) if not sm.get('enabled', True)),
-            'frozen': sorted(held),
-            'strengthen_pieces': S.strengthen_pieces(spec, names),
-            'elastic': {e['piece']: e['ratio'] for e in EL.solver_entries(spec, names, []) if 'line' not in e}}
-    # a seam's fold angle / direction (user 2026-11-22), in the solver's sign as seam_fold_deg (rest = -value), and
-    # the piece that turns: the solver changes the seams folded when the run began, measured from the same piece.
-    # A seam let go keeps its fold (Seam On / Off is a separate value)
-    sf = [(sm, deg, t) for sm, deg, t in S.seam_folds(spec, enabled_only=False)
-          if sm['a']['piece'] in names and sm['b']['piece'] in names]
-    result['seam_fold'] = {str(sm['id']): -deg for sm, deg, _ in sf}
-    # only the Turns a person set: the default one follows the other seams' lengths, so switching another seam off
-    # could change it although nobody touched this seam's Turns (the solver keeps the run's piece for these)
-    set_ = {f.get('seam'): f.get('turn') for f in spec.get('folds', []) if f.get('seam') is not None}
-    result['seam_turn'] = {str(sm['id']): t for sm, _deg, t in sf if set_.get(sm['id']) == t}
-    from .fold_reference import terminal_field
-    result['fold_terminal']=terminal_field(spec,active_pieces if active_pieces is not None else names)
-    return result
-
-
 def continue_stages(spec, names, pattern_path, crop, new=(), live=False):
     """From the last result: gravity with the frozen pieces held, then close the seams (freeze and
     simulate again). live (user 2026-10-07): one stage that runs until it is stopped (Esc), with
@@ -385,10 +331,8 @@ def continue_stages(spec, names, pattern_path, crop, new=(), live=False):
     # on by hand after the body has settled) starts apart: close it over the ordinary sewing ramp
     if live:
         return 'live', [("live (until stopped)",
-                         dict(base, frames=LIVE_FRAMES, live=True, active_pieces=names, frozen_pieces=fz,
-                              stitch_ramp_frames=SEW_RAMP_FRAMES, stitch_ramp_shape=SEW_RAMP_SHAPE, live_every=2,
-                              sew_first=dict(LIVE_SEW_FIRST), untangle_free=dict(LIVE_UNTANGLE),
-                              deep_push=dict(LIVE_DEEP_PUSH)))]
+                         dict(base, frames=LIVE_FRAMES, active_pieces=names, frozen_pieces=fz,
+                              stitch_ramp_frames=SEW_RAMP_FRAMES, stitch_ramp_shape=SEW_RAMP_SHAPE))]
     # Pieces added since are sewn on without gravity first, as a first Dress sews (user 2026-11-04): under gravity a
     # whole garment added over another (a jacket over a shirt, its shoulders 160-205 mm apart on the placement
     # cylinder) fell 14 mm while the ramp was weak and was then reeled in through the inner garment (21 cloth edges

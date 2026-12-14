@@ -10,7 +10,6 @@ from ac9_cloth_sim.core import spec as S
 class MissingLineFold(unittest.TestCase):
     def setUp(self):
         bpy.ops.wm.open_mainfile(filepath=os.environ['AC9_MISSING_LINE_BLEND'],use_scripts=False)
-        D.standby_wake=lambda *a,**kw:None
         self.p,self.q,self.l='Pattern_578148','Pattern_578149','I4'
         DT.select_internal(bpy.context,self.p,self.l)
     def points(self,ob):return PV._world_co(ob)*1000.

@@ -82,7 +82,7 @@ def build(context, spec, selected, cache=None):
     owner = None if cache is not None and 'inputs' in cache else D.Preparation(context)
     try:
         res = D._prepare(context, context.scene.ac9_cloth_sim.mesh_size,
-                         shapes_only=True, placed_only=True, _build=owner.build if owner else None, _owner=owner,
+                         shapes_only=True, placed_only=True, _build=owner.build if owner else None,
                          _preview_spec=shape_spec, _preview_cache=cache)
     finally:
         if owner is not None:

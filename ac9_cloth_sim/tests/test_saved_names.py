@@ -36,7 +36,7 @@ import table_versions as TV                          # noqa: E402  the version c
 
 ROOT = Path(__file__).resolve().parents[1]                     # the add-on package
 TABLE = ROOT.parent / 'docs' / 'saved_names.md'
-# solver/ runs in its own process and writes nothing into the .blend
+# The shared numerical helpers in solver/ do not write into the .blend.
 SKIP_DIRS = {'tests', '__pycache__', 'wheels', 'LLM', 'icons', 'tools', 'solver'}
 VALUE = re.compile(r'(ac9|AC9)[_ A-Za-z0-9]*')
 LITERAL = re.compile(r'ac9_[a-z0-9_]+')
@@ -59,11 +59,8 @@ MARK_OF = {'種類': '種類変更', '定義（定数）': '定義変更', '使�
 # module constants that look like saved names but are not written into a .blend
 NOT_SAVED = {
     'ac9_cloth_sim': 'the translation context (i18n.CTX) and the Scene property group, listed under rna',
-    'ac9_cloth_sim_runtime': 'the runtime extension id (distribution)',
     'ac9_cloth_sim_pattern_tools': "a toolbar keep-list key, in memory",
     'ac9_support_v1': 'the schema name of the support-info text (not in the .blend)',
-    'ac9_three_': 'file name prefix of the Native 3 cache on disk',
-    'AC9_OWNED_SOLVER_JOB': 'an environment variable of the solver process',
 }
 # the same value defined as a constant in more than one module (each says why it is not imported); new ones fail
 KNOWN_DUPLICATES = {
@@ -97,7 +94,7 @@ HEAD = """# .blend に保存される名前の表（自動で作る）
 - 名前の後ろの `{…}` は、その後ろに服やピースの名前などを足して作る名前（頭だけを表に持つ）。
 - 種類の「（推定）」は、定数の名前からの推定で、使い方からは確かめていない。
 - 表の外（ここに載らない保存される名前）: プロパティグループの中の項目名、列挙の識別子、型紙 JSON・結果フォルダの鍵、
-  オペレーター・道具の bl_idname、保存形式の版番号。計算の別プロセス（`solver/`）の名前は .blend に入らない。
+  オペレーター・道具の bl_idname、保存形式の版番号。`solver/` の共通計算関数は .blend に名前を書き込まない。
 
 """
 

@@ -26,6 +26,5 @@ See the user guide for usage and troubleshooting. Report bugs through [Issues](h
 ## License
 
 The add-on itself is free, including commercial use, under [GPL-3.0-or-later](LICENSE). Copyright (C) 2026 OpenFashion.
-Modified Newton components use [Apache-2.0](ac9_cloth_sim/solver/newton_patch/LICENSE) ([NOTICE](ac9_cloth_sim/solver/newton_patch/NOTICE)).
 Third-party components retain their respective terms; see [THIRD_PARTY_NOTICES.txt](ac9_cloth_sim/THIRD_PARTY_NOTICES.txt).
 The bundled avatar is [CC0 1.0](ac9_cloth_sim/avatar_LICENSE.txt).

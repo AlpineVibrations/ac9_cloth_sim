@@ -86,6 +86,12 @@ Select **Live** alongside **Simulate** to start from the displayed garment or th
 
 Seam paths, seam folds and advanced folds retain the N6 limitations. With experimental Ease enabled, change seam states before starting Live so the rest shape can be recalculated. Run [the N7 GUI test](../ac9_cloth_sim/tests/test_nedo_live.py) with simulated mouse input on native and NumPy. It checks grab and release, shared seam toggles, folds, gravity, cached-frame restart, stopping during a step, saving, file load and teardown.
 
+## N8 Remove the external solver
+
+AC9 registers and places pieces without a simulation extension. **Band on Edge** uses Blender's surface queries and NumPy to extend a band from its partners' sewn edge. It also works on flat pieces without a body. **Back to Adjusted Shape** restores the original placement. Simulate, Phase, Local Sim and Live use the enabled NeDO extension in Blender. Old result folders can still supply the displayed shape and cached frames.
+
+In a clean Blender profile, run [the Band on Edge test](../ac9_cloth_sim/tests/test_band_on_edge.py) and [the NeDO preflight test](../ac9_cloth_sim/tests/test_nedo.py). The first checks placement, restoration and process isolation with only AC9 registered. The second checks registration and simulation with NeDO installed separately. Use the modal Simulate, results and Live tests to verify teardown and old-result recovery. N9 covers the ZIP and publication workflows.
+
 ## CLT work order
 
 Paths are relative to `ac9_cloth_sim/` unless otherwise indicated. Each task includes its own tests. Use a temporary Blender profile and load AC9 from source through N8. N4 is the first end-to-end milestone. From that point, disable every legacy launch path, including automatic preloading. Give a clear message for controls still being ported. Use installed AC9 ZIPs for N9 and N10.

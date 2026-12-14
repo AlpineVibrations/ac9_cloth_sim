@@ -842,8 +842,6 @@ class AC9_OT_SimPlace(bpy.types.Operator):
             self.report({'WARNING'}, MSG.message(TB.PATTERN_VIEW_NOTE))
             return {'CANCELLED'}
         sync(context)
-        from . import dress as DR
-        DR.standby_wake(context)          # a run usually follows a Place: the solver starts while the pieces move
         self.spec, self.outlines = store.get(context)
         self._source_owner = store.edit_owner(context)
         self._candidate_key, self._candidate = None, {}

@@ -1,69 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Band on Edge: lay a narrow band (a T-shirt's neck rib) on the edge it is sewn to before simulating, its width
-running on from there along the body, with no physics (user 2026-10-22, DECISIONS
-cloth-sim-place-tools-fold-lay-attach-2026-10-22; Fable docs/reviews/REVIEW_fable_place_tools_r4_2026-10-22.md).
-Simulate's lay (core/lay.py, solver/lay.py) does the same after the body is sewn; this is for Live, which sews
-everything at once from the start: from the level ring round the neck guide the rib fell over the bodice (Live
-3600 frames: 25 of 87 far points below -45 deg, 25 edges through other cloth, 125 vertices in the body), laid first
-it ended as Simulate's lay does (0 / 0 / 0, docs/testing/RESULT_place_tools_stage0_2026-10-22.md).
-
-The partners' edge is taken as placed now (hand moves, folds, Part to Seam in); placed apart where they are not
-sewn yet (the front and back necklines at the shoulders) the band runs straight over the gaps, and its length is
-compared without them (solver/lay.py lay_piece bridge). The solver's code runs in the solver's Python (Warp;
-solver/lay_once.py), with its check: laid, the band must have no more vertices in the body and edges through other
-cloth than placed, else it stays. A laid band's vertices and their made-at positions are rewritten and it gets
-LAID_PROP: Simulate takes it as the user's shape but still lays it again on the sewn edge (dress.py: not 'hand'),
-Fold and Part to Seam leave it alone, Back to Placed Shape drops it.
-
-Not laid: a piece with a fold of 90 degrees or more (a folded band, laid as one layer only), a piece not placed."""
-from . import messages as MSG
+"""Band on Edge extends a narrow band from its partners' placed sewn edge."""
 import json
-import os
-import subprocess
-import sys
-import tempfile
 
 import bpy
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
+from . import band_geometry
+from . import messages as MSG
 from . import placed_view as PLV
-from . import units as U
+from . import prepare_build as PB
 from . import store
+from . import units as U
 from .i18n import tx
 
 LAID_PROP = PLV.LAID_PROP
-LAY_ONCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solver', 'lay_once.py')
-
-
-from . import prepare_build as PB
 
 
 def _object(spec, piece):
     ob = PLV.objects(spec).get(piece)
     return ob if ob is not None and ob.get(PLV.PROP) == piece else None
-
-
-def _run(context, arrays):
-    """solver/lay_once.py on arrays; returns (row dict, X or None) or raises RuntimeError."""
-    from . import dress as D
-    from . import distribution as runtime
-    reason=runtime.launch_error()
-    if reason:raise MSG.error(RuntimeError, reason)
-    py = D.newton_python(context)
-    if py is None:
-        raise MSG.error(RuntimeError, "No solver Python: set it in the add-on's preferences")
-    env = dict(os.environ)
-    if os.path.normcase(py) == os.path.normcase(sys.executable):
-        env['PYTHONPATH'] = os.pathsep.join((D.solver_path() or []) + [x for x in [env.get('PYTHONPATH')] if x])
-    env=runtime.runtime_environment(py,env)
-    with tempfile.TemporaryDirectory(prefix='ac9_lay_') as d:
-        src, dst = os.path.join(d, 'in.npz'), os.path.join(d, 'out.npz')
-        np.savez(src, **arrays)
-        p = subprocess.run([py, LAY_ONCE, src, dst], capture_output=True, text=True, env=env, timeout=120)
-        if p.returncode != 0 or not os.path.exists(dst):
-            raise MSG.error(RuntimeError, "Band on Edge failed: {0}", (p.stderr or p.stdout).strip().splitlines()[-1:])
-        with np.load(dst) as z:          # closed before the folder goes (Windows keeps an open file)
-            return json.loads(str(z['row'])), (np.array(z['X']) if 'X' in z else None)
 
 
 def band_why(spec, piece):
@@ -129,21 +85,24 @@ def lay(context, spec, piece, got=None, targets=None, *, preparation=None):
         return PB.refuse(preparation, tx("{0} is not placed", piece))
     off = np.cumsum([0] + [len(x) for x in X])
     st = np.asarray(pat['stitch'])
-    co, tri = PL.body_arrays(context, context.scene.ac9_cloth_sim.body)
-    arrays = dict(X=np.vstack(X), flat=np.vstack([np.asarray(pat[f"V{i}"], float) for i in range(len(names))]),
-                  vp=np.concatenate([np.full(len(x), i) for i, x in enumerate(X)]),
-                  E=np.c_[off[st[:, 0]] + st[:, 1], off[st[:, 2]] + st[:, 3]].astype(np.int64),
-                  F=np.vstack([np.asarray(tris[i]) + off[i] for i in range(len(names))]).astype(np.int64),
-                  fp=np.concatenate([np.full(len(tris[i]), i) for i in range(len(names))]),
-                  B=np.asarray(co, float), T=np.asarray(tri, np.int64), names=np.array(names), piece=np.array(piece))
-    try:
-        row, Xr = _run(context, arrays)
-    except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
-        return PB.refuse(preparation, str(exc))
-    if Xr is None:
-        why = row.get('skip') or 'the laid shape is no better than the placed one'
-        return PB.refuse(preparation, tx("{0} not laid: {1}", piece, why))
     k = names.index(piece)
+    co, tri = PL.body_arrays(context, context.scene.ac9_cloth_sim.body)
+    positions = np.vstack(X)
+    flat = np.vstack([pat[f"V{i}"] for i in range(len(names))])
+    vertex_pieces = np.repeat(np.arange(len(names)), np.diff(off))
+    stitches = np.c_[off[st[:, 0]] + st[:, 1], off[st[:, 2]] + st[:, 3]]
+    if len(tri):
+        surface = BVHTree.FromPolygons(co, tri, all_triangles=True)
+    else:
+        partners = np.unique(np.r_[st[(st[:, 0] == k) & (st[:, 2] != k), 2],
+                                   st[(st[:, 2] == k) & (st[:, 0] != k), 0]])
+        if not len(partners):
+            return PB.refuse(preparation, tx("{0} is not sewn to another piece", piece))
+        partner_faces = np.vstack([tris[j] + off[j] for j in partners])
+        surface = BVHTree.FromPolygons(positions, partner_faces, all_triangles=True)
+    Xr, row = band_geometry.lay_band(positions, flat, vertex_pieces, stitches, k, surface, has_body=bool(len(tri)))
+    if Xr is None:
+        return PB.refuse(preparation, tx("{0}: Band on Edge needs a usable surface and two distinct stitch points", piece))
     Vk = np.asarray(pat[f"V{k}"], float)
     bad = _squashed(Vk, tris[k], Xr)
     if bad:
@@ -161,11 +120,11 @@ def lay(context, spec, piece, got=None, targets=None, *, preparation=None):
     msg = tx("{0} laid on its edge to {1}", piece, pn)
     if row.get('bridged_mm'):
         msg += tx(" (over {0} gaps where they are not sewn yet)", len(row['bridged_mm']))
-    # kept even when it is no better than the placed one, what is left red (user 2026-11-02)
+    # Keep the laid shape and locate any remaining intersections.
     from . import place_settle as PT
     from . import dress as D
     others = [(X[j], tris[j]) for j in range(len(names)) if j != k]
-    sewn = np.zeros(len(Xr), bool)       # triangles on the seam sit on their partners (solver/lay.py _crossings)
+    sewn = np.zeros(len(Xr), bool)       # triangles on the seam sit on their partners
     sewn[st[(st[:, 0] == k) & (st[:, 2] != k), 1].astype(int)] = True
     sewn[st[(st[:, 2] == k) & (st[:, 0] != k), 3].astype(int)] = True
     num = PT.measure(Xr, Vk, tris[k], sewn, D.body_bvh(co, tri), others)

@@ -14,8 +14,8 @@ from unittest.mock import patch
 def install(g):
     bpy, I, JA = g['bpy'], g['I'], g['JA']
     from ac9_cloth_sim import messages as M, i18n_audit as AUD, toolbar as TB, dress as D
-    from ac9_cloth_sim import button_ui as B, measure_tool as MT, notice, distribution, place_check
-    from ac9_cloth_sim.core import presets, fast_live
+    from ac9_cloth_sim import button_ui as B, measure_tool as MT, notice, place_check
+    from ac9_cloth_sim.core import presets
 
     def original(fn):
         for _ in range(16):
@@ -172,25 +172,13 @@ def install(g):
                 notice.RING.clear();notice.RING.extend(previous)
             count(self,tested,'固定製品原文の全候補×日英×iface/report4設定、実notice記録/カーソル/ネイティブ引数と利用者データ')
 
-        def test_explicit_runtime_and_outside_refusals_keep_their_reason(self):
-            from ac9_cloth_sim import distribution as DIST,outside as OUT
+        def test_outside_refusals_keep_their_reason(self):
+            from ac9_cloth_sim import outside as OUT
             import numpy as np
             view=bpy.context.preferences.view
             settings=(view.language,view.use_translate_interface,view.use_translate_reports)
             try:
                 view.language='ja_JP'
-                for iface in (False,True):
-                    for reports in (False,True):
-                        view.use_translate_interface,view.use_translate_reports=iface,reports
-                        rows=[]
-                        op=NS(report=lambda kinds,value:rows.append(M.render(value,report=True)))
-                        key='Split installation requires an extension repository'
-                        DIST._report_failure(op,M.error(RuntimeError,key))
-                        self.assertEqual(rows,[I.JA[key] if reports else key])
-                        rows.clear()
-                        DIST._report_failure(op,ValueError('unknown private diagnostic'))
-                        generic='Runtime operation could not start; check add-on preferences'
-                        self.assertEqual(rows,[I.JA[generic] if reports else generic])
                 # Equal/opposed and folded-front samples exercise both actual rejection branches.
                 X=np.array([[0.,0,0],[1,0,0],[0,1,0],[2,0,0],[3,0,0],[2,1,0]])
                 T=np.array([[0,1,2],[3,5,4]])
@@ -202,7 +190,7 @@ def install(g):
                     self.assertEqual(M.render(M.exception_message(caught.exception)),I.JA[OUT.RING_REFUSALS[index]])
             finally:
                 view.language,view.use_translate_interface,view.use_translate_reports=settings
-            count(self,10,'具体的なruntime拒否4設定・未知診断の汎用化維持・実outside法線拒否2経路')
+            count(self,2,'実outside法線拒否2経路')
 
         def test_message_save_reload(self):
             language = bpy.context.preferences.view.language
@@ -446,8 +434,8 @@ def install(g):
         def test_refusal_boundaries(self):
             p = bpy.context.preferences.view
             saved = (p.use_translate_interface, p.use_translate_reports)
-            key = 'Set the Newton Python in the add-on preferences'
-            expected_ja = 'アドオンの設定で Newton の Python を指定してください'
+            key = 'No placed pieces to simulate'
+            expected_ja = 'シミュレーションする配置済みピースがありません'
             actual = []
             base_get = notice._BASE_GET
             class TEST_I18N_OT_Inner(bpy.types.Operator):
@@ -494,17 +482,12 @@ def install(g):
                     self.assertEqual(cursor, ['ペア: FrenchWeave' if iface else 'Pair: FrenchWeave'])
                     actual.append((iface, report))
                 p.use_translate_interface = p.use_translate_reports = True
-                from ac9_cloth_sim.solver.fast_live_contract import ContractError
-                with self.assertRaises(ContractError) as caught:
-                    fast_live.preflight({'pieces': []}, {'layer': True})
-                product = M.exception_message(caught.exception)
-                self.assertEqual(M.render(product), 'AC9 Fast Live: プリセットにレイヤーの順序（layer / layer_all）が指定されています。指定のないプリセットを使うか、AC9 Fast Live をオフにしてください')
                 self.assertEqual(M.render(M.exception_message(ValueError('external Taper detail'))), 'external Taper detail')
             finally:
                 p.use_translate_interface, p.use_translate_reports = saved
                 for cls in reversed(registered):
                     bpy.utils.unregister_class(cls)
-            count(self, len(actual) * 2 + 2, '翻訳設定4組の静的/名前入り動的文・実Operator内外の再通知とカーソル・実FastLive拒否・外部原文')
+            count(self, len(actual) * 2 + 1, '翻訳設定4組の静的/名前入り動的文・実Operator内外の再通知とカーソル・外部原文')
 
         def test_detector_counterexamples(self):
             for text in ('Taper', 'Pattern & 3D', 'Piece Fabric'):

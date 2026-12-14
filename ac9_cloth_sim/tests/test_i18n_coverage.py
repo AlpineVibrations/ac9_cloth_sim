@@ -225,7 +225,7 @@ TEXT_CALLS = {'label', 'operator', 'prop', 'menu', 'popover', 'operator_menu_enu
 def _ui_files():
     for p in sorted(ROOT.rglob('*.py')):
         rel = p.relative_to(ROOT).as_posix()
-        if (rel.startswith('tests/') or rel.startswith('solver/') and rel != 'solver/fast_live_contract.py'
+        if (rel.startswith('tests/') or rel.startswith('solver/')
                 or rel in ('i18n_ja.py', 'i18n.py')):
             continue
         yield rel, p

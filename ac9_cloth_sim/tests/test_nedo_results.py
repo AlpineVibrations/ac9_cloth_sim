@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_nedo_simulate import fixture, register_test_addons, verify_drape, verify_idle
-from ac9_cloth_sim import dress, export_retopo, garment_view, live_resume, placed_view, store
+from ac9_cloth_sim import dress, export_retopo, garment_view, placed_view, store
 from ac9_cloth_sim.core import job_workspace, result_names as RN
 from ac9_cloth_sim import result_reference as RR
 
@@ -246,11 +246,14 @@ def main():
     args = sys.argv[sys.argv.index('--') + 1:]
     launches = register_test_addons(args[0], native='--numpy' not in args)
 
-    def unexpected_resume(*_args, **_kwargs):
-        raise AssertionError('NeDO tried to read a Newton checkpoint')
+    def reject_checkpoint_read(event, args):
+        if event == 'open':
+            path, _, flags = args
+            if (isinstance(path, str) and Path(path).name == 'live_checkpoint.npz'
+                    and (flags & os.O_ACCMODE) == os.O_RDONLY):
+                raise AssertionError('The saved solver checkpoint was read')
 
-    live_resume.prepare = unexpected_resume
-    live_resume.capture = unexpected_resume
+    sys.addaudithook(reject_checkpoint_read)
     keep_frames = [True]
     dress.keep_frames = lambda _context=None: keep_frames[0]
     work = tempfile.TemporaryDirectory(prefix='ac9-n5-')

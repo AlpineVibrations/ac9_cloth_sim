@@ -12,16 +12,6 @@ from . import diagnosis as DIAG
 from bpy.types import PropertyGroup
 
 
-def _fast_live_choice(self, context):
-    if self.fast_live and self.native_three:
-        self.native_three = False
-
-
-def _native_three_choice(self, context):
-    if self.native_three and self.fast_live:
-        self.fast_live = False
-
-
 def _pattern_tools(self, context):
     self.pattern_tools_set = True       # decided (by the user or the first garment): not turned on by itself again
     from . import toolbar
@@ -562,11 +552,6 @@ def _set_garment_base_color(self, value):
     base_color.set(bpy.context, value)
 
 
-def _watch_panel_enabled(self, *, background=None):
-    from . import dress
-    return (bpy.app.background if background is None else background) or dress.experimental(bpy.context)
-
-
 def sync_looks(context=None):
     """The Look fields from the spec: the active piece's own look, the garment's default."""
     from . import look_apply as LA
@@ -700,18 +685,6 @@ class AC9ClothSimProps(PropertyGroup):
     mesh_size: FloatProperty(name="Particle Distance (mm)", default=6.0, min=2.0, max=30.0, update=_mesh_size_changed,
                              description="Distance between the cloth's points in mm, the triangle size (smaller: "
                                          "finer, slower)")
-    # gravity in Simulate (user 2026-10-23, DECISIONS cloth-sim-phase-live-local-sim-2026-10-23): switched while it
-    # runs too (core/recipe.live_params)
-    fast_live: BoolProperty(name="AC9 Fast Live (Experimental)", default=False, update=_fast_live_choice,
-        description="Simulate with 2 substeps and a correction in each (a test feature). Static body only, with lower contact damping. Native remains the default")
-    accurate_research: BoolProperty(name="Accurate (Experimental)", default=False,
-        description="Experimental solver for Simulate: 2 substeps with a correction. Static body only; may be slower and does not guarantee more realistic drape. Off restores your Native setting. Phase and Local Sim are unchanged")
-    # Native 3 is the default Live (user 2026-11-12, 0.2.0); no switch on the screen since 2026-11-22 (always on, a file
-    # saved with it off opens with it on: _fast_live_off). A garment it does not take runs the usual Live
-    # (core/prepare_plan.resolve). The legacy fast_live property is
-    # kept for old files; accurate_research is the explicit opt-in now (core/presets.resolve).
-    native_three: BoolProperty(name="Native 3", default=True, update=_native_three_choice,
-        description="The faster solver for Simulate (on by default). Keeps the fabric and time step settings; the body does not move, and Simulate starts again from the shape on screen. A garment with a piece on a Layer above 0 runs the usual solver")
     # a floor at Z = 0 for every run (user 2026-11-10, DECISIONS cloth-sim-place-beyond-garments-2026-11-10): a
     # static box under Z = 0 added to the obstacles, no object in the scene. A box, not a plane: a one-sided plane
     # let all the cloth through when its normal faced down, a 20 mm box let none through (experiments/
@@ -722,25 +695,12 @@ class AC9ClothSimProps(PropertyGroup):
     # a piece placed again on a garment already sewn (a collar, a band): the garment is held still while the piece
     # is sewn on, so the stitches bring the piece to it instead of lifting it; let go once the piece is sewn (or when
     # its stitches stop closing). Off: both sides pull and the garment rises toward the piece. Read when a run starts
-    # (solver/newton_vbd.py sew_first 'hold', core/recipe.py LIVE_SEW_FIRST)
     hold_while_sewing: BoolProperty(name="Freeze Garment While Sewing", default=True,
                                     description="When a piece is placed again on a garment already sewn, the garment "
                                                 "stays still until the piece is sewn on. Off: the garment is pulled "
                                                 "toward the piece and rises")
     live_gravity: BoolProperty(name="Gravity", default=True,
                                description="Simulate pulls the cloth down by gravity (can be switched while it runs)")
-    # the stroke brush in Live / Local Sim (Ctrl+Shift+drag, user 2026-11-02, DECISIONS cloth-sim-live-stroke-2026-11-02):
-    # read when a stroke starts and as it moves, so they can be changed while it runs
-    stroke_radius: FloatProperty(name="Smooth Radius (mm)", default=40.0, min=5.0, max=150.0,
-                                 description="Radius of the smooth brush (Ctrl+Shift+drag while Simulate runs)")
-    # the same in the scene's length unit (a length field over stroke_radius, which stays mm in the file)
-    stroke_radius_len: FloatProperty(name="Smooth Radius", min=0.005, max=0.15, precision=1, step=LEN_STEP, subtype='DISTANCE',
-                                     unit='LENGTH', get=lambda s: s.stroke_radius / 1000.0,
-                                     set=lambda s, v: setattr(s, 'stroke_radius', v * 1000.0), options=set(),
-                                     description="Radius of the smooth brush (Ctrl+Shift+drag while Simulate runs)")
-    stroke_strength: FloatProperty(name="Smooth Strength", default=1.0, min=0.05, max=1.0,
-                                   description="How hard the smooth brush presses the cloth down and carries it "
-                                               "along (the cloth's physics stays on)")
     # ... and in Local Sim, off by default there (the selected pieces folded or shaped in the air)
     local_gravity: BoolProperty(name="Gravity", default=False,
                                 description="Use gravity for the next Local Sim")
@@ -767,12 +727,6 @@ class AC9ClothSimProps(PropertyGroup):
                                   description="Flexural rigidity in µN·m, as a cantilever (FAST B) measures it "
                                               "(shirting 2.5-13, wool suiting 11-25, fused collars far more). "
                                               "Below about 12 the 6 mm mesh is too coarse: use 4 mm")
-    # an option, off by default (user 2026-10-07): the solver watches for a piece drifting, two closed seams pulling
-    # at each other and a seam sewn turned over, records each one and marks the first red
-    watch: BoolProperty(name="Record Run Anomalies", default=False, translation_context=CTX,
-                        description="Record candidate piece drift and seam pulling or turning during simulation; see the run log")
-    watch_panel_enabled: BoolProperty(name="Run anomaly recording enabled", get=_watch_panel_enabled,
-                                     options={'HIDDEN', 'SKIP_SAVE'})
     # the settings set Dress / Continue / Live run with (core/presets.py): empty = 'default', what the screen runs.
     # Not on the panel: a test sets it (a set name, or JSON {"base": name, key: value}); the panel shows it when set
     preset: StringProperty(name="Settings", default="",
@@ -923,26 +877,18 @@ CLASSES = (AC9ClothSimSeamItem, AC9ClothSimProps)
 
 
 @bpy.app.handlers.persistent
-def _fast_live_off(*_args):
-    """Fast Live is hidden everywhere (user 2026-11-12): a file saved with it on opens with it off. Native 3 has no
-    switch on the screen any more (user 2026-11-22, DECISIONS cloth-sim-fast-start-2026-11-22): a file saved with it
-    off (it was under Experimental Features) opens with it on, so a run never takes a path nobody can see. A
-    development script may still set it off after the file is open."""
+def _migrate_overlay_visibility(*_args):
     for sc in bpy.data.scenes:
         p = getattr(sc, 'ac9_cloth_sim', None)
         if p is None:
             continue
-        if p.fast_live:
-            p.fast_live = False
-        if not p.native_three:
-            p.native_three = True
         # a file from before the pattern's own eye (user 2026-11-29): it follows the one eye the file had
         if not p.is_property_set('show_overlays_pattern'):
             p.show_overlays_pattern = p.show_overlays
 
 
 def _drop_handler():
-    for h in [h for h in bpy.app.handlers.load_post if getattr(h, '__name__', '') == '_fast_live_off']:
+    for h in [h for h in bpy.app.handlers.load_post if getattr(h, '__name__', '') in ('_fast_live_off', '_migrate_overlay_visibility')]:
         bpy.app.handlers.load_post.remove(h)
 
 
@@ -951,7 +897,7 @@ def register():
         bpy.utils.register_class(c)
     bpy.types.Scene.ac9_cloth_sim = PointerProperty(type=AC9ClothSimProps)
     _drop_handler()                     # by name: the one of an add-on reloaded with F3 too
-    bpy.app.handlers.load_post.append(_fast_live_off)
+    bpy.app.handlers.load_post.append(_migrate_overlay_visibility)
 
 
 def unregister():

@@ -677,28 +677,16 @@ def _draw_px():
     # the legend only in a view that colored something (not the pattern's view)
     area = context.area.as_pointer() if context.area else 0
     side = mode == 'SIDE' and bool((_pc.get(area) or (None, 0, {}))[2])
-    from . import dress as D
-    prep = D.run_preparing()
-    if not (stretch or probs or prep or side):
+    if not (stretch or probs or side):
         return
     spec, _o = store.get(context)
-    if not prep and (not spec or PV.layout_empty(context) is None):
+    if not spec or PV.layout_empty(context) is None:
         return
     if probs and spec and PV.layout_empty(context) is not None:
         _draw_spots(context, spec)
         _draw_spots(context, spec, candidates=True)
         _draw_stretch_spot(context, spec)
     lines = []                         # (text, rgb)
-    # a run that has not made its first frame yet: said where the person looks (user 2026-11-13: "準備中が一切出なかった")
-    if prep:
-        lines.append((tx("Preparing the simulation ({0:.0f} s elapsed)", prep[0]), (0.55, 0.8, 1.0)))
-        if D.run_kernels_built():
-            # building the compute programs: once on a PC, and once after each update of the add-on
-            lines.append((tx("First run on this PC: building the compute programs for its GPU."), (0.85, 0.85, 0.85)))
-            lines.append((tx("This can take a few minutes, once. Later runs start quickly."), (0.85, 0.85, 0.85)))
-        # an ordinary start (say after editing the pattern) is not a first run: no more lines (user 2026-11-13)
-        if not spec or PV.layout_empty(context) is None:
-            stretch = probs = side = False
     if side:
         lines.append((tx("Face Side: blue the face, red the back"), (1.0, 1.0, 1.0)))
     if stretch:

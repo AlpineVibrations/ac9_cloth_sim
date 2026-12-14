@@ -211,11 +211,11 @@ def allowed(context=None):
 
 
 CLICKS_NAME = 'clicks.log'        # in the recording session's folder, beside the timing log
-LIFECYCLE_NAME = 'lifecycle'      # the solver lifecycle log's folder in it
+LIFECYCLE_NAME = 'lifecycle'      # the lifecycle log's folder in it
 
 
 def _set_related(folder):
-    """The click log and the solver lifecycle log follow this one switch and write into the same recording session's
+    """The click log and the lifecycle log follow this one switch and write into the same recording session's
     folder (folder None: off)."""
     from . import click_log
     from .solver import lifecycle_trace
@@ -360,8 +360,8 @@ def install(modules):
                 fn = getattr(cls, name, None)
                 if fn is not None and not getattr(fn, '_ac9_latency', False):
                     setattr(cls, name, wrap(fn, cls.bl_idname + '.' + name, method=True))
-        for name in ('_draw_view', '_tick', '_start', '_prewarm_tick', '_preload_tick', '_wake_now',
-                     '_startup', '_sync_all', '_wake_on_load', '_relink_jobs', '_stop_on_load',
+        for name in ('_draw_view', '_tick', '_start', '_prewarm_tick',
+                     '_startup', '_sync_all', '_relink_jobs', '_stop_on_load',
                      'watch', '_moved'):
             fn = getattr(mod, name, None)
             if callable(fn) and getattr(fn, '__module__', None) == mod.__name__ and not getattr(fn, '_ac9_latency', False):

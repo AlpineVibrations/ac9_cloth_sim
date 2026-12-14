@@ -11,7 +11,7 @@ ms=importlib.util.spec_from_file_location('ac9_cloth_sim',src/'__init__.py',subm
 A=importlib.util.module_from_spec(ms);sys.modules['ac9_cloth_sim']=A;ms.loader.exec_module(A);A.register()
 from ac9_cloth_sim import store as ST,dress as D,placed_view as PV,placement as PL,place_fold as PF,draft_tool as DT,place_candidate as PC,private_ids
 from ac9_cloth_sim.core import spec as S,draft as DR,fold_resolve as FR,internal_sync as IS,fold_hand as FH
-D.mesh_cache_dir=lambda c:str(P/'mesh_cache');D.standby_wake=lambda *a,**k:None
+D.mesh_cache_dir=lambda c:str(P/'mesh_cache')
 R={'cases':{},'health':'Each generated fixture: finite, nondegenerate triangles, dividing fold; submitted reproduction only, not physical garment quality.'}
 ctx=bpy.context
 def points(ob):return PV._world_co(ob)*1000.

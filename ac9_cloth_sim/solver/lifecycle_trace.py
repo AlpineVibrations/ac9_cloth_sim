@@ -3,8 +3,7 @@
 
 Off unless the user turns on Record UI Timing (Experimental Features): latency_trace.sync calls set_enabled with a
 'lifecycle' folder inside that recording session's folder, so the timing log, the click log and this log are in one
-place. A solver process started by the add-on gets AC9_LIFECYCLE_DIR from it (that folder, or '0' while off); a
-process started without it writes nothing. LEGACY_PARENT is where earlier versions wrote, always on (only pruned now)."""
+place. LEGACY_PARENT is where earlier versions wrote, always on (only pruned now)."""
 import json
 import os
 import shutil

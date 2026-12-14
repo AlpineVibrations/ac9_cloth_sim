@@ -208,18 +208,6 @@ class Ownership(unittest.TestCase):
         self.assertEqual(PV.restore_local_inputs(sp,['A']),{'A'});self.assertIn('A',PV._kept(sp))
         self.assertEqual(PV._kept(sp)['A'][GO.PLACED],t);self.assertEqual(PV._kept(sp2,owner=t2)['A'],other)
 
-    def test_resume_signature_tracks_other_garments_but_not_the_active_mesh(self):
-        from ac9_cloth_sim import live_resume, result_reference
-        t,sp=self.doc();first=self.g(sp);t2,sp2=self.doc();second=self.g(sp2)
-        with tempfile.TemporaryDirectory() as directory:
-            for i,g in enumerate((first,second)):
-                where=str(Path(directory)/str(i))
-                result_reference.write_result(where,'from mesh',['A','B'],[0,3],self.F,np.array([0,1]),self.flat,self.X)
-                g['ac9_job']=where;self.assertEqual(D.job_of(g),where)
-            def capture():return live_resume.capture(self.ctx,6.,spec=sp2)['environment']
-            before=capture();first.data.vertices[0].co.z+=.012;first.data.update();self.ctx.view_layer.update()
-            changed=capture();self.assertNotEqual(before,changed)
-            second.data.vertices[0].co.z+=.012;second.data.update();self.ctx.view_layer.update();self.assertEqual(changed,capture())
 
     def test_save_load_restores_two_documents_and_selection_target(self):
         t,sp=self.doc();g=self.g(sp);ob=self.placed(sp);DS.apply(self.ctx,sp);PH.set_hidden(self.ctx,sp,['B'])
