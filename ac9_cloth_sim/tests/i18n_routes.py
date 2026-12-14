@@ -60,8 +60,8 @@ def install(g):
                                     self.assertEqual(text, source, (cls.__name__, data))
                                 total += 1
                 view.language, view.use_translate_tooltips = 'ja_JP', True
-                self.assertIn('配置から', D.AC9_OT_SimDress.description(bpy.context, NS(mode='LIVE')))
-                self.assertIn('縫い合わせて', D.AC9_OT_SimDress.description(bpy.context, NS(mode='START')))
+                self.assertIn('NeDO ではライブ操作', D.AC9_OT_SimDress.description(bpy.context, NS(mode='LIVE')))
+                self.assertIn('配置から縫って', D.AC9_OT_SimDress.description(bpy.context, NS(mode='START')))
             finally:
                 view.language, view.use_translate_interface, view.use_translate_tooltips = before
                 I.MISSES.clear()
@@ -82,7 +82,6 @@ def install(g):
             count(self, len(producers), 'Message生成元/返り値を推論し、文字列演算/比較/暗黙整形/非表示消費を拒否')
 
         def test_stop_sentence_and_expired_saved_source(self):
-            import copy
             view = bpy.context.preferences.view
             settings = (view.language, view.use_translate_interface, view.use_translate_reports)
             p = bpy.context.scene.ac9_cloth_sim
@@ -93,39 +92,19 @@ def install(g):
                     view.language, view.use_translate_interface = language, True
                     M.set_status(p, D.stopped_status((1, 12), shape_kept=True))
                     self.assertEqual(M.status(p), expected)
-                # Execute the real poll's failure tail; no solver or geometry.
-                tree = ast.parse((g['ROOT'] / 'dress.py').read_text('utf-8'))
-                branch = next(n for n in ast.walk(tree) if isinstance(n, ast.If)
-                              and isinstance(n.test, ast.Name) and n.test.id == 'err'
-                              and any(isinstance(a, ast.Name) and a.id == 'by_user' for a in ast.walk(n)))
-                stub = ast.parse('def check(self,context,err,stop):\n props=context.scene.ac9_cloth_sim\n pass').body[0]
-                stub.body[-1] = copy.deepcopy(branch)
-                env = dict(D.__dict__)
-                exec(compile(ast.fix_missing_locations(ast.Module(body=[stub], type_ignores=[])), 'actual_poll_error_tail', 'exec'), env)
-                for stop, kinds in (((1, 12), {'INFO'}), (None, {'ERROR'})):
-                    reports, called = [], []
-                    op = NS(stopped_by_user=True, mode='START', _dropped=3, ob=None,
-                            _finish=lambda context, err, **kw: called.append(kw),
-                            report=lambda level, text: reports.append((level, M.render(text, report=True))),
-                            _standby_next=lambda: None,
-                            _end=lambda context, result: result)
-                    env['check'](op, bpy.context, M.message('stage {0}: {1}', 1, 'stopped at frame 12'), stop)
-                    self.assertEqual(reports[0][0], kinds)
-                    self.assertEqual(called, [{'stop': stop}])
-                    if stop:
-                        self.assertEqual(M.status(p), '段 1 フレーム 12 で停止（形は保持）')
-                # A retired English source keeps its last Japanese snapshot.
-                for handoff in (False,True):
-                    reports=[]
-                    def no_frame(*args,**kw):
-                        raise D.NoFrame('No frame',undone=True)
-                    op=NS(stopped_by_user=True,_esc=True,_handoff_failed=handoff,
-                          _finish=no_frame,_standby_next=lambda:None,
-                          report=lambda kinds,value:reports.append((kinds,M.render(value,report=True))))
-                    reason=M.message('Newton preload ended during startup; try Sim again') if handoff else M.raw('stopped')
-                    env['check'](op,bpy.context,reason,None if handoff else (1,0))
-                    self.assertEqual(reports[-1][0],{'ERROR'} if handoff else {'INFO'})
-                    if handoff:self.assertIn('Newton',M.status(p))
+                scene_uid = bpy.context.scene.session_uid
+                cleaned, reports = [], []
+                op = NS(_owner=NS(initial_owner=NS(scene=scene_uid)),
+                        cancel=lambda context: cleaned.append(context),
+                        _cleanup=lambda: cleaned.append(None),
+                        report=lambda kinds, msg: reports.append((kinds, M.render(msg))))
+                event = NS(type='ESC', value='PRESS')
+                self.assertEqual(D.AC9_OT_SimDress._modal(op, bpy.context, event), {'CANCELLED'})
+                self.assertEqual(M.status(p), 'シミュレーションを中止しました。')
+                self.assertEqual(D.AC9_OT_SimDress._fail(op, bpy.context, ValueError('external error')),
+                                 {'CANCELLED'})
+                self.assertEqual(reports, [({'ERROR'}, 'シミュレーションを停止しました：external error')])
+                self.assertEqual(cleaned, [bpy.context, None])
                 # A retired English source keeps its last Japanese snapshot.
                 with patch.object(I, 'tx', return_value='旧版の状態 RawName'):
                     M.set_status(p, M.message('retired source {0}', 'RawName'))
@@ -147,14 +126,14 @@ def install(g):
             finally:
                 view.language, view.use_translate_interface, view.use_translate_reports = settings
                 M.restore_status(p, saved)
-            count(self, 7, '停止文の独立全文・実pollのデータ分岐・旧ソース失効時snapshot/翻訳OFF')
+            count(self, 7, '停止文の独立全文・実モーダルの中止と失敗・旧ソース失効時snapshot/翻訳OFF')
 
         def test_product_report_literals_at_both_exits(self):
             from ac9_cloth_sim.tests.product_reports import check_sources,simple_product_keys
             keys=set(I.JA)|set(I.JA_CTX)
             self.assertEqual(check_sources(g['ROOT'],keys),[])
             products=simple_product_keys(g['ROOT'])
-            self.assertIn('Ctrl+drag: no cloth under the mouse',products)
+            self.assertIn('Stop the simulation (Esc) before undo',products)
             self.assertIn('Click a piece of the pattern or the garment',products)
             view=bpy.context.preferences.view
             settings=(view.language,view.use_translate_interface,view.use_translate_reports)
@@ -307,63 +286,11 @@ def install(g):
             before = M.capture_status(p)
             language = bpy.context.preferences.view.language
             try:
-                msg = M.message('stage {0}: {1}', 1, 'external failure')
-                # The actual _finish serialization statement must keep job.json writable.
-                source = (g['ROOT'] / 'dress.py').read_text('utf-8')
-                tree = ast.parse(source)
-                assignment = next(n for n in ast.walk(tree) if isinstance(n, ast.Assign)
-                                  and any(isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name)
-                                          and t.value.id == 'res' and isinstance(t.slice, ast.Constant)
-                                          and t.slice.value == 'error' for t in n.targets))
-                env = {'res': {}, 'err': msg, 'MSG': M}
-                exec(compile(ast.Module(body=[assignment], type_ignores=[]), 'job_error_boundary', 'exec'), env)
-                self.assertEqual(json.loads(json.dumps(env['res']))['error'], '段 1: external failure')
-                # Execute the real finish path with valid synthetic frame arrays. Only
-                # geometry adoption is mocked; job.json/PC2/log writes and cleanup order run.
-                import contextlib
-                import time
-                import numpy as np
-                from ac9_cloth_sim import control_basis as CB
-                with tempfile.TemporaryDirectory(prefix='ac9_i18n_finish_') as folder:
-                    stage = Path(folder) / 's1'
-                    stage.mkdir()
-                    np.save(stage / 'frames.npy', np.zeros((3, 1, 3), dtype=np.float32))
-                    (stage / 'config.json').write_text('{"watch":false}', 'utf-8')
-                    class Operation:
-                        _running_button = None
-                    op = Operation()
-                    op.info = {'dir': folder, 'stages': ['one']}
-                    op.stage_dirs, op.mode, op.button = [str(stage)], 'LIVE', 'LIVE'
-                    op.ob = NS(data=NS(vertices=[0]), modifiers=[])
-                    op.t_start, op.solver_s, op.failed, op.stopped_by_user = time.time(), [0.01], True, True
-                    op._log_stages = lambda *args: None
-                    reports=[]
-                    op.report = lambda kinds,value: reports.append((kinds,M.render(value,report=True)))
-                    with contextlib.ExitStack() as stack:
-                        for obj, name in ((D, 'set_positions'), (D, 'attach_cache'), (D, 'drop_later_done'),
-                                          (D.JA, 'accept_result'), (CB, 'adopt'), (D.BR, 'remember_run'),
-                                          (D, 'refresh_thickness'), (D.BV, 'sync'), (D.ZV, 'sync'), (D, '_trace')):
-                            stack.enter_context(patch.object(obj, name))
-                        stack.enter_context(patch.object(D, 'mark_anomaly', return_value=None))
-                        clean = stack.enter_context(patch.object(D.BR, 'auto_clean'))
-                        drop = stack.enter_context(patch.object(D, 'drop_frames', return_value=3))
-                        err = M.message('stage {0}: {1}', 1, 'stopped at frame 2')
-                        D.AC9_OT_SimDress._finish(op, bpy.context, err, stop=(1, 2))
-                        self.assertEqual(json.loads((Path(folder) / 'job.json').read_text('utf-8'))['error'],
-                                         '段 1: stopped at frame 2')
-                        clean.assert_called_once()
-                        drop.assert_called_once()
-                        self.assertEqual(reports,[]) # Normal stop has only the poll's final INFO.
-                        clean.reset_mock();drop.reset_mock()
-                        frames=np.zeros((3,1,3),dtype=np.float32)
-                        frames[-1,0,0]=float('nan')
-                        np.save(stage/'frames.npy',frames)
-                        D.AC9_OT_SimDress._finish(op,bpy.context,err,stop=(1,2))
-                        self.assertTrue(op._finish_failed)
-                        self.assertIn('Invalid simulation frame',op._finish_reason.node['key'])
-                        drop.assert_not_called()
-                        clean.assert_called_once()
-                        self.assertEqual(json.loads((Path(folder)/'job.json').read_text('utf-8'))['frames_cached'],2)
+                # NeDO publishes only finite coordinates in the selected garment's vertex order.
+                with self.assertRaisesRegex(ValueError, 'Non-finite simulation coordinates'):
+                    D._valid_positions([[0, 1, float('nan')]], 1)
+                with self.assertRaisesRegex(ValueError, 'Invalid simulation frame shape'):
+                    D._valid_positions([[0, 1, 2]], 2)
                 # The actual mirror-report expression accepts commit diagnostics as Message values.
                 tree = ast.parse((g['ROOT'] / 'placement.py').read_text('utf-8'))
                 fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
@@ -415,7 +342,7 @@ def install(g):
             finally:
                 bpy.context.preferences.view.language = language
                 M.restore_status(p, before)
-            count(self, 8, '実finishのjob.json/PC2/log/後処理・配置ミラー式・製品拒否/外部原文・破損schema/型・遅延UndoのScene切替')
+            count(self, 8, 'NeDOの出力座標検査・配置ミラー式・製品拒否/外部原文・破損schema/型・遅延UndoのScene切替')
 
         def test_actual_refusal_sources(self):
             from ac9_cloth_sim import draft_tool as DT, shape_sync as SS, garment_view as GV

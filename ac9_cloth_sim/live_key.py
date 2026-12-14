@@ -96,13 +96,13 @@ class AC9_OT_LivePlayKey(bpy.types.Operator):
             return False
         btn = D.AC9_OT_SimDress.running_button()
         if btn is not None:
-            return btn == 'LIVE'          # a Phase Sim running: the key does what it did before
+            return btn == 'SIMULATE'
         return D.AC9_OT_SimDress.poll(context)
 
     def execute(self, context):
         # the same operator as the panel's Simulate button: it starts, or stops a running Simulate. FINISHED either
         # way: a cancelled start (its report says why) must not pass the key on and start the playback instead
-        bpy.ops.ac9_cloth_sim.dress('INVOKE_DEFAULT', mode='LIVE', button='LIVE')
+        bpy.ops.ac9_cloth_sim.update_3d('INVOKE_DEFAULT')
         return {'FINISHED'}
 
 

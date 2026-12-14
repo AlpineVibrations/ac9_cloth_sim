@@ -115,7 +115,7 @@ class UndoSitesGuard(unittest.TestCase):
         text = open(os.path.join(HERE, 'dress.py'), encoding='utf-8').read()
         body = text.split('    def _modal(self, context, event):', 1)[1].split('\n    def ', 1)[0]
         self.assertIn('UG.is_undo_event(context, event)', body)
-        self.assertLess(body.index('UG.is_undo_event'), body.index('_pending_stop'))
+        self.assertLess(body.index('UG.is_undo_event'), body.index('self._stop_requested'))
 
     def test_allow_lists_name_files_that_exist(self):
         for allowed in (SWAP_ALLOWED, FREE_ALLOWED, NESTED_ALLOWED, PUSH_ALLOWED):

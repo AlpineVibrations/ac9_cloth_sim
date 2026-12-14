@@ -6642,13 +6642,10 @@ class AC9_OT_SimUpdate3D(bpy.types.Operator):
             # the first frame of the last Phase Sim on screen: that run again from the placement, the pieces put back
             # by Reset from their placed objects (read by the run, so not written into the garment first)
             mode = 'START'
-        # the undo step, flush_placed (Reset pieces' adjusted shapes into the garment) and the pattern carry are the
-        # run's own (dress execute, in that order, with the same refusal): done here first as well, the flush
-        # dropped the placed objects before the run read the shapes the garment has no place for, and pieces On
-        # again after a result started from the placement rule instead of their adjusted shapes (a collar x2.71
-        # with its hand move and fold lost, 2026-11-04, review REVIEW_fable_run_start_shape_2026-11-04 step 0)
         try:
-            return bpy.ops.ac9_cloth_sim.dress('INVOKE_DEFAULT', mode=mode, button='SIMULATE')
+            result = bpy.ops.ac9_cloth_sim.dress('INVOKE_DEFAULT', mode=mode, button='SIMULATE')
+            # Dress owns the modal handler. Leave Blender free to release this dispatch operator.
+            return {'FINISHED'} if 'RUNNING_MODAL' in result else result
         except RuntimeError as exc:
             # the run's refusal (its ERROR report) reaches a caller in Python as a RuntimeError: said here as the
             # one line it is, not as a Python error (no placed pieces showed a traceback, autotest route A 11/24)

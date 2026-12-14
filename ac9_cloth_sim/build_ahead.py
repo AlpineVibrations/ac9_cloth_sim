@@ -51,7 +51,7 @@ def enabled(context=None):
 def later(context=None, delay=QUIET_S):
     """A pattern or particle-distance edit: ask for a build once the drafting has been still for `delay` s. Later
     edits push it back; a build of the edit before is stopped (it is out of date)."""
-    if not switched_on():
+    if not enabled(context):
         return
     _A['generation'] += 1
     _A['due'] = time.monotonic() + delay

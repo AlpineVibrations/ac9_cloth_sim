@@ -84,10 +84,9 @@ class NedoPreflight(unittest.TestCase):
         self.assertIn('NumPy', numpy.backend_name)
         print(f'{namespace}: {installation.backend_name}, forced {numpy.backend_name}', flush=True)
 
-        with patch.object(distribution, 'launch_error', return_value='Solver launch test probe') as launch:
-            with self.assertRaisesRegex(RuntimeError, 'Solver launch test probe'):
-                bpy.ops.ac9_cloth_sim.dress(mode='START')
-            launch.assert_called_once_with()
+        with patch.object(distribution, 'launch_error') as launch:
+            self.assertEqual(bpy.ops.ac9_cloth_sim.dress(mode='START'), {'FINISHED'})
+            launch.assert_not_called()
 
         manifest = Path(repo.directory) / 'nedo_sim' / 'blender_manifest.toml'
         original = manifest.read_bytes()

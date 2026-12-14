@@ -1,11 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from .i18n import tip
-"""Dress: the spec's enabled, placed pieces -> meshed, laid round their guides, sewn and draped by Newton.
-
-Preparation runs here (pattern, triangulation, the initial shape clear of the body); the solver runs in a
-separate process, one stage at a time (solver/newton_vbd.py in the Python that has newton + warp), so Blender
-stays responsive. While it runs, the garment object follows the solver's latest frame; at the end every frame
-is written to a PC2 point cache and played by a Mesh Cache modifier on the timeline.
+"""Prepare AC9 pattern pieces, sew and drape them with NeDO, and publish the finished garment.
 
 Job folder: <blend folder>/AC9_ClothSim_jobs/<time>/ (or the system temp folder for an unsaved file).
 """
@@ -56,6 +51,7 @@ from .core import prepare_plan as PP
 from .core import shape_source as SH
 from .core import recipe
 from .core import roles
+from .core import result_names as RN
 from .core import seam_path as SPATH
 from .core import simlog
 from .core import spec as S
@@ -66,7 +62,7 @@ from .solver import preload_config as _preload_config
 from .core import prepared_candidate as _prepared_candidate
 from .core import live_session as _live_session
 from .core import session_acquire as _session_acquire
-from .solver.stop_control import PREP_QUIET_S, STAGE_START_S, STUCK_MIN_S, PendingStop, retire, retired_running, reap_retired, process_running
+from .solver.stop_control import retire, reap_retired, process_running
 from .solver.stop_control import retired_running as _legacy_retired_running
 from . import selection as SEL
 
@@ -470,12 +466,13 @@ def drop_frames(context, g, later=False):
     return apply_frame_drop(plan, later=later) if plan is not None else 0
 
 
-def other_garments(context, spec, *, _build=None):
+def other_garments(context, spec, *, _build=None, read_only=False):
     """The other garments with a result, as obstacles (P1 #9 step A, user 2026-10-13: automatic): the
     shape each shows (its frames dropped first, drop_frames), without the triangles of its pieces that are Off
     (Pattern / All). Returns ([(name, co mm, tri)], report lines)."""
     current = garment(spec, context)
     specs = garment_specs()
+    depsgraph = context.evaluated_depsgraph_get() if read_only else None
     out, rep = [], []
     for ob in context.scene.objects:
         if ob.type != 'MESH' or not ob.name.startswith(GARMENT_PREFIX) or ob == current or not job_of(ob):
@@ -486,13 +483,15 @@ def other_garments(context, spec, *, _build=None):
         if names and off >= set(names):
             rep.append(f"  {ob.name[len(GARMENT_PREFIX):]}: all its pieces are off, not an obstacle")
             continue
-        planned = plan_frame_drop(context, ob) if _build is not None else None
+        planned = plan_frame_drop(context, ob) if _build is not None and not read_only else None
         if planned is not None:
             _build.stage_obstacle(planned)
-        nd = len(planned.files) if planned is not None else (drop_frames(context, ob, later=True) if _build is None else 0)
+        nd = len(planned.files) if planned is not None else (
+            drop_frames(context, ob, later=True) if _build is None and not read_only else 0)
         if nd:
             rep.append(f"  {ob.name[len(GARMENT_PREFIX):]}: its frames dropped, the last shape kept ({nd} files)")
-        co, tri = _obstacle_arrays(ob, names, off, planned.positions if planned is not None else None)
+        source = ob.evaluated_get(depsgraph) if read_only else ob
+        co, tri = _obstacle_arrays(source, names, off, planned.positions if planned is not None else None)
         # its pattern changed after its result: it is still an obstacle in the old shape (not stopped, said)
         stale = False
         try:
@@ -2766,7 +2765,7 @@ def _start_shapes_result(pat, tris, X, pairs, rep, short, overlaps):
 
 def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=None, live=False, shapes_only=False,
              redo=(), redo_shown=False, placed_only=False, local=None, new_placed=None, phase_at=None, screen=None, *,
-             _build, _owner=None, for_build=False, _preview_spec=None, _preview_cache=None):
+             _build, _owner=None, for_build=False, _preview_spec=None, _preview_cache=None, nedo_installation=None):
     """Everything up to the solver input. Returns a job dict (paths, stages) or raises ValueError.
     phase_at: with continue_job, a phase_point dict -- the Phase Sim's own stages from that stage and frame (the shape
     continue_shown, the frame's), not the Continue stages.
@@ -2805,7 +2804,8 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         return _start_shapes_result(pat, tris, X, pairs, rep, short, overlaps)
     if _preview_spec is None:
         PLV.leave_edit(context)        # Preview is read-only, including the editor mode.
-    rep_pose = [] if shapes_only or continue_job else sync_placed(context, h, preparation=_owner)
+    # NeDO reads the displayed start. Pose synchronization would write into the pattern before a frame is accepted.
+    rep_pose = [] if shapes_only or continue_job or nedo_installation else sync_placed(context, h, preparation=_owner)
     spec = _preview_spec if _preview_spec is not None else store.get(context)[0]
     _build.bind_source(spec, store.edit_owner(context))
     props = context.scene.ac9_cloth_sim
@@ -2818,7 +2818,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     _resume_gate = _resume_note = None
     _fast_live = live and local is None and bool(cs.get('fast_live'))
     _native_three = live and local is None and bool(cs.get('native_three'))
-    if not shapes_only and not (for_build and not _fast_live):
+    if not shapes_only and not nedo_installation and not (for_build and not _fast_live):
         from . import live_resume
         _resume_gate = live_resume.capture(context, h, spec=_build.source_spec())
         if live and not (_fast_live or _native_three) and continue_job and local is None and not (redo or new_placed or xinit_from):
@@ -2840,7 +2840,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
             and not _others_have_frames(context, spec)):
         co, tri = PL.body_arrays(context, props.body)
         cols, col_arr = collider_arrays(context, exclude=garment(spec))
-        obst_g, rep_o = other_garments(context, spec, _build=_build)
+        obst_g, rep_o = other_garments(context, spec, _build=_build, read_only=bool(nedo_installation))
         pkey = ((_shapes_spec_key(spec), float(h), bool(placed_only), None if local is None else tuple(sorted(local)),
                  json.dumps(cs, sort_keys=True, default=str), props.body.name if props.body else '',
                  tuple(ob.name for ob in cols) + (('(floor)',) if props.floor else ()),
@@ -2873,7 +2873,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         tri = np.vstack([tri, t2 + len(co)])
         co = np.vstack([co, c2])
     if pre is None:
-        obst_g, rep_o = other_garments(context, spec, _build=_build)
+        obst_g, rep_o = other_garments(context, spec, _build=_build, read_only=bool(nedo_installation))
     for _n, c2, t2 in obst_g:
         tri = np.vstack([tri, t2 + len(co)])
         co = np.vstack([co, c2])
@@ -3385,7 +3385,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         else:
             pf_rep = "  the Phase Sim's steps changed since that run: went on as Continue"
     if pf_info is None:
-        prev_cfg = (_last_stage_config(continue_job, garment(spec)) if continue_job
+        prev_cfg = (_last_stage_config(continue_job, garment(spec)) if continue_job and not nedo_installation
                     else None)
         kind, stg = presets.build_stages(spec, names, rings, os.path.join(d, 'pattern.npz'), crop, h, cs, extras=extras,
                                          prev_cfg=prev_cfg, continue_=bool(continue_job),
@@ -3529,6 +3529,13 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
             stg = [(label, dict(cfg, hstar_rows=True)) for label, cfg in stg]
         _resume_note = 'Simulate restarts from the shown shape; velocity and contact history are reset'
         rep2 = rep2 + [_resume_note]
+    if nedo_installation:
+        from . import nedo
+        presets.configure_nedo_materials(stg, spec, names, h, cs)
+        run = nedo.NedoRun(nedo_installation, arrays, stg, body=props.body, obstacles=cols,
+                           obstacle_meshes=obst_g, floor=props.floor,
+                           depsgraph=context.evaluated_depsgraph_get(), stitch_seams=pat.get('stitch_seam'))
+        stg = run.stages
     for k, (label, cfg) in enumerate(stg):
         sd = os.path.join(d, f"s{k + 1}")
         os.makedirs(sd, exist_ok=True)
@@ -3603,6 +3610,10 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         log(context, d, 'mesh', f"mesh {from_h:.1f} -> {h_now:.1f} mm: the shape carried over (stretch max "
                                 f"{c_['stretch_max']:.3f}, seam gap max {c_['seam_gap_max_mm']:.1f} mm); the first "
                                 f"stage stops once still", **mesh)
+    if nedo_installation:
+        info['solver'] = {'name': 'NeDO', 'version': nedo.SUPPORTED_VERSION,
+                          'backend': nedo_installation.backend_name}
+        return info, arrays, run
     return info, (flat, F_all, fp, Xinit, E_st)
 
 
@@ -4262,12 +4273,8 @@ def standby_end(reason='standby_caller', *, preserve_native_session=False, **det
 
 
 def standby_enabled(context=None):
-    """Fast Simulation Start (Preferences, on by default) and not AC9_STANDBY=0."""
-    if os.environ.get('AC9_STANDBY', '1') == '0':
-        return False
-    if getattr((context or bpy.context).scene.ac9_cloth_sim, 'accurate_research', False):
-        return False  # Native's warm/session workers must not be selected for the research solver.
-    return fast_start(context)
+    """NeDO has no standby, resident or prepared worker."""
+    return False
 
 
 def _standby_start(python, env, cfg1):
@@ -4401,9 +4408,9 @@ def standby_wake(context=None):
     edit returns first (the GPU check and the start take about 0.1 s)."""
     global _SESSION_WARM_FAILURE
     _SESSION_WARM_FAILURE=None
-    _ensure_preload_timer()
     if not standby_enabled(context):
         return
+    _ensure_preload_timer()
     _STANDBY['used'] = time.time()
     p = _STANDBY['proc']
     if AC9_OT_SimDress.running() or bpy.app.timers.is_registered(_wake_now):
@@ -4431,30 +4438,12 @@ def status_brief(status, props=None):
 
 
 def run_preparing():
-    """While a run starts (no frame yet): (seconds since the button, (completed, total, phase) or None). The share
-    only from this run's own preparation and only when it changed hands within the last 3 s; otherwise None and the
-    screen says it in words only (user 2026-11-13: a first run waits ~30 s for the compute programs, and nothing on
-    screen said it was preparing)."""
-    cls = AC9_OT_SimDress
-    if cls.running() is None or not cls._shown.get('starting'):
-        return None
-    el = time.time() - cls._shown.get('t_start', time.time())
-    p = cls._prep
-    if p and time.monotonic() - p.get('t', -1e9) < 3.0:
-        return el, (int(p['completed']), 4, p['phase'])
-    return el, None
+    """NeDO prepares the cloth before its modal starts."""
+    return None
 
 
 def run_kernels_built():
-    """While a run starts: the compute-program modules it has built so far for this PC (0 = loaded from the cache,
-    the usual case). More than 0 only on a first run on this PC or the first after an update of the add-on.
-    One or two new modules come from a run with other options (it builds its own small module), not a first run:
-    they count as 0, so nothing says "first run" then (user 2026-11-13)."""
-    cls = AC9_OT_SimDress
-    if cls.running() is None or not cls._shown.get('starting'):
-        return 0
-    n = int(getattr(cls, '_built', 0) or 0)
-    return n if n >= 3 else 0
+    return 0
 
 
 def solver_preload_status():
@@ -4907,61 +4896,21 @@ def _stop_or_retire(proc, stage_dirs):
 
 @bpy.app.handlers.persistent
 def _stop_on_load(*_):
-    """Another file opened while a run goes: stop the solver rather than leave it running for a result nobody
-    will take (Fable review 2026-10-13). The frames it wrote stay in the job folder."""
-    _session_reserve(False)
-    from . import build_ahead
-    build_ahead.end()
-    _prepared_end()
-    _PREPARED_TARGET.update(key=None,attempted=None,idle=0.0)
-    cls = AC9_OT_SimDress
-    owner = getattr(cls, '_active_instance', None)
-    seen = set()
-    for proc, stages in ((cls._proc, cls._stage_dirs),
-                         (getattr(owner, 'proc', None), getattr(owner, 'stage_dirs', ()))):
-        if proc is not None and id(proc) not in seen:
-            seen.add(id(proc))
-            _stop_or_retire(proc, stages)
-    timer = getattr(cls, '_active_timer', None)
-    wm = getattr(cls, '_active_wm', None)
-    if timer is not None and wm is not None:
-        try:
-            wm.event_timer_remove(timer)
-        except (ReferenceError, RuntimeError):
-            pass
-    if owner is not None:
-        try:
-            waiting=getattr(owner,'_prepared_wait',None)
-            if waiting is not None:
-                waiting.cancel();_retire_prepared(waiting.candidate);owner._prepared_wait=None
-            owner._abandoned = True
-            owner._timer = None
-            owner._pending_stop = None
-            owner.proc = None
-            owner._release_native_io()
-            owner._resume(bpy.context)
-            if getattr(owner, 'log', None) is not None:
-                owner.log.close()
-        except (ReferenceError, RuntimeError):
-            pass
-    cls._active_instance = cls._active_timer = cls._active_wm = cls._active_window = None
-    cls._running_mode, cls._running_t, cls._stop_req, cls._proc, cls._stage_dirs = None, 0.0, False, None, ()
-    cls._running_button = None
-    cls._running_job = None
-    cls._held = ()
-    standby_end()
+    active = AC9_OT_SimDress._active_instance
+    if active is not None:
+        active._cleanup()
 
 
 def _watch_run_window():
-    cls = AC9_OT_SimDress
-    if getattr(cls, '_active_instance', None) is None:
+    active = AC9_OT_SimDress._active_instance
+    if active is None:
         return None
     try:
-        present = cls._active_window in tuple(cls._active_wm.windows)
+        present = active._window in active._wm.windows[:]
     except ReferenceError:
         present = False
     if not present:
-        _stop_on_load()
+        active._cleanup(from_watcher=True)
         return None
     return 0.25
 
@@ -5311,160 +5260,76 @@ def undo_to_before(msg):
 
 
 class AC9_OT_SimDress(bpy.types.Operator):
-    """Sew and simulate: mesh the pattern, lay the placed pieces round the avatar and run the Newton solver (Esc to stop)"""
+    """Sew and drape the placed pattern pieces with NeDO. Press Esc to stop."""
     bl_idname = "ac9_cloth_sim.dress"
     bl_label = "Phase Sim"
     bl_options = {'REGISTER'}
 
-    _timer = None
-    xinit_from: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})   # diagnosis: JSON {pattern, place, rings}
-    mode: bpy.props.EnumProperty(translation_context=CTX, items=[('START', S.run_name('START'), "Sew and simulate from the placement"),
-                                        ('CONTINUE', S.run_name('CONTINUE'), "Go on from the last result (frozen pieces stay)"),
-                                        ('LIVE', S.run_name('LIVE'), "Go on from the last result (or, before one, from the placement) until stopped (Esc keeps it)"),
-                                        ('LOCAL', S.run_name('LOCAL'), "Only the selected pieces, until stopped (Esc keeps it)")],
-                                 options={'HIDDEN', 'SKIP_SAVE'})
-    # which panel button started it (P1 #8, 2026-10-13): Simulate goes on from the result (START only the first
-    # time), Re-dress starts again from the placement; the button that started a run reads Stop
+    xinit_from: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    mode: bpy.props.EnumProperty(translation_context=CTX, items=[
+        ('START', S.run_name('START'), "Sew and simulate from the placement"),
+        ('CONTINUE', S.run_name('CONTINUE'), "Go on from the last result (frozen pieces stay)"),
+        ('LIVE', S.run_name('LIVE'), "Simulate interactively"),
+        ('LOCAL', S.run_name('LOCAL'), "Simulate only the selected pieces"),
+    ], options={'HIDDEN', 'SKIP_SAVE'})
     button: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+
+    _active_instance = None
+    _running_job = None  # Overlay compatibility. Publication happens after the last step.
+    _timer = None
+    _owner = None
+    _run = None
 
     @classmethod
     def description(cls, context, props):
-        if props.mode == 'LOCAL':
-            return (tip("Simulate only the selected pieces until Esc, without gravity: the other pieces are left out "
-                    "(not moved, nothing touches them), only the seams among the selected pull and their folds act. "
-                    "From the dressed garment the result is the garment's; before one, the adjusted shapes'. Ctrl+drag "
-                    "pulls the cloth (Alt held: through other cloth), Ctrl+Shift+drag smooths it (presses it down and carries it along)"))
-        if props.mode == 'LIVE':
-            return (tip("Simulate on from the shape on screen (before a first result: from the placement, gravity on, "
-                    "one stage) until Esc: Ctrl+drag pulls the cloth "
-                    "meanwhile (with Alt held it passes through other cloth, to pull back cloth that has gone "
-                    "through), Ctrl+Shift+drag smooths it (presses it down and carries it along), Esc or Simulate again stops and keeps the result"))
-        return (tip("Go on from the last result: frozen pieces stay where they are, the rest drapes again"
-                if props.mode == 'CONTINUE' else
-                "Sew and dress: mesh the pattern, lay the placed pieces round the avatar and run the Newton solver "
-                "(Esc to stop)"))
+        if props.mode in LIVE_MODES:
+            return tip("Live and Local Sim are unavailable with NeDO. Use the staged simulation.")
+        if props.mode == 'CONTINUE':
+            return tip("Go on from the last result (frozen pieces stay)")
+        return tip("Sew and simulate from the placement")
 
     @classmethod
     def poll(cls, context):
+        if cls.running():
+            return True
         spec = store.get(context)[0]
-        # pieces laid flat run without a body or guides (user 2026-11-10)
-        return spec is not None and ((bool(spec.get('guides')) and context.scene.ac9_cloth_sim.body is not None)
+        return spec is not None and (bool(spec.get('guides')) and context.scene.ac9_cloth_sim.body is not None
                                      or any(S.is_flat(p) for p in spec.get('placement', {}).values()))
-
-    # the run on screen, kept on the class: pressing the running button again stops it as Esc does (user 2026-10-13:
-    # "stopping is pressing the same button again"; a second press used to start a second run and fail). The
-    # heartbeat is the modal's last event (a timer every 0.25 s): a run killed without _end (a file load) does not
-    # leave the buttons stuck on Stop
-    _running_mode = None
-    _running_t = 0.0
-    _stop_req = False
-    _active_instance = _active_timer = _active_wm = _active_window = None
-    _running_button = None                        # 'SIMULATE' / 'REDRESS' / 'LIVE'
-    _proc = None                                  # the running solver (also for the file-load stop below)
-    _stage_dirs = ()
-    _running_job = None                           # (garment object name, job dir): the 3D seam lines follow
-                                                  # the shape while it runs (user 2026-10-14)
 
     @classmethod
     def running(cls):
-        # the solver process decides: a modal held up by a blocking operator (a file browser, a long drag) sends
-        # no timer for a while, and a 3 s heartbeat alone let the buttons fall back to Dress and a second run
-        # delete the first one's garment (Fable review 2026-10-13). The heartbeat (30 s) only covers a modal
-        # that died without _end
-        if cls._running_mode is None:
-            return None
-        if cls._proc is not None and cls._proc.poll() is None:
-            return cls._running_mode
-        return cls._running_mode if time.time() - cls._running_t < 30.0 else None
+        run = cls._active_instance
+        return run.mode if run is not None else None
 
     @classmethod
     def running_button(cls):
-        return cls._running_button if cls.running() else None
+        run = cls._active_instance
+        return (run.button or 'SIMULATE') if run is not None else None
 
-    _seam_fold_cache = (None, frozenset())
+    @classmethod
+    def progress(cls):
+        run = cls._active_instance
+        return run._frames_done / run._frame_count if run is not None else None
 
     @classmethod
     def live_seam_folds(cls):
-        """The seams whose fold angle the running Live / Local Sim takes as it runs: the ones folded when it began
-        (only they have fold hinges in the solver, user 2026-11-22). Read from the stage's config.json once."""
-        sd = cls._stage_dirs[0] if cls._stage_dirs else None
-        if sd is None:
-            return frozenset()
-        if cls._seam_fold_cache[0] != sd:
-            try:
-                c = json.load(open(os.path.join(sd, 'config.json'), encoding='utf-8'))
-                ids = frozenset(str(k) for k in ((c.get('seam_bend') or {}).get('rest_deg_seams') or {}))
-            except (OSError, ValueError):
-                return frozenset()             # not written yet: read again on the next redraw
-            cls._seam_fold_cache = (sd, ids)
-        return cls._seam_fold_cache[1]
+        return frozenset()
 
-    _line_fold_cache = (None, frozenset())
+    live_line_folds = live_seam_folds
 
     @classmethod
-    def live_line_folds(cls):
-        """The internal lines ('piece|line') whose fold angle, direction and end taper the running Live / Local Sim
-        takes: the ones folded when it began. A line flat then has no fold hinges in the solver, so its angle waits
-        for the next run, as a seam's does (user 2026-11-25). Read from the stage's config.json once."""
-        sd = cls._stage_dirs[0] if cls._stage_dirs else None
-        if sd is None:
-            return frozenset()
-        if cls._line_fold_cache[0] != sd:
-            try:
-                c = json.load(open(os.path.join(sd, 'config.json'), encoding='utf-8'))
-                ids = frozenset(str(k) for k, v in (c.get('fold_deg') or {}).items() if abs(float(v)) > 1e-6)
-            except (OSError, ValueError, TypeError):
-                return frozenset()             # not written yet: read again on the next redraw
-            cls._line_fold_cache = (sd, ids)
-        return cls._line_fold_cache[1]
+    def held_pieces(cls):
+        return ()
 
     @classmethod
     def request_stop(cls, context):
-        cls._stop_req = True
-        if cls._proc is not None and cls._proc.poll() is None and time.time() - cls._running_t > 2.0:
-            # no heartbeat: the modal that would pass the stop on is gone (an exception, a closed window), so the
-            # stop files go to the solver here; else it runs on with every button stuck on Stop (2026-11-01)
-            for sd in cls._stage_dirs:
-                try:
-                    open(os.path.join(sd, 'stop'), 'w').close()
-                except OSError:
-                    pass
-        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopping..."))
-
-    def _start_check(self, context, screen0, flat, Xinit):
-        """Each piece's start (Xinit) against the shape on screen at the press (start_check): a line in the log,
-        a warning and the pieces off when any piece starts more than 0.1 mm away. Never stops the run (user
-        2026-11-04). Returns {piece: its record} of the pieces off."""
-        if screen0 is None:
-            self.info['start_check_status'] = {'state': 'not_requested'}
-            return {}
-        try:
-            from . import start_check as SC
-            res, head, off_lines = SC.check(screen0, self.info, flat, Xinit)
-        except Exception as exc:                      # noqa: BLE001 -- the check must not stop a run
-            _trace('start_check_failed', error=repr(exc))
-            self.info['start_check_status'] = {'state': 'failed', 'reason': str(exc)}
-            return {}
-        off = {n: r for n, r in res.items() if r['checked'] and r['over']}
-        self.info['start_check'] = {n: {k: r[k] for k in ('source', 'checked', 'dmax_mm', 'note')}
-                                    for n, r in res.items()}
-        self.info['start_check_status'] = {'state': 'checked' if all(r['checked'] for r in res.values()) else 'partial'}
-        try:
-            log(context, self.info['dir'], 'start' if not off else 'start_warning', head,
-                off={n: r['lost'] or r.get('unread') or r['dmax_mm'] for n, r in off.items()})
-            for ln in off_lines:
-                log(context, self.info['dir'], 'start_warning', ln.strip())
-        except Exception as exc:
-            self.info['start_check_status']['log_error'] = str(exc)
-            _trace('start_check_log_failed', error=repr(exc))
-        if off:
-            self.report({'WARNING'}, MSG.message("{0} did not start as shown on screen: see the log", MSG.join(', ', sorted(off))))
-        return off
+        run = cls._active_instance
+        if run is not None:
+            run._stop_requested = True
+            if context.scene.session_uid == run._owner.initial_owner.scene:
+                MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopping..."))
 
     def invoke(self, context, event):
-        _trace('operator_invoke_enter',mode=self.mode)
-        # Re-dress over a result asks first: the garment is made again from the placement (the old job folder
-        # stays). A press while a run goes is a Stop and asks nothing
         if (not type(self).running() and self.mode == 'START' and self.button == 'REDRESS'
                 and has_result(garment(store.get(context)[0]))):
             return context.window_manager.invoke_confirm(
@@ -5474,1142 +5339,202 @@ class AC9_OT_SimDress(bpy.types.Operator):
         return self.execute(context)
 
     def execute(self, context):
-        click_start=time.time()
-        _trace('operator_execute_enter',mode=self.mode)
-        if retired_running():
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopping..."))
-            return {'CANCELLED'}
-        if type(self).running():
-            type(self).request_stop(context)
+        cls = type(self)
+        if cls.running():
+            cls.request_stop(context)
             return {'CANCELLED'}
         from . import nedo
-        try:
-            nedo.require(context.preferences)
-        except nedo.NedoUnavailable as exc:
-            self.report({'ERROR'}, MSG.exception_message(exc))
-            return {'CANCELLED'}
-        from . import distribution
-        runtime_error = distribution.launch_error()
-        if runtime_error:
-            self.report({'ERROR'}, MSG.message(runtime_error))
-            return {'CANCELLED'}
-        self._pending_stop = None
-        self._abandoned = False
-        # what Diagnose found is no longer true once a run starts: its start check says what it finds (place_check)
-        from . import place_check as _PCK
-        _PCK.forget(store.get(context)[0])
-        self.python = newton_python(context)
-        if not self.python:
-            self.report({'ERROR'}, MSG.message("Set the Newton Python in the add-on preferences"))
-            return {'CANCELLED'}
         props = context.scene.ac9_cloth_sim
-        # an NVIDIA driver missing or older than the bundled CUDA: said at the press, before minutes of building the
-        # GPU programs end in a failure; the run goes on (core/driver_check.py)
-        from .core import driver_check
-        dw = driver_check.warning()
-        if dw is not None:
-            self.report({'WARNING'}, MSG.message(dw[0], *dw[1]))
-        if self.mode == 'LIVE' and getattr(props, 'accurate_research', False):
-            try:
-                from .core import fast_live as FL
-                settings = presets.resolve(props.preset, props, environ=None if bpy.app.background else {})
-                FL.preflight(presets.spec_for_job(store.get(context)[0], settings), settings)
-            except ValueError as exc:
-                self.report({'ERROR'}, MSG.exception_message(exc))
-                return {'CANCELLED'}
-        if self.mode == 'LIVE' and getattr(props, 'native_three', False) and not getattr(props, 'accurate_research', False):
-            # Native 3 is the default Live (user 2026-11-12): what it does not take runs the usual Live, said in one
-            # line, not refused (core/prepare_plan.resolve drops it for the job the same way)
-            try:
-                from .core import native_three as N3
-                settings = presets.resolve(props.preset, props, environ=None if bpy.app.background else {})
-                N3.preflight(presets.spec_for_job(store.get(context)[0], settings), settings)
-            except ValueError as exc:
-                layered = [pc['name'] for pc in store.get(context)[0].get('pieces', [])
-                           if pc.get('enabled', True) and S.piece_layer(pc)]
-                self.report({'INFO'}, MSG.message("Simulate runs the usual calculation: pieces on a Layer above 0 ({0})",
-                                         MSG.join(', ', layered[:3])) if layered else
-                            MSG.message("Simulate runs the usual calculation: {0}", MSG.exception_message(exc)))
-        # Accurate research is an explicit Live-only override (core/presets.resolve).
-        local = None
-        if self.mode == 'LOCAL':
-            # the selected pieces (placed objects, pattern pieces, pieces picked on the garment), read before the
-            # Move Piece handle goes (it is selected)
-            from . import placement as PL_
-            spec0 = store.get(context)[0]
-            on = {pc['name'] for pc in spec0['pieces'] if pc.get('enabled', True)}
-            local = sorted(set(PL_.selected_pieces(context)) & on)
-            if not local:
-                MSG.set_status(props, MSG.message("Local Sim did not start: select the pieces to simulate first"))
-                self.report({'ERROR'}, MSG.current_message(props))
-                return {'CANCELLED'}
-        if not bpy.app.background and (getattr(props, 'sync_pending', False) or _prewarm_running()
-                                       or _BUILT_H.get('h') != float(props.mesh_size)):
-            # a pattern edit or a new particle distance to take first (a second or more): said and drawn now,
-            # before the screen waits for it, so the press is not taken for a freeze
-            MSG.set_status(props, MSG.message("Preparing the garment..."))
-            try:
-                bpy.ops.wm.redraw_timer(type='DRAW_WIN_SWAP', iterations=1)
-            except Exception:
-                pass
-        _trace('undo_push_begin')
-        self._pushed = push_before_run(context)
-        _trace('undo_push_end')
-        self._esc = False
-        from . import piece_move as PM                    # a Move Piece handle: the moved shape stays, the handle goes
-        PM.clear(context)
         try:
-            ref = json.loads(self.xinit_from) if self.xinit_from else None
-            cj = None
-            new_placed = {}
-            g = garment(store.get(context)[0])
-            # the pieces switched Off this run leaves out of the result: their shape on screen now, kept below
-            off_kept = off_shapes(context, g, store.get(context)[0])
-            from . import control_basis as CB
-            if self.mode == 'START' and self.button == 'SIMULATE' and g is not None and g.get(JOB_MISSING_PROP):
-                # Simulate on a .blend opened without its job folder: on from the dressed garment (user 2026-10-23)
-                if job_or_from_mesh(context, g):
-                    self.mode = 'CONTINUE'
-            if self.mode == 'CONTINUE' and phase_point(context, g) == 'start':
-                # the first frame of a Phase Sim on screen, nothing changed on the garment by hand: the same run again
-                # from the placement (user 2026-11-04: the sleeves were sewn at once, not after the bodice)
-                self.mode = 'START'
-            # a pattern edit the dressed garment has not taken (3D Follows Edits off): carried onto the garment
-            # before the screen is read, so the shape seen is the start. Read after the screen, the run started from
-            # the edited pattern and its start check painted the edited pieces red as "did not start as shown" (a
-            # coat's front hem lengthened 16.1 mm: two pieces red all over). The carry below is then a no-op
-            # (draft_tool._carry_pending: the garment's pattern is already the spec's). Not for START: it drops the
-            # result, the carry would be time thrown away
-            frozen_pre = None
-            if self.mode in ('CONTINUE', 'LIVE', 'LOCAL') and g is not None:
-                job_or_from_mesh(context, g)
-                if job_of(g):
-                    frozen_pre = frozen(g)                # a carry remakes the object: read before it
-                    from . import draft_tool
-                    try:
-                        carried_ = draft_tool._carry_pending(context, g, store.get(context)[0])
-                    except ValueError as exc:
-                        raise MSG.error(ValueError, draft_tool.pending_refused(exc))
-                    if carried_:
-                        self.report({'INFO'}, carried_)
-                    else:
-                        frozen_pre = None                 # nothing carried: read as before, below
-                    g = garment(store.get(context)[0])
-            from . import garment_view as GV
-            for note_v in dict.fromkeys(GV.NOTES):
-                self.report({'WARNING'}, MSG.message(note_v))
-            GV.NOTES.clear()
-            # the shapes on screen now, before anything is written into the garment or taken away: each piece's
-            # start is compared with them after prepare (start_check; a check only, it never stops the run)
-            try:
-                note_r = screen_ready(context, g, only=local)
-                if note_r:
-                    self.report({'INFO'}, note_r)
-            except Exception as exc:                  # noqa: BLE001 -- the run goes on as before
-                _trace('screen_ready_failed', error=repr(exc))
-                from .shape_sync import SyncError
-                if isinstance(exc, SyncError):raise
-            try:
-                from . import start_check as SC
-                sources0 = {}
-                screen0 = SC.read_screen(context, store.get(context)[0], g, self.mode, sources0)
-            except Exception as exc:                  # noqa: BLE001 -- the check must not stop a run
-                screen0 = None
-                _trace('start_check_read_failed', error=repr(exc))
-            pt = None
-            if self.mode in ('CONTINUE', 'LIVE', 'LOCAL'):
-                job_or_from_mesh(context, g)
-                # pieces Reset and shown as placed objects: their shapes now (moved or not) into the garment first
-                flush_placed(context, g, props.mesh_size, new_placed=new_placed)
-                # read first: a carry remakes the object. A Reset now writes the adjusted shapes into the frozen garment
-                # (write_placed): they start from the shape on screen then (moved on it or not), sewn on as before
-                redo = reset_pieces(g)
-                # carried above: the remade object has no frames, so it reads frozen whatever it was; flush_placed
-                # freezes it when pieces were Reset, as it did before
-                redo_shown = frozen(g) if frozen_pre is None else (frozen_pre or bool(redo))
-                if job_of(g):                             # a pattern edit the garment has not taken: carry it now
-                    from . import draft_tool              # or stop (draft_tool._carry_pending, 2026-10-10)
-                    try:
-                        carried_ = draft_tool._carry_pending(context, g, store.get(context)[0])
-                        if carried_:                  # what the carry did, said (Phase Sim said it before 2026-11-04)
-                            self.report({'INFO'}, carried_)
-                    except ValueError as exc:
-                        raise MSG.error(ValueError, draft_tool.pending_refused(exc))
-                    g = garment(store.get(context)[0])   # a carry remakes the object
-                cj = job_of(g)
-                if not cj and self.mode in LIVE_MODES:
-                    # Live before any result (user 2026-10-22): one stage with gravity from the placement, the seams
-                    # closing over its first frames (presets.build_stages); Esc keeps what it reached
-                    redo, redo_shown = [], False
-                elif not cj:
-                    raise MSG.error(ValueError, "Nothing to go on from: this garment has no finished result"
-                                     if g is not None else "Nothing to go on from: no dressed garment")
-                shown = shown_shape(context, g) if cj else None
-                if self.mode == 'CONTINUE' and cj:
-                    pt = phase_point(context, g)          # read after flush_placed froze it at that frame
-                    pt = pt if isinstance(pt, dict) else None
-            else:
-                redo, redo_shown = [], False
-            _trace('prepare_begin', mode=self.mode)
-            self.info, (flat, F, fp, Xinit, E_st) = prepare(context, props.mesh_size, ref, cj,
-                                                            shown if self.mode in ('CONTINUE', 'LIVE', 'LOCAL') else None,
-                                                            live=self.mode in LIVE_MODES, redo=redo, redo_shown=redo_shown,
-                                                            local=local, new_placed=new_placed, phase_at=pt,
-                                                            screen=(screen0, sources0) if screen0 is not None else None)
-            _trace('prepare_end', job=self.info['dir'])
-        except Exception as exc:                         # noqa: BLE001 -- any failure here is a refusal, undone
-            # kept on the panel and in the log, not only in the status bar for a moment: a refused Live looked as
-            # if it had started and done nothing (user 2026-10-13). Not only ValueError: a result folder missing a
-            # file gave a traceback and left the press half done (a .blend from another PC, 2026-11-14)
-            what = S.RUN_NAMES.get(self.button) or S.run_name(self.mode)
-            MSG.set_status(props, MSG.message("{0} did not start: {1}", MSG.message(what), refusal(exc)))
-            self.report({'ERROR'}, MSG.current_message(props))
-            if self._pushed:            # what the press wrote before it was refused (flush_placed, a carry) goes
-                undo_to_before(MSG.capture_status(props))
-            return {'CANCELLED'}
-        spec, _ = store.get(context)
-        if self.info.get('state_resume', {}).get('status') == 'rebuilt':
-            self.report({'WARNING'}, MSG.message(self.info['state_resume']['reason']))
-        if self.info.get('no_support'):
-            # nothing to land on (user 2026-11-10): said when it starts, as the stages with gravity are left out
-            self.report({'WARNING'}, MSG.message(NO_SUPPORT.strip()))
-        if self.info.get('taper_left_out'):
-            self.report({'WARNING'}, MSG.message("End Taper not used this run on {0}: the fold there is held another way",
-                                        MSG.join(', ', (k_.replace('|', ' ') for k_ in sorted(self.info['taper_left_out'])))))
-        sc_off = self._start_check(context, screen0, flat, Xinit)
-        from . import control_basis as CB
-        self._basis_before = {n: c['basis'] for n, c in CB.contexts(context, spec).items()}
-        self.ob = garment_object(context, garment_name(spec), flat, F, fp, Xinit, self.info['names'],
-                                 editing_basis=self._basis_before)
-        self.ob_name = self.ob.name
-        self._control_binding = (store.text(context), self.ob.session_uid, self.ob.data.session_uid)
-        self._displayed_output = False
-        try:                                          # the pieces that did not start as shown: red in Problems
-            from . import diagnose as DG
-            if sc_off:
-                # shaded by how far each vertex started from the screen (strong from 10 mm): the whole piece in one
-                # red told neither where nor how much (a coat's front, ~5,500 vertices over 0.1 mm each)
-                from .core import start_check as CS_
-                vs, ws = [], []
-                for r in sc_off.values():
-                    vs += list(r['over'])
-                    dm = r.get('over_mm')
-                    ws += (CS_.shade(dm).tolist() if dm is not None and len(dm) == len(r['over'])
-                           else [1.0] * len(r['over']))
-                detail = ", ".join(f"{n} {sc_off[n]['dmax_mm']:.1f} mm" if sc_off[n].get('dmax_mm') is not None
-                                   else n for n in sorted(sc_off))
-                DG.mark(self.ob, 'start', vs, "did not start as shown: " + ", ".join(sorted(sc_off)),
-                        weights=ws, detail=detail)
-            else:
-                DG.clear(self.ob, 'start')
-        except Exception as exc:                      # noqa: BLE001
-            _trace('start_check_mark_failed', error=repr(exc))
-        try:                                          # a Layer that reaches none or few of its piece's vertices
-            mark_layer_short(self.ob, self.info.get('layer_reach'), F, fp, self.info['names'])
-            for n_, r_, t_ in layer_short(self.info.get('layer_reach')):
-                self.report({'WARNING'}, layer_short_line(n_, r_, t_))
-        except Exception as exc:                      # noqa: BLE001
-            _trace('layer_mark_failed', error=repr(exc))
-        self._paused = pause_modifiers(self.ob)
-        # the result is what is seen now: the placed objects go (user 2026-10-14; they were hidden until then and stayed
-        # in the scene). prepare read them above; a Reset makes them again from the pose
-        PLV.drop(spec)
-        for n, (fl, tr, X_) in off_kept.items():
-            PLV.keep_shape(spec, n, fl, tr, X_)
-        self._mk = (garment_name(spec), flat, F, fp, Xinit, self.info['names'])
-        # the garment is made anew, without the previous result's link or cache: keep the link from the start, so
-        # a run that fails before its first frame does not lose what it went on from (Fable review 2026-10-13: a
-        # likely cause of the morning's "Nothing to continue"; _finish puts the old cache back in that case)
-        self.prev_job = cj
-        BR.note(self.ob, self.info.get('dir'), cj)   # this run's folder, deleted as an old run once a newer one is there
-        # Local Sim before any result: its result goes back to the adjusted shapes, not into a garment (user
-        # 2026-10-23, for now: from the dressed garment it is the garment's, from the placement the adjusted shapes')
-        self.local = local
-        self.to_placed = self.mode == 'LOCAL' and not cj
-        if cj:
-            self.ob['ac9_job'] = cj
-        self.k = -1
-        self.proc = None
-        self.t_start = click_start
-        self.solver_s = []
-        pf_ = self.info.get('phase_from')
-        MSG.set_status(props, MSG.message("prepared in {0} s ({1}, {2} verts)", self.info['prep_s'], self.info['kind'], self.info['verts'])
-                              + (MSG.message("; on from frame {0} (stage {1} of the last Phase Sim)", pf_['timeline_frame'],
-                                    pf_['stage'] + 1) if pf_ else "")
-                              + (MSG.message("; {0} modifier(s) of yours off while it runs", self._paused) if self._paused else ""))
-        if self._paused:
-            log(context, self.info['dir'], 'info', f"{self._paused} modifier(s) on the garment off while it runs")
-        cls = type(self)
-        cls._active_instance = self
+            if self.mode in LIVE_MODES:
+                raise MSG.error(ValueError, "Live and Local Sim are unavailable with NeDO. Use the staged simulation.")
+            if context.mode != 'OBJECT':
+                raise MSG.error(ValueError, "Switch to Object Mode to simulate.")
+            installation = nedo.require(context.preferences)
+            spec = store.get(context)[0]
+            target = garment(spec, context)
+            previous = job_of(target) if self.mode == 'CONTINUE' else None
+            shown = None
+            if self.mode == 'CONTINUE':
+                from . import garment_view
+                if not previous or garment_view.fits(target, previous) is not True or reset_pieces(target):
+                    raise MSG.error(ValueError, "This garment cannot continue yet. Restart from the placement.")
+                shown = shown_shape(context, target)
+                matrix = np.asarray(target.matrix_world)
+                shown = shown @ matrix[:3, :3].T + matrix[:3, 3] * 1000
+            self._target = target
+            self._target_start = garment_co(context, target) if target is not None else None
+            self._target_matrix = target.matrix_world.copy() if target is not None else None
+            self._target_mesh = target.data if target is not None else None
+            self._pieces = tuple(dict.fromkeys(PLV.objects(spec).values()))
+            self._owner = Preparation(context)
+            self.info, self._mesh, self._run = self._owner.prepare(
+                props.mesh_size, xinit_from=json.loads(self.xinit_from) if self.xinit_from else None,
+                continue_job=previous, continue_shown=shown, redo_shown=shown is not None,
+                nedo_installation=installation)
+            self._frames_done, self._frame_count = 0, sum(self._run.stage_lengths)
+            self._keep_frames = keep_frames(context)
+            self._stage_frames = []
+            self._frame = _valid_positions(self._mesh.initial * 0.001, len(self._mesh.flat))
+            self._stop_requested = False
+            self._start_time = time.monotonic()
+            self._wm = context.window_manager
+            self._window = context.window
+            cls._active_instance = self
+            if self._run.no_support:
+                self.report({'WARNING'}, MSG.message(NO_SUPPORT.strip()))
+            if installation.backend_warning:
+                self.report({'WARNING'}, MSG.message(installation.backend_warning))
+            if bpy.app.background:
+                while not self._run.finished:
+                    self._step(context)
+                return self._publish(context)
+            self._timer = self._wm.event_timer_add(0.01, window=self._window)
+            self._timer_elapsed = self._timer.time_duration
+            bpy.app.timers.register(_watch_run_window, first_interval=0.25)
+            self._wm.modal_handler_add(self)
+            self._status(context)
+            return {'RUNNING_MODAL'}
+        except Exception as exc:
+            return self._fail(context, exc)
+
+    def _check_source(self, context):
+        self._owner.initial_owner.require(context)
+        objects = context.scene.objects
+        target = self._target
         try:
-            self._next_stage()
-        except Exception:
-            _stop_or_retire(self.proc, getattr(self, 'stage_dirs', ()))
-            _session_reserve(False)
-            cls._active_instance = None
-            if getattr(self, 'log', None) is not None:
-                self.log.close()
-            self._release_native_io()
-            self._resume(context)
-            raise
-        cls._proc, cls._stage_dirs = self.proc, tuple(self.stage_dirs)
-        wm = context.window_manager
-        if bpy.app.background:
-            try:
-                while self.proc is not None or getattr(self, '_deferred_start', None):
-                    time.sleep(0.2)
-                    self._poll(context)
-            finally:
-                _stop_or_retire(self.proc, self.stage_dirs)
-                cls._active_instance = None
-                cls._proc, cls._stage_dirs = None, ()
-            self._release_native_io()
-            if getattr(self, 'log', None) is not None:
-                self.log.close()
-            self._archive_result(context)
-            self._resume(context)
-            from . import display_state
-            display_state.apply(context, store.get(context)[0])
-            return {'FINISHED'} if not self.failed else {'CANCELLED'}
-        self._window_manager = wm
-        self._owner_window = context.window
-        cls._active_wm, cls._active_window = wm, context.window
-        try:
-            self._timer = wm.event_timer_add(0.05 if getattr(self, '_native_io', None) is not None else 0.25, window=context.window)
-            cls._active_timer = self._timer
-            if not bpy.app.timers.is_registered(_watch_run_window):
-                bpy.app.timers.register(_watch_run_window, first_interval=0.25, persistent=True)
-            wm.modal_handler_add(self)
-        except Exception:
-            _stop_on_load()
-            if getattr(self, 'log', None) is not None:
-                self.log.close()
-            raise
-        cls = type(self)
-        cls._running_mode, cls._running_t, cls._stop_req = self.mode, time.time(), False
-        cls._proc, cls._stage_dirs = self.proc, tuple(self.stage_dirs)
-        cls._running_job = (self.ob_name, self.info['dir'])
-        cls._running_button = self.button or {'START': 'REDRESS', 'CONTINUE': 'SIMULATE', 'LIVE': 'LIVE',
-                                              'LOCAL': 'LOCAL'}[self.mode]
-        return {'RUNNING_MODAL'}
-
-    failed = False
-    stopped_by_user = False
-
-    def _stage_file(self, name):
-        runtime = getattr(self, '_native_io', None)
-        return runtime.path(name) if runtime is not None else os.path.join(self.stage_dir, name)
-
-    def _control_file(self, name):
-        runtime = getattr(self, '_native_io', None)
-        return runtime.path(name) if runtime is not None else os.path.join(self.info['dir'], name)
-
-    def _release_native_io(self):
-        runtime = getattr(self, '_native_io', None)
-        if runtime is None:
-            return
-        self._native_io = None
-        lease = getattr(self, '_archive_lease', None)
-        def collect():
-            result = runtime.close()
-            if result is None:
-                return 0.25
-            _trace('native_runtime_released', collected=result, error=runtime.error)
-            if lease is not None:
-                lease['writer_released'] = result is True
-                completed = lease.pop('_after_release', None)
-                if completed is not None:
-                    completed(result is True)
-            return None
-        if collect() is not None:
-            bpy.app.timers.register(collect, first_interval=0.25, persistent=True)
-
-    def _next_stage(self):
-        """Start the solver once for every stage (solver/run_stages.py): the Python start, the warp / newton import
-        and the kernel load are paid once instead of per stage."""
-        self.k = 0
-        d = self.info['dir']
-        self._archive_lease = dict(job=str(Path(d).resolve()),
-                                   token=uuid.uuid4().hex, writer_released=False, gui_complete=False)
-        self.stage_dirs = [os.path.join(d, f"s{k + 1}") for k in range(len(self.info['stages']))]
-        self.stage_dir = self.stage_dirs[0]
-        self.log = open(os.path.join(d, 'solver_stdout.txt'), 'w', encoding='utf-8')
-        env = solver_process_env(self.python, self.info.get('solver_env', {}))
-        args = [os.path.join(d, 'scene.idx.npz'), os.path.join(d, 'avatar.npz'), *self.stage_dirs]
-        cfg1 = os.path.join(self.stage_dirs[0], 'config.json')
-        self._native_io = None
-        if self.mode == 'LIVE' and self.info.get('settings', {}).get('native_three'):
-            if len(self.stage_dirs) != 1:
-                raise ValueError('AC9 Native 3 requires one Live stage')
-            from .core.native_three_io import FrontendRuntime
-            self._native_io = FrontendRuntime(cfg1, temp_root=JA.worker_temp(bpy.context))
-            self._archive_lease['token'] = self._native_io.owner.token
-            # Recovery metadata belongs to the accepted result. A Start
-            # stopped before its first frame must retain the preceding result's
-            # generation; accepting output publishes its recovery promise.
-        _trace('frontend_job', job=d)
-        self._standby_args = (self.python, env, cfg1)
-        self._deferred_start = None
-        self._prepared_wait = None
-        self._handoff_failed = False
-        def launch():
-            _session_invalidate()
-            if retired_running():return None
-            from . import distribution as runtime
-            from .solver.runtime_guard import before_launch
-            if runtime.worker_blocked():return None
-            try:
-                launch_env=runtime.runtime_environment(self.python,env)
-                before_launch(launch_env)
-            except RuntimeError as exc:
-                _PRELOAD.update(state='failed',completed=0,error=str(exc));return None
-            _trace('new_process_begin')
-            if self.log.closed or self.log.name!=os.path.join(d,'solver_stdout.txt'):
-                self.log.close()
-                self.log=open(os.path.join(d,'solver_stdout.txt'),'w',encoding='utf8')
-            proc=_prepared_candidate.OwnedProcess([self.python,RUN_STAGES,*args],stdout=self.log,stderr=subprocess.STDOUT,
-                                  env=launch_env,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-            if self._native_io is not None:self._native_io.launched(proc)
-            _trace('new_process_spawned',child_pid=proc.pid)
-            return proc
-        self._fallback_launch=launch
-        if self._native_io is not None and _session_enabled():
-            _session_reserve(True)
-            candidate=_PREPARED.take(self.python,env,args[0],args[1],cfg1,allow_loading=False)
-            if candidate is not None:
-                self.proc=candidate.process;self._native_io.launched(self.proc)
-                self.log.close();self.log=open(os.devnull,'w')
-                self._prepared_wait=_prepared_candidate.PendingStart(candidate,self.python,env,args[0],args[1],cfg1,self.stage_dir,_PREPARED.generation)
-                _trace('prepared_build_taken',child_pid=self.proc.pid)
-                self._advance_prepared(bpy.context)
-                return
-            # Only the untransferred private Slot candidate can be discarded.
-            # Once a candidate is taken/sent this route can never switch to a
-            # session. The retired owner fences the entire Windows Job tree.
-            old=_PREPARED.candidate
-            _prepared_end('session_fresh_required')
-            if old is not None:
-                pending=retire(old.process,[str(old.root/'private')])
-                pending.grace=0.;pending.deadline=time.monotonic()
-            def session_launch():
-                reap_retired()
-                if retired_running():return None
-                try:session=_session_get(self.python,env,cfg1)
-                except OSError:
-                    _session_end();self._deferred_start=self._fallback_launch;return None
-                if session is not None and session.lease is not None:
-                    from . import build_ahead
-                    # a model being built ahead (build_ahead.py): waited for when it is this press's garment,
-                    # else stopped; the press is the next job either way
-                    if build_ahead.owns(session.lease) and build_ahead.yield_to(args[0],args[1],cfg1):
-                        try:session=_session_get(self.python,env,cfg1)
-                        except OSError:
-                            _session_end();self._deferred_start=self._fallback_launch;return None
-                if session is None or session.lease is not None:return None
-                try:
-                    proc=session.submit(args[0],args[1],cfg1,self.stage_dir)
-                except (OSError,ValueError):
-                    # No command was written. Collect this session before a
-                    # normal one-shot fallback can use the unclaimed runtime.
-                    _session_end();self._deferred_start=self._fallback_launch
-                    return None
-                self._native_io.launched(proc)
-                self._handoff_failed=bool(proc.error)
-                if proc.error:_session_end()
-                _STANDBY['used']=time.time()
-                _trace('native_session_job_sent',child_pid=proc.pid,generation=proc.command['generation'])
-                try:
-                    from . import build_ahead
-                    build_ahead.pressed()               # an edit's build not sent yet is not wanted after a press
-                except Exception:
-                    pass
-                return proc
-            self._deferred_start=session_launch
-            self.proc=session_launch()
-            if self.proc is not None:self._deferred_start=None
-            return
-        candidate = (_PREPARED.take(self.python, env, args[0], args[1], cfg1,allow_loading=True)
-                     if self._native_io is not None else None)
-        if candidate is not None:
-            self.proc = candidate.process
-            self._native_io.launched(self.proc)
-            self.log.close()
-            self.log = open(os.devnull, 'w')
-            self._prepared_wait=_prepared_candidate.PendingStart(candidate,self.python,env,args[0],args[1],cfg1,self.stage_dir,_PREPARED.generation)
-            _trace('prepared_build_taken',child_pid=self.proc.pid)
-            self._advance_prepared(bpy.context)
-            return
-        _prepared_end()
-        self.proc = _standby_take(self.python, env, cfg1)
-        if self.proc is not None:
-            # the process started after the last run (_standby_start): Python, warp and newton are in already
-            self.log.close()
-            if self._native_io is not None:
-                self._native_io.launched(self.proc)
-            _trace('request_send_begin', child_pid=self.proc.pid)
-            try:
-                self.proc.stdin.write(json.dumps({'args': args, 'log': self.log.name}) + '\n')
-                self.proc.stdin.flush()
-            except (OSError, ValueError):
-                # A partial write/flush may already have reached the child. Keep its
-                # owner, stop it, and use the normal failure/result-restoration path.
-                # Never send an uncertain request a second time.
-                retire(self.proc, self.stage_dirs)
-                if not bpy.app.timers.is_registered(reap_retired):
-                    bpy.app.timers.register(reap_retired, first_interval=0.25, persistent=True)
-                self._handoff_failed = True
-                self.log = open(os.devnull, 'w')
-                _PRELOAD_SESSION.update(path=None, proc=None)
-                _PRELOAD.update(state='failed', completed=0)
-            else:
-                _trace('request_sent', child_pid=self.proc.pid)
-                self.log = open(os.devnull, 'w')
-        if self.proc is None:
-            self._deferred_start = launch
-            if not retired_running():
-                self.proc = launch()
-                if self.proc is not None:self._deferred_start = None
-
-    def _log_stages(self, context, done):
-        """The simulation log: each stage when it starts (with the mesh it runs on) and when it ends."""
-        if not hasattr(self, '_logged'):
-            self._logged = set()
-        d = self.info['dir']
-        n_st = len(self.stage_dirs)
-        h_ = (self.info.get('mesh') or {}).get('h_measured_mm')
-        for k, ok in enumerate(done):
-            if ok and ('end', k) not in self._logged:
-                self._logged.add(('end', k))
-                try:
-                    with open(os.path.join(self.stage_dirs[k], 'run_log.json'), encoding='utf-8') as f:
-                        rl = json.load(f)
-                    kept = (0 if isinstance(rl.get('frame_s'), list) else
-                            len(np.load(os.path.join(self.stage_dirs[k], 'frames.npy'), mmap_mode='r')) - 1)
-                    nf, frame_end = simlog.stage_frame_counts(rl, kept)
-                    with open(os.path.join(self.stage_dirs[k], 'config.json'), encoding='utf-8') as f:
-                        cap = int(json.load(f).get('frames', nf))
-                except (OSError, ValueError):
-                    continue
-                upd = getattr(self, '_live_n', {}).get(k, 0)
-                log(context, d, 'stage_end', tx("stage {0}/{1} ended: {2} frames in {3:.0f} s", k + 1, n_st, nf, rl.get('t_total', 0))
-                                             + (tx(" (stopped by you)") if 'stopped_at' in rl
-                                                or (os.path.exists(os.path.join(self.stage_dirs[k], 'stop'))
-                                                    and not rl.get('error') and 0 < cap and frame_end < cap)
-                                                else tx(" (stopped once still)") if not rl.get('error') and nf > 0
-                                                and ('settled_at' in rl or (not isinstance(rl.get('frame_s'), list)
-                                                                          and frame_end < cap)) else "")
-                                             + tx(", the screen updated {0} times", upd),
-                    stage=k + 1, frames=nf, frame_end=frame_end, frames_cap=cap, solver_s=rl.get('t_total'), screen_updates=upd)
-                # the stage-start check (solver/start_check.py, 2026-10-19): the pieces joining this stage started
-                # inside the body, through other cloth, or from another job's frames -- warned here, the run went on
-                for p_ in ((rl.get('start_check') or {}).get('problems') or []):
-                    log(context, d, 'start_check', f"stage {k + 1} WARNING at its start: {p_}", stage=k + 1)
-                for p_ in ((rl.get('start_check') or {}).get('notes') or []):
-                    log(context, d, 'start_check', f"stage {k + 1} note at its start: {p_}", stage=k + 1)
-                # seam stitches whose two sides started turned against each other (over 120 degrees) get no seam
-                # bending hinge: said, not left silent (user 2026-11-02, DECISIONS
-                # cloth-sim-no-auto-judgment-default-rules-2026-11-02)
-                _sk = int((rl.get('seam_bend') or {}).get('skipped_opposite') or 0)
-                if _sk:
-                    log(context, d, 'seam_bend', tx("stage {0} note: {1} seam hinges left out (the two sides started "
-                                                    "turned over 120 degrees against each other)", k + 1, _sk),
-                        stage=k + 1)
-                # the guard's records (cfg 'guard', on by default): one line each, so a user sees them without
-                # opening anomaly.json (10/08: what the system finds or does by itself goes in the log)
-                for al_ in (rl.get('anomalies') or []):
-                    from .core import watch_record as WR
-                    if WR.is_watch(al_):
-                        log(context, d, 'watch', tx('Run anomaly candidate: stage {0}, frame {1}: {2} {3}',
-                            k + 1, al_.get('frame'), tx(al_.get('kind') or 'Piece drift'), al_.get('piece', '')),
-                            stage=k + 1, frame=al_.get('frame'), candidate=al_)
-                    if al_.get('kind') in ('entangle', 'crossing', 'reopened', 'unfolded'):
-                        log(context, d, 'guard', f"stage {k + 1} frame {al_.get('frame')}: {al_['kind']} "
-                                                 f"{al_.get('piece', '')} ({al_.get('count')})",
-                            stage=k + 1, frame=al_.get('frame'), guard=al_['kind'], count=al_.get('count'), candidate=al_)
-                # cfg 'jitter' (on by default): clusters still moving differently from their neighbors when the
-                # stage ended, at least twice the rest of the garment (under that the garment is mostly still moving
-                # as a whole: a shirt's no-gravity stage had 100 clusters at 1.2-1.6x), the largest first. A record;
-                # the stage's whole list is in run_log.json 'jitter'
-                for c_ in [c_ for c_ in ((rl.get('jitter') or {}).get('end') or [])
-                           if (c_.get('x_rest_p99') or 0) >= 2.0][:3]:
-                    log(context, d, 'jitter', f"stage {k + 1}: jittering at the end: {'/'.join(c_['pieces'])} "
-                                              f"{c_['n']} vertices (worst {c_['worst']}: {c_['rel_mm']} mm/frame, "
-                                              f"{c_.get('x_rest_p99')}x the rest, normals {c_['flick_deg']} deg/frame)",
-                        stage=k + 1, verts=c_['n'], worst=c_['worst'], rel_mm=c_['rel_mm'])
-        k = self.k
-        if not done[k] and ('start', k) not in self._logged:
-            self._logged.add(('start', k))
-            log(context, d, 'stage_start', tx("stage {0}/{1}: {2}", k + 1, n_st, self.info['stages'][k])
-                                           + (tx(", mesh {0:.1f} mm", h_) if h_ else ""), stage=k + 1, mesh_mm=h_)
-
-    def _overall(self, done, f, n):
-        """The share of the run done, by frames: ended stages count the frames they ran, the current one and the
-        ones after it their caps (an 'until still' stage usually ends before its cap, so the share then jumps)."""
-        c = self.__dict__.setdefault('_caps', {})
-        tot = cur = 0
-        for j, sd in enumerate(self.stage_dirs):
-            if j not in c:
-                try:
-                    if done[j]:
-                        c[j] = len(np.load(os.path.join(sd, 'frames.npy'), mmap_mode='r')) - 1
-                    elif j != self.k:
-                        c[j] = int(json.load(open(os.path.join(sd, 'config.json'), encoding='utf-8')).get('frames', 0))
-                except (OSError, ValueError):
-                    pass
-            if j < self.k:
-                tot += c.get(j, 0)
-                cur += c.get(j, 0)
-            elif j == self.k:
-                tot += max(n, f)
-                cur += f
-            else:
-                tot += c.get(j, 0)
-        return min(1.0, cur / tot) if tot else 0.0
-
-    _shown = {}                                   # the progress for the panel (P1 #7): {'frac', 'starting', 't_start'}
-    # this run's own preparation (the prepared Live process's steps), {'completed', 'phase', 't'}: the only share a
-    # running bar may show (the standby's preload numbers are not updated during a run: 25 % stayed, 2026-11-04)
-    _prep = {}
-    # the compute-program modules built since the press, before the first frame (core/kernel_cache.py)
-    _built = 0
-
-    # the pieces the solver holds still while a re-placed piece is sewn on (Freeze Garment While Sewing): tinted in the
-    # 3D (overlay.py) with one line under the run buttons; read from held.json when it changes
-    _held = ()
-
-    @classmethod
-    def held_pieces(cls):
-        return cls._held if cls._running_mode is not None else ()
-
-    def _read_held(self):
-        path = self._stage_file('held.json')
-        try:
-            mt = os.path.getmtime(path)
-        except OSError:
-            return
-        if mt < self.t_start - 1.0 or mt == getattr(self, '_held_mt', None):    # one left by an earlier run
-            return
-        try:
-            with open(path, encoding='utf-8') as fp:
-                names = json.load(fp)
-        except (OSError, ValueError):
-            return                               # being replaced: read at the next tick
-        self._held_mt = mt
-        held = tuple(str(n) for n in names) if isinstance(names, list) else ()
-        type(self)._held = held                 # the modal redraws the areas each tick
-
-    def _progress(self):
-        try:
-            with open(self._stage_file('progress.txt')) as f:
-                a, b = f.read().split()[:2]
-            return int(a), int(b)
-        except (OSError, ValueError):
-            return 0, 0
-
-    STALL_MIN_S = 10.0
-
-    def _track_frames(self, f):
-        """Notes when the solver's frame last moved and how long a frame takes (self._frame_s, for the Stop's wait).
-        Returns the seconds without a new frame when that is far past the usual frame time, else 0."""
-        now = time.time()
-        key = (self.k, f)
-        seen = getattr(self, '_frame_seen', None)
-        if seen is None or seen[0] != key:
-            if seen is not None and seen[0][0] == self.k and f > seen[0][1]:
-                dt = (now - seen[1]) / (f - seen[0][1])
-                old = getattr(self, '_frame_s', None)
-                self._frame_s = dt if old is None else 0.7 * old + 0.3 * dt
-            self._frame_seen = (key, now)
-            return 0
-        if not f:
-            return 0
-        quiet = now - seen[1]
-        return quiet if quiet >= max(self.STALL_MIN_S, 10.0 * (getattr(self, '_frame_s', None) or 0.0)) else 0
-
-    def _garment(self, context):
-        """The run's garment, found again by name: an undo while the solver runs frees the Python reference (or
-        brings back an older object), and writing into it killed the modal without _end (Fable review
-        2026-10-13). Made anew when it is gone or has another vertex count."""
-        binding = getattr(self, '_control_binding', None)
-        if binding is not None:
-            ob = context.scene.objects.get(self.ob_name)
-            if (ob is None or ob.type != 'MESH' or
-                    (store.text(context), ob.session_uid, ob.data.session_uid) != binding):
-                raise ValueError('The control shape changed during the move')
-            self.ob = ob
-            return ob
-        try:
-            ok = len(self.ob.data.vertices) == len(self._mk[4])
+            changed = (context.mode != 'OBJECT' or any(objects.get(ob.name) != ob for ob in self._pieces)
+                       or (target is not None and (objects.get(target.name) != target
+                           or target.data != self._target_mesh or target.matrix_world != self._target_matrix)))
         except ReferenceError:
-            ok = False
-        if not ok:
-            ob = bpy.data.objects.get(self.ob_name)
-            if ob is None or ob.type != 'MESH' or len(ob.data.vertices) != len(self._mk[4]):
-                ob = garment_object(context, *self._mk, editing_basis=getattr(self, '_basis_before', None))
-            self.ob = ob
-            self.ob_name = ob.name
-        return self.ob
+            changed = True
+        if changed:
+            raise MSG.error(ValueError, "The garment changed during simulation. Start the simulation again.")
 
-    def _advance_prepared(self, context):
-        props = context.scene.ac9_cloth_sim
-        waiting=getattr(self,'_prepared_wait',None)
-        if waiting is not None:
-            if type(self)._stop_req or getattr(self,'_abandoned',False):return True
-            state=waiting.poll()
-            if state=='waiting':
-                row=waiting.candidate.status()or{}
-                _PRELOAD.update(state='loading',completed=row.get('completed',0),phase=row.get('preload_phase','imports'))
-                type(self)._prep={'completed':row.get('completed',0),'phase':row.get('preload_phase','imports'),'t':time.monotonic()}
-                type(self)._shown={'frac':None,'starting':True,'t_start':self.t_start}
-                MSG.set_status(props, MSG.message('Preparing the simulation ({0:.0f} s elapsed)',time.time()-self.t_start))
-                return True
-            self._prepared_wait=None
-            type(self)._prep={}
-            if state=='started':
-                _PRELOAD.update(state='ready',completed=4)
-                _trace('prepared_request_sent',child_pid=self.proc.pid)
-            elif state in ('rejected','canceled'):
-                _PRELOAD.update(state='idle',completed=0)
-                waiting.cancel();_retire_prepared(waiting.candidate)
-                self.proc=None;self._deferred_start=self._fallback_launch
-                _trace('prepared_build_rejected',reason=waiting.reason)
-            else:
-                _PRELOAD.update(state='failed',completed=0)
-                _retire_prepared(waiting.candidate);self._handoff_failed=True
-        return False
+    def _step(self, context):
+        self._check_source(context)
+        if self._keep_frames and self._run.stage_frame == 0:
+            self._stage_frames.append([self._run.positions_world_m()])
+        self._frame = self._run.step_frame(context.evaluated_depsgraph_get())
+        self._frames_done += 1
+        if self._keep_frames:
+            self._stage_frames[-1].append(self._frame)
 
-    def _read_session_prep(self):
-        """A Native 3 session run before its first frame: its own process's step (status.json, rewritten by it),
-        as the bar's share. Loading while the session warms up, the compute programs once it runs this job (a first
-        run builds them there, ~30 s with an empty cache). Any other state is not a step: the bar goes, the words stay."""
-        job = self.proc
-        if not getattr(job, 'is_session_job', False):
-            return
+    def _status(self, context):
+        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("NeDO: stage {0}/{1}, frame {2}/{3}",
+                       self._run.stage_index + 1, len(self.info['stages']), self._frames_done, self._frame_count))
+        if context.area is not None:
+            context.area.tag_redraw()
+
+    def modal(self, context, event):
+        if type(self)._active_instance is not self:
+            return {'CANCELLED'}
+        return self._modal(context, event)
+
+    def _modal(self, context, event):
+        if UG.is_undo_event(context, event):
+            self.report({'INFO'}, MSG.message("Stop the simulation (Esc) before undo"))
+            return {'RUNNING_MODAL'}
+        if (event.type == 'ESC' and event.value == 'PRESS') or _LK.is_stop_key(event) or self._stop_requested:
+            same_scene = context.scene.session_uid == self._owner.initial_owner.scene
+            self.cancel(context)
+            if same_scene:
+                MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Simulation cancelled."))
+            return {'CANCELLED'}
+        if event.type != 'TIMER' or self._timer.time_duration == self._timer_elapsed:
+            return {'PASS_THROUGH'}
+        self._timer_elapsed = self._timer.time_duration
         try:
-            row = job.session.status() or {}
-        except (OSError, AttributeError):
-            return
-        phase = row.get('phase')
-        if phase == 'warming':
-            step = (0, 'imports')
-        elif phase == 'running' and row.get('generation') == job.command.get('generation'):
-            step = (3, 'kernels')
-        else:
-            return
-        type(self)._prep = {'completed': step[0], 'phase': step[1], 't': time.monotonic()}
+            self._step(context)
+            if self._run.finished:
+                return self._publish(context)
+            self._status(context)
+            return {'RUNNING_MODAL'}
+        except Exception as exc:
+            return self._fail(context, exc)
 
-    def _prep_activity(self):
-        """What a starting run writes while it still works: its output and setup files, and the kernel cache (a first
-        run builds kernels there for a minute or more). Read at most once a second."""
-        now = time.monotonic()
-        cached = getattr(self, '_act_cache', None)
-        if cached is not None and now - cached[0] < 1.0:
-            return cached[1]
-        names = ('stdout.txt', 'lifecycle.json', 'session_setup.json')
-        files = [os.path.join(sd, n) for sd in self.stage_dirs for n in names]
-        runtime = getattr(self, '_native_io', None)
-        if runtime is not None:          # Native 3 prints into its runtime folder, under another name
-            files.append(runtime.console_path())
-        files.append(os.path.join(self.info['dir'], 'solver_stdout.txt'))
-        stamp = []
-        for f in files:
+    def _publish(self, context):
+        self._check_source(context)
+        target = self._target
+        spec = store.get(context)[0]
+        if (garment(spec, context) != target or (target is not None and
+                not np.array_equal(garment_co(context, target), self._target_start))):
+            raise MSG.error(ValueError, "The garment changed during simulation. Start the simulation again.")
+        mesh = self._mesh
+        directory = Path(self.info['dir'])
+        frame = _valid_positions(self._frame, len(mesh.flat))
+        inverse = np.asarray(self._target_matrix.inverted()) if target is not None else np.eye(4)
+        local_m = frame @ inverse[:3, :3].T + inverse[:3, 3]
+        np.save(directory / RN.FINAL, frame)
+        if self._keep_frames:
+            for i, frames in enumerate(self._stage_frames, 1):
+                np.save(directory / f"s{i}" / RN.FRAMES, np.asarray(frames, dtype=np.float32))
+            all_frames = np.concatenate([self._stage_frames[0], *(f[1:] for f in self._stage_frames[1:])])
+            write_pc2(directory / 'drape.pc2', all_frames @ inverse[:3, :3].T + inverse[:3, 3])
+        elapsed = time.monotonic() - self._start_time
+        self.info.update(mode=self.mode, button=self.button or 'SIMULATE', stage_steps=list(self._run.stage_lengths),
+                         wall_s=round(elapsed, 1), frames_cached=0)
+        with (directory / RN.JOB).open('w', encoding='utf-8') as stream:
+            json.dump(dict(self.info, dir=str(directory)), stream, ensure_ascii=False, indent=1)
+
+        push_before_run(context)
+        self._owner.finish()
+        self._owner = None
+        spec = store.get(context)[0]
+        ob = garment_object(context, garment_name(spec), mesh.flat, mesh.triangles,
+                            mesh.face_pieces, local_m * 1000, mesh.names)
+        JA.accept_result(ob, str(directory), None)
+        BR.remember_run(ob, str(directory))
+        PLV.drop(spec)
+        refresh_thickness(context, ob, spec)
+        from . import control_basis, display_state, measure_tool, piece_move
+        control_basis.adopt(context, ob)
+        display_state.apply(context, spec)
+        piece_move.adopted(context, ob)
+        measure_tool._auto_garment(context.scene)
+        log(context, str(directory), 'done', f"NeDO: {self._frames_done} frames in {elapsed:.1f} s")
+        self._cleanup()
+        status = MSG.message("Done: {0:.0f} s, the last shape kept", elapsed)
+        MSG.set_status(context.scene.ac9_cloth_sim, status, brief=status)
+        self.report({'INFO'}, status)
+        if not bpy.app.background:
             try:
-                st = os.stat(f)
-                stamp.append((f, st.st_mtime_ns, st.st_size))
-            except OSError:
+                UG.push("AC9 Cloth Sim result")
+            except RuntimeError:
                 pass
-        from .core import kernel_cache as _KC
-        act = (tuple(stamp), _KC.latest_since(self.t_start - 2.0))
-        self._act_cache = (now, act)
-        return act
+        return {'FINISHED'}
 
-    def _prep_quiet(self):
-        """Seconds a starting run has written nothing, once that passes PREP_QUIET_S (it may be stuck), else 0."""
-        act, now = self._prep_activity(), time.monotonic()
-        seen = getattr(self, '_act_seen', None)
-        if seen is None or seen[0] != act:
-            self._act_seen = (act, now)
-            return 0
-        quiet = now - seen[1]
-        return quiet if quiet >= PREP_QUIET_S else 0
+    def _fail(self, context, exc):
+        same_scene = self._owner is None or context.scene.session_uid == self._owner.initial_owner.scene
+        self._cleanup()
+        status = MSG.message("Simulation stopped: {0}", refusal(exc))
+        if same_scene:
+            MSG.set_status(context.scene.ac9_cloth_sim, status)
+        self.report({'ERROR'}, status)
+        return {'CANCELLED'}
 
-    def _read_kernels_built(self):
-        """Before the first frame: how many compute-program modules this run has built so far (warp's cache folder,
-        read at most once a second). More than 0 = a first run on this PC or after an update: said as such."""
-        now = time.monotonic()
-        if now - getattr(self, '_built_t', -1e9) < 1.0:
-            return
-        self._built_t = now
-        from .core import kernel_cache as _KC
-        # 2 s of slack: a module the solver began before Blender noted the press still counts
-        type(self)._built = _KC.built_since(self.t_start - 2.0)
+    def cancel(self, context):
+        self._cleanup()
 
-    def _poll(self, context):
-        props = context.scene.ac9_cloth_sim
-        if self._advance_prepared(context):return
-        if getattr(self, '_deferred_start', None):
-            reap_retired()
-            if retired_running():
-                MSG.set_status(props, MSG.message('Waiting for the previous Newton process to end'))
-                return
-            launch = self._deferred_start
-            self.proc = launch()
-            if self.proc is None:return
-            self._deferred_start = None
-            type(self)._proc = self.proc
-        self._garment(context)
-        # the current stage: the first without a run log
-        done = [os.path.exists(os.path.join(sd, 'run_log.json')) for sd in self.stage_dirs]
-        self.k = min(sum(done), len(self.stage_dirs) - 1)
-        self.stage_dir = self.stage_dirs[self.k]
-        self._log_stages(context, done)
-        live = self._stage_file('live.npy')
-        if os.path.exists(live):
+    def _cleanup(self, *, from_watcher=False):
+        cls = type(self)
+        if cls._active_instance is self:
+            cls._active_instance = None
+            if not from_watcher and bpy.app.timers.is_registered(_watch_run_window):
+                bpy.app.timers.unregister(_watch_run_window)
+        timer, self._timer = self._timer, None
+        if timer is not None:
             try:
-                mt = os.path.getmtime(live)
-                if mt != getattr(self, '_live_mt', None):
-                    set_positions(self._garment(context), np.load(live))
-                    self._displayed_output = True
-                    self._live_mt = mt
-                    # how often the screen took a new shape, per stage (in the log at the stage's end): the user saw
-                    # the garment move only between stages (2026-10-13); this tells it from a run
-                    self._live_n = getattr(self, '_live_n', {})
-                    self._live_n[self.k] = self._live_n.get(self.k, 0) + 1
-            except (OSError, ValueError, EOFError) as exc:
-                rejected = (self.stage_dir, str(exc))
-                if rejected != getattr(self, '_live_rejected', None):
-                    _trace('live_frame_rejected', stage=self.stage_dir, error=str(exc))
-                    self._live_rejected = rejected
-        f, n = self._progress()
-        if self.mode in LIVE_MODES:
-            self._read_held()
-        el = time.time() - self.t_start
-        stalled = self._track_frames(f)
-        # the solver needs ~10 s to start (Python, warp, kernels) before its first frame: said, not shown as frame 0
-        # (user 2026-10-13: a grab in Live did nothing for 15 s)
-        starting = self.k == 0 and not os.path.exists(self._stage_file('progress.txt'))
-        if starting:
-            self._read_session_prep()
-            self._read_kernels_built()
-        frac = None if self.mode in LIVE_MODES else self._overall(done, f, n)
-        type(self)._shown = {'frac': frac, 'starting': starting, 't_start': self.t_start}
-        quiet = 0
-        if starting:
-            try:            # only for the status line: a failure here must never stop the run
-                quiet = self._prep_quiet()
-            except Exception as exc:
-                _trace('prep_quiet_failed', error=repr(exc))
-        if starting and quiet:
-            # before its first frame a stuck solver showed only the elapsed time (Fable review
-            # REVIEW_fable_crash_audit_2026-11-22 R4)
-            MSG.set_status(props, MSG.message("Preparing has not moved for {0:.0f} s: the solver may be stuck. Stop ends it", quiet))
-        elif starting:
-            MSG.set_status(props, MSG.message("Preparing the simulation ({0:.0f} s elapsed)", el))
-        elif self._note is not None and time.time() < self._note[1]:
-            MSG.set_status(props, self._note[0])       # a few seconds: why a Ctrl+drag did nothing
-        elif stalled:
-            # the screen said "running 33 %" for as long as the solver hung in a frame (2026-11-01)
-            MSG.set_status(props, MSG.message("No new frame for {0:.0f} s after frame {1}: the solver may be stuck. Stop ends it", stalled, f))
-        elif self.mode == 'LIVE':
-            if self.info.get('settings', {}).get('fast_live'):
-                MSG.set_status(props, MSG.message("Accurate (Experimental): frame {0} ({1:.0f} s). Ctrl+drag pulls the cloth (+Alt: through cloth, Ctrl+Shift: smooth), Esc or Stop keeps it", f, el))
-            else:
-                MSG.set_status(props, MSG.message("{0}: frame {1} ({2:.0f} s). Ctrl+drag pulls the cloth (+Alt: through cloth, Ctrl+Shift: smooth), Esc or Stop keeps it", MSG.message(S.run_name('LIVE')), f, el))
-        elif self.mode == 'LOCAL':
-            MSG.set_status(props, MSG.message("Local Sim: frame {0} ({1:.0f} s). Ctrl+drag pulls the cloth (+Alt: through cloth, Ctrl+Shift: smooth), Esc or Stop keeps it", f, el))
-        else:
-            MSG.set_status(props, MSG.message("stage {0}/{1}: {2}, frame {3} of at most {4} ({5:.0f} s). On the timeline every 2nd frame", self.k + 1, len(self.info['stages']), self.info['stages'][self.k], f, n, el))
-        if self.proc.poll() is None:
-            return
-        self.log.close()
-        err = None
-        stop = None
-        self.solver_s = []
-        for k, sd in enumerate(self.stage_dirs):
-            rl = os.path.join(sd, 'run_log.json')
-            if not os.path.exists(rl):
-                err = MSG.message("stage {0} failed (see {1})", k + 1, os.path.join(sd, 'stdout.txt'))
-                from .core.gpu_failure import diagnose, out_of_memory, version_text
-                outs = [os.path.join(sd, 'stdout.txt'), os.path.join(self.info['dir'], 'solver_stdout.txt')]
-                gpu = diagnose(outs)
-                if out_of_memory(outs):
-                    err = MSG.message("The GPU ran out of memory. Close other programs that use the GPU, or turn off {1} in "
-                             "the add-on's Preferences, or make Particle Distance larger, and try again (details: {0})",
-                             os.path.join(sd, 'stdout.txt'), MSG.message(FAST_START_NAME))
-                elif gpu is not None and gpu.get('no_gpu'):
-                    err = MSG.message("No NVIDIA GPU could be used: the NVIDIA driver is missing or too old for this add-on. "
-                             "Install or update the NVIDIA driver and try again (details: {0})",
-                             os.path.join(sd, 'stdout.txt'))
-                elif gpu is not None and gpu.get('path') == 'runtime':
-                    # the extension's site-packages (Warp's headers) has no ASCII spelling: solver/compiler_paths.py
-                    err = MSG.message("The GPU could not prepare the simulation: the folder where Blender keeps its "
-                             "add-ons has characters other than English letters and digits in its path, which the "
-                             "NVIDIA compiler cannot open. Put a portable Blender (a folder named portable next to "
-                             "blender.exe) in a folder whose path has only English letters and digits, and install the "
-                             "add-on there (details: {0})", os.path.join(sd, 'stdout.txt'))
-                elif gpu is not None and gpu.get('path') == 'temp':
-                    err = MSG.message("The GPU could not prepare the simulation: the temporary folder has characters other "
-                             "than English letters and digits in its path, which the NVIDIA compiler cannot open. Set "
-                             "{1} in the add-on's Preferences to a folder whose path has only English letters and "
-                             "digits, and try again (details: {0})",
-                             os.path.join(sd, 'stdout.txt'), MSG.message(JA.WORK_LABEL))
-                elif gpu is not None and gpu.get('path') == 'cache':
-                    from .core.kernel_cache import cache_root
-                    err = MSG.message("The GPU could not prepare the simulation: the compiled-program folder {1} has "
-                             "characters other than English letters and digits in its path, which the NVIDIA compiler "
-                             "cannot open. Set the environment variable WARP_CACHE_PATH to a folder whose path has only "
-                             "English letters and digits, restart Blender and try again (details: {0})",
-                             os.path.join(sd, 'stdout.txt'), cache_root())
-                elif gpu is not None and gpu['old_driver']:
-                    err = MSG.message("The GPU could not prepare the simulation: the NVIDIA driver (CUDA {0}) is older than "
-                             "the CUDA {1} this add-on uses. Update the NVIDIA driver and try again (details: {2})",
-                             version_text(gpu['driver']), version_text(gpu['toolkit']),
-                             os.path.join(sd, 'stdout.txt'))
-                elif gpu is not None:
-                    err = MSG.message("The GPU could not prepare the simulation. This is a problem in the add-on, not in "
-                             "your PC: please send the folder {0} to the developers (details: {1})",
-                             self.info['dir'], os.path.join(sd, 'stdout.txt'))
-                else:
-                    err = _stage_failure_text(k, sd, self.proc, self.info['dir']) or err
-                break
-            log = json.load(open(rl))
-            self.solver_s.append(log['t_total'])
-            if log.get('error'):
-                frame = log.get('stopped_at')
-                if type(frame) is int and frame >= 0:
-                    stop = (k + 1, frame)
-                err = MSG.message("stage {0}: {1}", k + 1, log['error'])
-                break
-        self.proc = None
-        if getattr(self, '_handoff_failed', False):
-            err = MSG.message('Newton preload ended during startup; try Sim again')
-            stop = None
-        if err:
-            self.failed = True
-            # the frames up to the stop stay on the timeline and the place is marked, so it can be fixed by hand
-            # and continued (user 2026-10-03). Esc is a stop like any other: what ran is kept (user 2026-10-13,
-            # an Esc left nothing -- no frames, no result to Continue from)
-            by_user = self.stopped_by_user and stop is not None
-            level = {'INFO'} if by_user else {'ERROR'}
-            try:
-                self._finish(context, err, stop=stop if by_user else None)
-                if getattr(self, '_finish_failed', False):
-                    err, level = self._finish_reason, {'ERROR'}
-                elif by_user:
-                    err = stopped_status(stop, shape_kept=bool(getattr(self, '_dropped', 0)))
-                elif not keep_frames(context) and getattr(self, 'ob', None) is not None and any(
-                        m.type == 'MESH_CACHE' for m in self.ob.modifiers):
-                    # kept with the switch off: they show where it went wrong (user 2026-11-29)
-                    err = MSG.message("{0}; the frames are kept because the run failed ({1} if not needed)", err,
-                             MSG.message(DELETE_FRAMES_NAME))
-            except NoFrame as exc:
-                if getattr(self, '_finish_failed', False):
-                    err, level = MSG.message("{0} (frames not loaded: {1})", self._finish_reason, exc), {'ERROR'}
-                elif exc.undone and getattr(self, '_esc', False) and not getattr(self, '_handoff_failed', False):
-                    err, level = MSG.message("stopped before the first frame: everything is as before the press"), {'INFO'}
-                elif exc.undone:
-                    err = MSG.message("{0} before its first frame: everything is as before the press", err)
-                else:
-                    err = MSG.message("{0} (frames not loaded: {1})", err, exc)
-            except Exception as exc:
-                level = {'ERROR'}
-                err = MSG.message("{0} (frames not loaded: {1})", err, exc)
-            MSG.set_status(props, err)
-            self.report(level, err)
-            self._standby_next()
-            return
-        try:
-            self._finish(context)
-        finally:
-            self._standby_next()
-
-    def _standby_next(self):
-        # after the result is in (started earlier it took the CPU from loading it: Stop -> result +0.1 s)
-        if _session_enabled() and self.mode=='LIVE' and self.info.get('settings',{}).get('native_three'):
-            _STANDBY['used']=time.time();standby_wake()
-        elif os.environ.get('AC9_PREPARED_LIVE','0')=='1' and self.mode=='LIVE' and self.info.get('settings',{}).get('native_three'):
-            _PREPARED_TARGET.update(key=None,attempted=None,idle=0.0)
-            standby_wake()
-        else:
-            _standby_start(*getattr(self, '_standby_args', (None, None, None)))
-
-    def _finish(self, context, err=None, *, stop=None):
-        self._finish_failed, self._finish_reason = False, None
-        if getattr(self, '_control_binding', None) is not None:
-            self._garment(context)
-        d = self.info['dir']
-        fr = []
-        for k in range(len(self.info['stages'])):
-            fp_ = os.path.join(d, f"s{k + 1}", 'frames.npy')
-            if not os.path.exists(fp_):
-                break
-            try:
-                frames = np.load(fp_)
-            except (OSError, ValueError, EOFError) as exc:
-                err = MSG.message("Simulation frames could not be read: {0}", exc)
-                stop = None
-                self._finish_failed, self._finish_reason = True, err
-                self.failed = True
-                _trace('result_file_rejected', stage=k, error=str(exc))
-                break
-            accepted = 0
-            valid_shape = frames.ndim == 3 and frames.shape[1:] == (len(self.ob.data.vertices), 3)
-            if valid_shape:
-                for frame in frames:
-                    try:
-                        _valid_positions(frame, len(self.ob.data.vertices))
-                    except ValueError:
-                        break
-                    accepted += 1
-            if accepted:
-                fr.append(frames[:accepted])
-            if not valid_shape or accepted != frames.shape[0]:
-                err = MSG.message("Invalid simulation frame rejected; the preceding valid frames are kept")
-                stop = None
-                self._finish_failed, self._finish_reason = True, err
-                self.failed = True
-                _trace('result_frame_rejected', stage=k, accepted=accepted)
-                break
-        if fr and sum(max(0, len(x) - 1) for x in fr) == 0:
-            fr = []
-        if err and getattr(self, 'failed', False) and stop is None:
-            MSG.set_status(context.scene.ac9_cloth_sim, err)
-            self.report({'WARNING'}, err)
-        if not fr:
-            # failed or stopped before a first frame: nothing new to show; a Continue / Live gets its previous
-            # result back (its mesh, cache and link), so it can be continued again
-            from . import control_basis as CB
-            if hasattr(self, '_basis_before'):
-                CB.publish(context, self.ob, self._basis_before)
-            pj = getattr(self, 'prev_job', None)
-            if pj:
-                self.ob = _mesh_back(context, self.ob, pj)
-                self.ob['ac9_job'] = pj         # also with no drape cache (a pattern edit carried over)
-            elif hasattr(self, '_mk'):
-                set_positions(self.ob, self._mk[4] * .001)
-            old = os.path.join(pj, 'drape.pc2') if pj else None
-            if old and os.path.exists(old):
-                with open(old, 'rb') as f_:
-                    n_old = struct.unpack('<12siiffi', f_.read(32))[5]
-                attach_cache(context, self.ob, old, n_old)
-                self.ob['ac9_job'] = pj
-                refresh_thickness(context, self.ob)
-            if getattr(self, '_pushed', False):
-                self._undo_back = True
-                raise NoFrame(rpt("No frame was written"), undone=True)
-            raise NoFrame(rpt("No frame was written") + (rpt("; the previous result is back") if pj else ""))
-        allf = np.concatenate([fr[0]] + [x[1:] for x in fr[1:]], 0)
-        self._n_frames = len(allf) - 1
-        # every 2nd frame, and always the last (the result): with an odd count of steps the last fell off
-        allf = allf[::2] if self._n_frames % 2 == 0 else np.concatenate([allf[::2], allf[-1:]], 0)
-        # a Phase Sim from a frame: the frames before it stay on the timeline, this run's after them (user 2026-11-04:
-        # what follows the frame is replaced). Not when the mesh changed since (the old frames would not fit)
-        pf_ = self.info.get('phase_from')
-        if pf_ and pf_.get('prefix'):
-            pre_ = _pc2_frames(os.path.join(pf_['job'], 'drape.pc2'), int(pf_['prefix']), allf.shape[1])
-            if pre_ is None:
-                pf_['prefix'] = 0
-            else:
-                allf = np.concatenate([pre_, allf], 0)
-        pc2 = os.path.join(d, 'drape.pc2')
-        write_pc2(pc2, allf)
-        set_positions(self.ob, allf[-1])
-        attach_cache(context, self.ob, pc2, len(allf))
-        drop_later_done(keep=False)
-        JA.accept_result(self.ob, d, getattr(self, '_archive_lease', None))
-        from . import control_basis as CB
-        CB.adopt(context, self.ob, getattr(self, 'local', None))
-        _trace('finish_accept_begin')
-        BR.remember_run(self.ob, d)        # the last config and the pattern in the .blend (user 2026-11-22)
-        _trace('finish_record_done')
-        refresh_thickness(context, self.ob)
-        try:                    # the buttons drawn on the result (button_view.py); never the run's failure
-            BV.sync(context, store.get(context)[0], self.ob, d, allf[-1] * 1000.0)
-            ZV.sync(context, store.get(context)[0], self.ob, d, allf[-1] * 1000.0)
-        except Exception as e_:                 # noqa: BLE001
-            print("AC9 Cloth Sim buttons:", e_)
-        total = time.time() - self.t_start
-        res = dict(self.info, mode=self.mode, button=type(self)._running_button or self.button, solver_s=[round(x, 2) for x in self.solver_s], solver_total_s=round(sum(self.solver_s), 2),
-                   wall_s=round(total, 1), frames_cached=int(len(allf)), stage_steps=[int(len(x)) - 1 for x in fr])
-        from .core import watch_record as WR
-        res['watch_recording'] = WR.summarize(self.stage_dirs)
-        marked = mark_anomaly(self.ob, d, allf[-1], record=res['watch_recording'])
-        first_any = res['watch_recording']['first_any']
-        res['anomaly'] = (dict(first_any, count_in_job=res['watch_recording']['all_count'],
-                               painted=bool(marked and marked.get('painted') and first_any==res['watch_recording']['first']))
-                          if first_any else None)
-        watch_text, watch_args = WR.status(res['watch_recording'])
-        # Live keeps its last shape only: no frames to judge "still moving" by
-        res['unsettled'] = 0 if self.mode in LIVE_MODES else mark_unsettled(self.ob, fr[-1])
-        if err:
-            res['error'] = MSG.render(err)
-        self._log_stages(context, [os.path.exists(os.path.join(sd, 'run_log.json')) for sd in self.stage_dirs])
-        log(context, d, 'error' if err else 'done',
-            (tx("stopped: {0}", MSG.render(err)) if err
-             else tx("done: solver {0:.0f} s, total {1:.0f} s, the last shape kept", sum(self.solver_s), total) if self.mode in LIVE_MODES and len(allf) <= 2
-             else tx("done: solver {0:.0f} s, total {1:.0f} s, {2} frames on the timeline", sum(self.solver_s), total, len(allf)))
-            + '; ' + tx(watch_text, *watch_args)
-            + (tx("; still moving at the end: {0} vertices (red)", res['unsettled']) if res.get('unsettled') else ""),
-            solver_s=round(sum(self.solver_s), 2), wall_s=round(total, 1))
-        json.dump(res, open(os.path.join(d, 'job.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-        prefs = addon_prefs(context)
-        dropped = 0
-        # Keep Simulate Frames off: the last shape only (user 2026-10-22, 11-29) -- after a run that finished or that
-        # the user stopped (a Live ends with Esc), not after a failure (its frames show where it went wrong)
-        by_user = bool(err) and getattr(self, 'stopped_by_user', False) and stop is not None
-        # a Live that kept none (first and last only) drops them too
-        live_bare = self.mode in LIVE_MODES and len(allf) <= 2
-        if (not err or by_user) and (live_bare or not keep_frames(context)):
-            dropped = drop_frames(context, self.ob)
-        self._dropped = dropped
-        # the garment's older runs go (the latest only, user 2026-11-22), unless Keep Old Runs is on
-        _trace('finish_clean_begin')
-        BR.auto_clean(self.ob, context)    # queued to the archive's thread: never waits for the disk here
-        _trace('finish_clean_queued')
-        # the result is the garment's own vertices, written from Python with no undo step: the file stayed "saved"
-        # and closing Blender did not ask to save, so the result could be lost (found 2026-10-13 checking P1 #6).
-        # An undo step marks the file changed (and Ctrl+Z goes back to before the run). Written by _end, as the
-        # last thing the run does: what follows here and there (the result put on the adjusted shapes, the person's
-        # modifiers on again, the hidden pieces' mask) is then in the step, not a change after it
-        self._result_step = not bpy.app.background
-        if err:
-            return
-        if getattr(self, 'to_placed', False):
-            put, notes = self._to_placed(context, allf[-1])
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("done: solver {0:.0f} s; the adjusted shapes of {1} are the result (Phase Sim starts them from it)",
-                   sum(self.solver_s), ', '.join(put) or '-') + MSG.join('', ("; " + n_ for n_ in notes)))
-            self.report({'INFO'}, MSG.current_message(context.scene.ac9_cloth_sim))
-            return
-        seen = '; ' + MSG.message(watch_text, *watch_args)
-        done = (MSG.message("done: solver {0:.0f} s, total {1:.0f} s, {2} frames on the timeline (every 2nd frame of the {3} the stages ran)", sum(self.solver_s), total, len(allf), self._n_frames)
-                if not dropped else
-                MSG.message("done: solver {0:.0f} s, total {1:.0f} s, the last shape kept", sum(self.solver_s), total) if self.mode in LIVE_MODES else
-                MSG.message("done: solver {0:.0f} s, total {1:.0f} s, the last shape kept", sum(self.solver_s), total))
-        # the short line the Run panel shows (status_brief): the time and the frames, no routine notes (the whole is
-        # under Settings; user 2026-11-29: five lines of the panel)
-        brief = (MSG.message("Done: {0:.0f} s, {1} frames", total, len(allf)) if not dropped else
-                 MSG.message("Done: {0:.0f} s, the last shape kept", total))
-        state_note = self.info.get('state_resume', {})
-        if state_note.get('status') == 'rebuilt':
-            done += '; ' + MSG.message(state_note['reason'])
-        elif state_note.get('status') == 'prepared':
-            done += '; ' + MSG.message('Saved simulation state resumed')
-        if self.mode in LIVE_MODES:
-            try:
-                with open(os.path.join(self.stage_dirs[-1], 'run_log.json'), encoding='utf8') as _state_log:
-                    _saved_state = json.load(_state_log).get('checkpoint', {})
-                from .solver.native_three_contract import expected_shape_restart
-                if self.info.get('settings', {}).get('native_three') and expected_shape_restart(_saved_state):
-                    done += '; ' + MSG.message('Shape saved; Simulate restarts with new history')
-                elif _saved_state.get('status') == 'unavailable':
-                    done += '; ' + MSG.message('Simulation state was not saved; the shape was kept')
-                    brief += '; ' + MSG.message('Simulation state was not saved; the shape was kept')   # a warning: kept
-                    self.report({'WARNING'}, MSG.message('The shape was kept, but simulation state could not be saved'))
-            except (OSError, ValueError):
+                self._wm.event_timer_remove(timer)
+            except (ReferenceError, RuntimeError):
                 pass
-        MSG.set_status(context.scene.ac9_cloth_sim, done + seen, brief=brief +
-                       (seen if res['watch_recording']['count'] or res['watch_recording']['errors'] else ''))
-        self.report({'INFO'}, MSG.current_message(context.scene.ac9_cloth_sim))
+        owner, self._owner = self._owner, None
+        if owner is not None:
+            owner.abort()
+        self._run = None
+        self._mesh = self._frame = self._stage_frames = None
+        self._target = self._target_mesh = self._target_start = None
+        self._pieces = ()
 
     @PB.prepared_consumer
     def _to_placed(self, context, X, *, preparation=None):
@@ -6654,564 +5579,6 @@ class AC9_OT_SimDress(bpy.types.Operator):
             PLV.link_pairs(context, spec)  # a rejected write leaves its placement pair linked
         PLV.invalidate_shown()
         return put, notes
-
-    # ---- grab (PROVISIONAL: a first try to look at; how grabbing should feel is not decided yet)
-    _grab = None                                  # (vertex ids, grabbed point, view depth point)
-    GRAB_RADIUS = 0.02                            # m: vertices within this of the clicked point are held
-    # Alt held: the grab passes through the other cloth (the solver frees the contacts around it), to pull back
-    # cloth that has gone through cloth; a grab started with Alt holds only the piece under the mouse (user 10/25;
-    # Shift until 11/02, when Shift went to the stroke brush)
-    _through = False
-    # the stroke brush (Ctrl+Shift+drag, user 2026-11-02, DECISIONS cloth-sim-live-stroke-2026-11-02): the brush's
-    # center under the mouse and the view ray to grab.json as {"stroke": true, ...}; the solver presses the cloth
-    # around it down and carries it along as the brush moves
-    _stroke = None                                # the view the stroke started in: (region, rv3d, area)
-    _stroke_bvh = None                            # (BVH of the shown mesh, built at time.time()), rebuilt every 0.2 s
-    _stroke_id = 0                                # counts the drags: the solver carries the cloth within one only
-    _note = None                                  # (status text, shown until): a Ctrl+drag that was refused
-
-    def _grab_file(self):
-        return self._control_file('grab.json')     # read by every stage (a grab may span two)
-
-    def _write_grab(self, target):
-        try:
-            tmp = self._grab_file() + '.tmp'
-            with open(tmp, 'w') as f:
-                json.dump({'verts': self._grab[0], 'target': [float(x) for x in target],
-                       'through': self._through}, f)
-            os.replace(tmp, self._grab_file())
-        except OSError:
-            pass                                   # the solver may be reading it: the next move writes again
-
-    @staticmethod
-    def _view_at(context, event):
-        """The 3D view under the mouse: (region, region_3d, mouse in the region, area). The modal's context is where the
-        button was pressed (the sidebar), so context.region and mouse_region_x missed the cloth and the Ctrl+click
-        went on to a box select (user 2026-10-13)."""
-        for area in context.window.screen.areas:
-            if area.type != 'VIEW_3D':
-                continue
-            inside = [r for r in area.regions if r.width > 1 and r.x <= event.mouse_x < r.x + r.width
-                      and r.y <= event.mouse_y < r.y + r.height]
-            if any(r.type != 'WINDOW' for r in inside):
-                return None                       # over the sidebar / header drawn on top of the view
-            for r in inside:
-                return r, area.spaces.active.region_3d, (event.mouse_x - r.x, event.mouse_y - r.y), area
-        return None
-
-    def _seen_faces(self, context, me):
-        """Face mask (bool) of the pieces not hidden in 3D, or None when none is hidden."""
-        from . import piece_hide as PH
-        spec = store.get(context)[0]
-        hid = PH.names(context.scene, spec) if spec is not None else frozenset()
-        pa = me.attributes.get('ac9_piece')
-        if not hid or pa is None or pa.domain != 'FACE' or len(pa.data) != len(me.polygons):
-            return None
-        names = json.loads(self.ob.get('ac9_piece_names', '[]'))
-        fp = np.empty(len(me.polygons), np.int32)
-        pa.data.foreach_get('value', fp)
-        bad = np.array([i for i, n in enumerate(names) if n in hid], np.int32)
-        return ~np.isin(fp, bad)
-
-    def _grab_start(self, context, event):
-        from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
-        v = self._view_at(context, event)
-        if v is None:
-            return False
-        region, rv3d, xy, area = v
-        from . import view_visibility as VV
-        # A modal's context may still be its launch sidebar. Check the actual
-        # mouse viewport before copying vertices or building the grab BVH.
-        with context.temp_override(area=area, region=region):
-            if not VV.object_allowed(context, self.ob):
-                return False
-        mi = self.ob.matrix_world.inverted()
-        o = mi @ region_2d_to_origin_3d(region, rv3d, xy)
-        d = mi.to_3x3() @ region_2d_to_vector_3d(region, rv3d, xy)
-        me = self.ob.data
-        co = np.empty(len(me.vertices) * 3, np.float32)
-        me.vertices.foreach_get('co', co)
-        co = co.reshape(-1, 3)
-        tri = np.empty(len(me.polygons) * 3, np.int64)
-        me.polygons.foreach_get('vertices', tri)
-        # pieces hidden in 3D (piece_hide) are not grabbed: the ray goes through them to the cloth behind, and their
-        # vertices are not pulled with it (what is not seen is not moved)
-        seen = self._seen_faces(context, me)
-        T = tri.reshape(-1, 3)
-        bvh = BVHTree.FromPolygons(co.tolist(), (T if seen is None else T[seen]).tolist(), all_triangles=True)
-        hit = bvh.ray_cast(o, d)
-        if hit[0] is None:
-            return False
-        if seen is not None and hit[2] is not None:
-            hit = (hit[0], hit[1], int(np.nonzero(seen)[0][hit[2]]), hit[3])
-        p = np.array(hit[0])
-        near = np.linalg.norm(co - p, axis=1) < self.GRAB_RADIUS
-        if seen is not None:
-            ok = np.zeros(len(co), bool)
-            ok[T[seen].ravel()] = True
-            near &= ok
-        self._through = bool(event.alt)
-        pa = me.attributes.get('ac9_piece')
-        fp = None
-        if pa is not None and hit[2] is not None:
-            fp = np.empty(len(me.polygons), np.int32)
-            pa.data.foreach_get('value', fp)
-        if self._through and fp is not None:
-            # through: only the piece under the mouse; the cloth it crosses is what it has to pass (Fable 10/25 b-2)
-            mine = np.zeros(len(co), bool)
-            mine[tri.reshape(-1, 3)[fp == fp[hit[2]]].ravel()] = True
-            near &= mine
-        if fp is not None:
-            held = self._held_pieces()
-            refused = drop_held(json.loads(self.ob.get('ac9_piece_names', '[]')), held, fp, tri.reshape(-1, 3),
-                                near, hit[2])
-            if refused:
-                return refused, held[refused]
-        ids = np.nonzero(near)[0].tolist()
-        if not ids:
-            return False
-        self._grab = (ids, p, region, rv3d)
-        self._write_grab(p)
-        return True
-
-    def _stroke_at(self, context, event, start=False):
-        """Write the stroke brush's center under the mouse and the view ray to grab.json (radius and strength as
-        the panel has them now). False when no cloth is under it (a stroke going on keeps its last center)."""
-        from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
-        v = self._view_at(context, event)
-        if v is None:
-            return False
-        region, rv3d, xy, area = v
-        if start:
-            from . import view_visibility as VV
-            with context.temp_override(area=area, region=region):
-                if not VV.object_allowed(context, self.ob):
-                    return False
-        now = time.time()
-        if start:
-            self._stroke_id += 1
-        if start or self._stroke_bvh is None or now - self._stroke_bvh[1] > 0.2:
-            me = self.ob.data                     # the shown frame follows the solver: the BVH follows it
-            co = np.empty(len(me.vertices) * 3, np.float32)
-            me.vertices.foreach_get('co', co)
-            tri = np.empty(len(me.polygons) * 3, np.int64)
-            me.polygons.foreach_get('vertices', tri)
-            self._stroke_bvh = (BVHTree.FromPolygons(co.reshape(-1, 3).tolist(), tri.reshape(-1, 3).tolist(),
-                                                     all_triangles=True), now)
-        mi = self.ob.matrix_world.inverted()
-        ray = (mi.to_3x3() @ region_2d_to_vector_3d(region, rv3d, xy)).normalized()
-        hit = self._stroke_bvh[0].ray_cast(mi @ region_2d_to_origin_3d(region, rv3d, xy), ray)
-        if hit[0] is None:
-            return False
-        props = context.scene.ac9_cloth_sim
-        try:
-            tmp = self._grab_file() + '.tmp'
-            with open(tmp, 'w') as f:
-                json.dump({'stroke': True, 'id': self._stroke_id, 'center': [float(x) for x in hit[0]], 'view': [float(x) for x in ray],
-                           'radius': float(props.stroke_radius) / 1000.0,
-                           'strength': float(props.stroke_strength)}, f)
-            os.replace(tmp, self._grab_file())
-        except OSError:
-            pass                                   # the solver may be reading it: the next move writes again
-        if start:
-            self._stroke = (region, rv3d, area)
-        return True
-
-    def _held_pieces(self):
-        """The pieces that do not move in this Live now, {name: why}: 'frozen' (as the panel has them now, the
-        params written last), 'ghost' (the stage's config), 'outside' (a Local Sim's pieces not picked) and 'sewing'
-        (held while a re-placed piece is sewn on)."""
-        try:
-            cfg = json.load(open(os.path.join(getattr(self, 'stage_dir', ''), 'config.json'), encoding='utf-8'))
-        except (OSError, ValueError):
-            cfg = {}
-        fz = (self._params or {}).get('frozen')
-        if fz is None:
-            fz = cfg.get('frozen_pieces') or []
-        held = {n: 'frozen' for n in fz}
-        held.update({n: 'ghost' for n in cfg.get('ghost_pieces') or []})
-        # held still while a re-placed piece is sewn on (Freeze Garment While Sewing): let go once it is sewn
-        held.update({n: 'sewing' for n in type(self).held_pieces() if n not in held})
-        act = cfg.get('active_pieces')
-        if act:
-            names = json.loads(self.ob.get('ac9_piece_names', '[]'))
-            held.update({n: 'outside' for n in names if n not in act and n not in held})
-        return held
-
-    def _grab_move(self, context, event):
-        from bpy_extras.view3d_utils import region_2d_to_location_3d
-        region, rv3d = self._grab[2], self._grab[3]
-        mw = self.ob.matrix_world
-        tgt = region_2d_to_location_3d(region, rv3d, (event.mouse_x - region.x, event.mouse_y - region.y),
-                                       mw @ Vector(self._grab[1]))
-        self._write_grab(mw.inverted() @ tgt)
-
-    _params = None                                # the live params last written (recipe.live_params)
-
-    def _write_params(self, context):
-        """Live: the fold angles, seams switched off, pieces held, elastics and gravity as the spec and the panel
-        have them now, to the job's params.json when they changed (the solver eases each change in)."""
-        spec = store.get(context)[0]
-        if spec is None:
-            return
-        props = context.scene.ac9_cloth_sim
-        try:
-            # nothing to land on (job no_support): gravity stays off, whatever the switch says (user 2026-11-10)
-            p = recipe.live_params(spec, self.info['names'],
-                                   (props.local_gravity if self.mode == 'LOCAL' else props.live_gravity)
-                                   and not self.info.get('no_support'),
-                                   active_pieces=self.local)
-        except ValueError:                         # an End Taper the pattern cannot take yet: the rest goes on
-            return
-        if p.get('fold_terminal'):
-            # the tapers this run can take (2026-11-01: one the solver refuses stopped the run where it was): the
-            # stage's own checks (recipe.fit_terminal), and only on lines the run was meshed with
-            if getattr(self, '_live_cfg', None) is None:
-                try:
-                    self._live_cfg = json.load(open(os.path.join(self.stage_dirs[0], 'config.json'), encoding='utf-8'))
-                except (OSError, ValueError, IndexError):
-                    self._live_cfg = {}
-            c0 = self._live_cfg
-            had = set(c0.get('fold_deg') or {}) | set((c0.get('experimental_fold_terminal') or {}).get('lines', {}))
-            c_ = dict(c0, experimental_fold_terminal=p['fold_terminal'], fold_deg=p['fold'],
-                      fold_ramp=json.loads(json.dumps(c0.get('fold_ramp'))) if c0.get('fold_ramp') else None)
-            c_ = {k_: v_ for k_, v_ in c_.items() if v_ is not None}
-            out = recipe.fit_terminal(c_, meshed=had)     # a ramp running now keeps its pieces
-            p['fold_terminal'] = c_.get('experimental_fold_terminal')
-            if out and out != getattr(self, '_taper_said', None):
-                self._taper_said = out
-                self.report({'WARNING'}, MSG.message("End Taper not used this run on {0}: the fold there is held another way",
-                                            MSG.join(', ', (k_.replace('|', ' ') for k_ in sorted(out)))))
-        if p == self._params:
-            return
-        self._seam_fold_wait(p)
-        try:
-            f_ = self._control_file('params.json')
-            with open(f_ + '.tmp', 'w', encoding='utf-8') as fo:
-                json.dump(p, fo)
-            os.replace(f_ + '.tmp', f_)
-            self._params = p
-        except OSError:
-            pass                                   # the solver may be reading it: the next tick writes again
-
-    _seam_base = None                             # the seams' folds and Turns as this run began (first params)
-    _seam_said = None
-
-    def _seam_fold_wait(self, p):
-        """A warning when a seam's fold is changed that this run cannot take (user 2026-11-22): a seam not folded
-        when the run began (no fold hinges in the solver), switched off then, or its Turns changed. It takes effect
-        at the next run. Said once per state."""
-        sf, st = p.get('seam_fold') or {}, p.get('seam_turn') or {}
-        if self._seam_base is None:
-            self._seam_base = (dict(sf), dict(st))
-            return
-        live = self.live_seam_folds()
-        b_sf, b_st = self._seam_base
-        wait = sorted(k for k in set(sf) | set(b_sf)
-                      if abs(sf.get(k, 0.0) - b_sf.get(k, 0.0)) > 1e-6 and k not in live
-                      or k in live and sf.get(k, 0.0) and st.get(k) != b_st.get(k))
-        if wait and wait != self._seam_said:
-            self.report({'WARNING'}, MSG.message("Seam fold on {0}: takes effect at the next run (this run began without it)",
-                                        MSG.join(', ', wait)))
-        self._seam_said = wait
-
-    _release = None                               # grab file still to remove (Windows refuses while it is read)
-
-    def _grab_end(self):
-        self._grab = None
-        self._stroke = None
-        self._release = self._grab_file()
-        self._try_release()
-
-    def _try_release(self):
-        if self._release is None:
-            return
-        try:
-            if os.path.exists(self._release):
-                os.remove(self._release)
-            if os.environ.get('AC9_SIM_DEBUG_EVENTS'):
-                with open(os.path.join(self.info['dir'], 'events.txt'), 'a') as f_:
-                    f_.write(f"released {self._release} exists={os.path.exists(self._release)}" + chr(10))
-            self._release = None
-        except OSError as exc:
-            if os.environ.get('AC9_SIM_DEBUG_EVENTS'):
-                with open(os.path.join(self.info['dir'], 'events.txt'), 'a') as f_:
-                    f_.write(f"release failed {exc}" + chr(10))
-
-    def _stop_key(self, event):
-        """The play key (live_key, the add-on preference) stops Simulate as Esc does, wherever the mouse is: the
-        modal gets every key first while it runs. Live only; a Phase Sim stops with Esc or its button."""
-        if self.mode not in LIVE_MODES:
-            return False
-        from . import live_key as LK
-        return LK.is_stop_key(event)
-
-    def cancel(self, context):
-        if getattr(type(self), '_active_instance', None) is self:
-            _stop_on_load()
-
-    def modal(self, context, event):
-        # an exception here would end the modal with the solver still running and the garment half replaced:
-        # stop it and end as a failed run does (2026-11-01)
-        try:
-            return self._modal(context, event)
-        except Exception as exc:                                  # noqa: BLE001
-            import traceback
-            traceback.print_exc()
-            if self.proc is not None:
-                _stop_or_retire(self.proc, self.stage_dirs[max(self.k, 0):])
-                self.proc = None
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped: {0}", exc))
-            try:
-                self._finish(context, MSG.current_message(context.scene.ac9_cloth_sim))
-            except Exception:                                     # noqa: BLE001
-                pass
-            return self._end(context, {'CANCELLED'})
-
-    def _modal(self, context, event):
-        if getattr(self, '_abandoned', False):
-            return {'CANCELLED'}
-        # no undo / redo while it runs: the run swapped the garment's mesh after its "before" step and writes its
-        # result step at the end; a step back in between frees what this operator holds (it was passed on with
-        # every other key). The key is taken and one line says to stop first. The Edit menu's Undo is not a key
-        # and still gets through (_garment covers that).
-        if UG.is_undo_event(context, event):
-            self.report({'INFO'}, MSG.message("Stop the simulation (Esc) before undo"))
-            return {'RUNNING_MODAL'}
-        if getattr(self, '_pending_stop', None) is not None:
-            type(self)._running_t = time.time()
-            type(self)._stop_req = False
-            if event.type != 'TIMER':
-                # the play key pressed again while it stops is taken too, not passed on to start the playback
-                return {'RUNNING_MODAL'} if event.type == 'ESC' or self._stop_key(event) else {'PASS_THROUGH'}
-            self._try_release()
-            if not self._pending_stop.poll():
-                if self._pending_stop.error:
-                    # Keep ownership and show the actual OS error; a later exit is still reaped normally.
-                    MSG.set_status(context.scene.ac9_cloth_sim, self._pending_stop.error)
-                return {'RUNNING_MODAL'}
-            self._pending_stop = None
-            try:
-                self._poll(context)
-            except Exception as exc:
-                self.proc = None
-                MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped, but the frames were not loaded: {0}", exc))
-                return self._end(context, {'CANCELLED'})
-            return self._end(context, {'CANCELLED'} if self.failed else {'FINISHED'})
-        if event.type in ('LEFTMOUSE',) and os.environ.get('AC9_SIM_DEBUG_EVENTS'):
-            with open(os.path.join(self.info['dir'], 'events.txt'), 'a') as f_:
-                f_.write(f"{event.type} {event.value} ctrl={event.ctrl} grab={self._grab is not None}" + chr(10))
-        # grabbing is Live's only: Dress / Continue run fixed stages and the screen follows them only every few
-        # frames, so a grab there could not be aimed (user 2026-10-13, "an operation design that does not hold")
-        if (self.mode in LIVE_MODES and self.proc is not None and event.type == 'LEFTMOUSE' and event.ctrl
-                and event.shift and event.value == 'PRESS'):
-            if self.info.get('settings', {}).get('fast_live') and os.environ.get('AC9_TEST_FAST_E6', '1') == '0':   # tests only
-                self.report({'WARNING'}, MSG.message("Ctrl+Shift+drag (smooth) needs the usual solver: AC9 Fast Live leaves it out"))
-                return {'RUNNING_MODAL'}
-            if self._stroke_at(context, event, start=True):
-                return {'RUNNING_MODAL'}
-            if self._view_at(context, event) is not None:
-                self.report({'INFO'}, MSG.message("Ctrl+Shift+drag: no cloth under the mouse"))
-                return {'RUNNING_MODAL'}
-        if (self.mode in LIVE_MODES and self.proc is not None and event.type == 'LEFTMOUSE' and event.ctrl
-                and event.value == 'PRESS'):
-            got = self._grab_start(context, event)
-            if isinstance(got, tuple):
-                piece, why = got
-                if why == 'outside':
-                    msg = MSG.message("{0} is not in this Local Sim: Ctrl+drag does not move it", piece)
-                    hint = msg
-                elif why == 'ghost':
-                    msg = MSG.message("{0} is not touched by the cloth: Ctrl+drag does not move it", piece)
-                    hint = msg
-                elif why == 'sewing':
-                    msg = MSG.message("{0} is frozen until the piece is sewn on: Ctrl+drag does not move it", piece)
-                    hint = msg
-                else:
-                    msg = MSG.message("{0} is frozen: Ctrl+drag does not move it", piece)
-                    hint = MSG.message("{0} is frozen: Ctrl+drag does not move it (set it Active to pull it)", piece)
-                self.report({'WARNING'}, hint)
-                self._note = (msg, time.time() + 4.0)
-                return {'RUNNING_MODAL'}
-            if got:
-                return {'RUNNING_MODAL'}
-            if self._view_at(context, event) is not None:
-                # a miss over the viewport is not passed on: it would start a box select
-                self.report({'INFO'}, MSG.message("Ctrl+drag: no cloth under the mouse"))
-                return {'RUNNING_MODAL'}
-        if self._grab is not None:
-            if event.type == 'MOUSEMOVE':
-                self._grab_move(context, event)
-                return {'RUNNING_MODAL'}
-            if event.type in ('LEFT_ALT', 'RIGHT_ALT') and event.value in ('PRESS', 'RELEASE'):
-                self._through = event.value == 'PRESS'
-                self._grab_move(context, event)
-                return {'RUNNING_MODAL'}
-            if event.type == 'LEFTMOUSE' and event.value == 'RELEASE':
-                self._grab_end()
-                return {'RUNNING_MODAL'}
-        if self._stroke is not None:
-            if event.type == 'MOUSEMOVE':
-                self._stroke_at(context, event)
-                return {'RUNNING_MODAL'}
-            if event.type == 'LEFTMOUSE' and event.value == 'RELEASE':
-                self._grab_end()
-                return {'RUNNING_MODAL'}
-        type(self)._running_t = time.time()
-        if (event.type == 'ESC' and event.value == 'PRESS') or self._stop_key(event) or type(self)._stop_req:
-            type(self)._stop_req = False
-            self._esc = True
-            waiting=getattr(self,'_prepared_wait',None)
-            if waiting is not None:
-                waiting.cancel();_retire_prepared(waiting.candidate)
-                self._prepared_wait=None;self.proc=None
-                _PRELOAD.update(state='idle',completed=0)
-                self._deferred_start=self._fallback_launch
-            if self.proc is not None:
-                # Live ends here as its normal end (the solver writes its frames, no error); a staged run keeps
-                # the frames that ran, the stopped stage's too
-                if self._grab is not None or self._stroke is not None:
-                    self._grab_end()
-                if self.mode not in LIVE_MODES:
-                    self.stopped_by_user = True
-                try:
-                    between = self.k > 0 and not os.path.exists(self._stage_file('progress.txt'))
-                    # before the run's first frame (a second press of Live while it is starting): the solver has not
-                    # reached the stop file and a kill loses no frame -- killed at once, not after 5 s (2026-11-15).
-                    # Native 3 writes these two in its runtime folder (_stage_file) while it runs
-                    first = (self.k == 0 and self._progress()[0] == 0
-                             and not os.path.exists(self._stage_file('live.npy')))
-                    self._pending_stop = PendingStop(self.proc, self.stage_dirs[self.k:],
-                                                     frame_s=getattr(self, '_frame_s', None),
-                                                     min_s=0.0 if first else STAGE_START_S if between else STUCK_MIN_S,
-                                                     activity=self._prep_activity)
-                    MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopping..."))
-                    return {'RUNNING_MODAL'}
-                except Exception as exc:
-                    self.proc = None
-                    MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped, but the frames were not loaded: {0}", exc))
-                    return self._end(context, {'CANCELLED'})
-                return self._end(context, {'CANCELLED'} if self.failed else {'FINISHED'})
-            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped before the solver started"))
-            if getattr(self, '_deferred_start', None):
-                self._deferred_start = None
-                self.log.close()
-                try:
-                    self._finish(context, MSG.current_message(context.scene.ac9_cloth_sim))
-                except NoFrame as exc:
-                    if exc.undone:
-                        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message(
-                            "stopped before the first frame: everything is as before the press"))
-                except Exception:
-                    pass
-            return self._end(context, {'CANCELLED'})
-        if event.type == 'TIMER':
-            self._try_release()
-            if self.mode in LIVE_MODES and self.proc is not None:
-                self._write_params(context)
-            try:
-                self._poll(context)
-            except Exception as exc:
-                if self.proc is not None:
-                    _stop_or_retire(self.proc, self.stage_dirs[self.k:])
-                    self.proc = None
-                MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped: {0}", exc))
-                self.report({'ERROR'}, MSG.current_message(context.scene.ac9_cloth_sim))
-                return self._end(context, {'CANCELLED'})
-            for a in context.screen.areas:
-                a.tag_redraw()
-            if self.proc is None and not getattr(self, '_deferred_start', None):
-                return self._end(context, {'CANCELLED'} if self.failed else {'FINISHED'})
-        return {'PASS_THROUGH'}
-
-    def _resume(self, context):
-        """The person's modifiers on again (pause_modifiers), said on the status line."""
-        try:
-            n = resume_modifiers(bpy.data.objects.get(self.ob_name))
-        except Exception:
-            n = 0
-        if n:
-            MSG.append_status(context.scene.ac9_cloth_sim, MSG.message(" ({0} modifier(s) of yours on again)", n))
-
-    def _end(self, context, r):
-        _trace('frontend_end_begin', job=self.info['dir'])
-        _session_reserve(False)
-        waiting=getattr(self,'_prepared_wait',None)
-        if waiting is not None:
-            waiting.cancel();_retire_prepared(waiting.candidate);self._prepared_wait=None
-        drop_later_done(keep=True)
-        self._release_native_io()
-        if getattr(self, 'log', None) is not None:
-            self.log.close()
-        self._archive_result(context)
-        _trace('frontend_end_result_archived', job=self.info['dir'])
-        self._resume(context)
-        back = getattr(self, '_undo_back', False)
-        if back:
-            self._undo_back = False
-            undo_to_before(MSG.capture_status(context.scene.ac9_cloth_sim))
-        cls = type(self)
-        cls._active_instance = cls._active_timer = cls._active_wm = cls._active_window = None
-        cls._running_mode, cls._running_t, cls._stop_req, cls._proc, cls._stage_dirs = None, 0.0, False, None, ()
-        cls._shown = {}
-        cls._prep = {}
-        cls._built = 0
-        cls._held = ()
-        cls._running_button = None
-        from . import display_state
-        display_state.apply(context, store.get(context)[0])
-        # Adoption occurs while the solver still owns the display. Reproject
-        # controls only after that owner has released it, before the result's
-        # undo snapshot is committed (saving during Live must not do this).
-        from . import piece_move
-        current = garment(store.get(context)[0])
-        if current is not None:
-            piece_move.adopted(context, current)
-        cls._running_job = None
-        # Queue finished-size measurement now; a later Start must not pay for
-        # the prior result from a depsgraph update during its preparation.
-        from . import measure_tool
-        measure_tool._auto_garment(context.scene)
-        if self._timer is not None:
-            context.window_manager.event_timer_remove(self._timer)
-            self._timer = None
-        if getattr(self, '_result_step', False):
-            self._result_step = False
-            if not back:                                  # a run undone to its start writes no result
-                try:
-                    UG.push("AC9 Cloth Sim result")
-                except RuntimeError:
-                    pass
-        _trace('frontend_end_complete', job=self.info['dir'])
-        return r
-
-    def _archive_result(self, context):
-        lease = getattr(self, '_archive_lease', None)
-        if lease is None:
-            return
-        lease['gui_complete'] = bool(getattr(self, 'log', None) is None or self.log.closed)
-        job, name = self.info['dir'], self.ob_name
-        epoch, uid = JA._EPOCH, self.ob.session_uid
-        request = JA.capture(job, name)
-        if request is None:
-            return
-        def finished(released):
-            # The lease callback may outlive this operator, Undo or file load.
-            obj = bpy.data.objects.get(name)
-            apply = (epoch == JA._EPOCH and obj is not None and obj.session_uid == uid
-                     and obj.get('ac9_job') == job)
-            try:
-                if not released:
-                    raise ValueError('The simulation writer has not released its working files')
-                JA.finish(bpy.context, job, name, lease, request=request)
-            except (OSError, ValueError) as exc:
-                if apply:
-                    MSG.append_status(bpy.context.scene.ac9_cloth_sim, '; ' + MSG.message('The result could not be saved: {0}', MSG.exception_message(exc)))
-        if lease['writer_released']:
-            finished(True)
-        else:
-            lease['_after_release'] = finished
-
 
 class AC9_OT_SimEditFrame(bpy.types.Operator):
     """Make the frame on screen the garment's shape and go into Sculpt Mode (or Edit Mode) to fix it by hand; Simulate then goes on from it. Ctrl+Z puts the frames back"""
@@ -8036,14 +6403,9 @@ class AC9ClothSimPreferences(bpy.types.AddonPreferences):
         default=False, update=_latency_changed)
 
     def draw(self, context):
-        from . import distribution
-        distribution.draw(self.layout, context)
-        self.layout.prop(self, "newton_python")
-        self.layout.prop(self, "simulation_work_dir")
         self.layout.row().prop(self, "default_unit", expand=True)
         self.layout.prop(self, "keep_frames")
         self.layout.prop(self, "keep_old_runs")
-        self.layout.prop(self, "fast_start")
         self.layout.prop(self, "show_hints")
         self.layout.prop(self, "cursor_notes")
         self.layout.prop(self, "experimental")
@@ -8184,8 +6546,9 @@ def register():
     BR.register()
     for c in CLASSES:
         bpy.utils.register_class(c)
-    if _stop_on_load not in bpy.app.handlers.load_pre:
-        bpy.app.handlers.load_pre.append(_stop_on_load)
+    for handlers in (bpy.app.handlers.load_pre, bpy.app.handlers.undo_pre, bpy.app.handlers.redo_pre):
+        if _stop_on_load not in handlers:
+            handlers.append(_stop_on_load)
     for h in [h for h in bpy.app.handlers.undo_post if getattr(h, '__name__', '') == '_drop_missing_cache']:
         bpy.app.handlers.undo_post.remove(h)
     bpy.app.handlers.undo_post.append(_drop_missing_cache)
@@ -8194,23 +6557,21 @@ def register():
     bpy.app.handlers.load_post.append(_relink_jobs)
     for h in [h for h in bpy.app.handlers.load_post if getattr(h, '__name__', '') == '_wake_on_load']:
         bpy.app.handlers.load_post.remove(h)
-    bpy.app.handlers.load_post.append(_wake_on_load)
-    _ensure_preload_timer()
     _migrate_keep_frames()
 
 
 def unregister():
+    _stop_on_load()
     JA.unregister()
     BR.unregister()
-    # Stop or transfer the active child before removing its RNA and event timer.
-    _stop_on_load()
     for h in [h for h in bpy.app.handlers.load_post if getattr(h, '__name__', '') == '_wake_on_load']:
         bpy.app.handlers.load_post.remove(h)
     for t in (_wake_now, _standby_idle, _watch_run_window, _preload_tick):
         if bpy.app.timers.is_registered(t):
             bpy.app.timers.unregister(t)
-    for h in [h for h in bpy.app.handlers.load_pre if getattr(h, '__name__', '') == '_stop_on_load']:
-        bpy.app.handlers.load_pre.remove(h)
+    for handlers in (bpy.app.handlers.load_pre, bpy.app.handlers.undo_pre, bpy.app.handlers.redo_pre):
+        if _stop_on_load in handlers:
+            handlers.remove(_stop_on_load)
     for h in [h for h in bpy.app.handlers.load_post if getattr(h, '__name__', '') == '_relink_jobs']:
         bpy.app.handlers.load_post.remove(h)
     for h in [h for h in bpy.app.handlers.undo_post if getattr(h, '__name__', '') == '_drop_missing_cache']:

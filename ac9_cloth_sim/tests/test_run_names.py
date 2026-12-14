@@ -94,8 +94,8 @@ class RunNames(unittest.TestCase):
     def test_run_panel_button_reads_the_table(self):
         out = []
         UI.draw_run(_Layout(out), bpy.context, status=False)
-        live = [t for i, t, op in out if i == "ac9_cloth_sim.dress" and getattr(op, 'mode', None) == 'LIVE']
-        self.assertEqual(live, [NAME])
+        simulate = [t for i, t, op in out if i == "ac9_cloth_sim.update_3d"]
+        self.assertEqual(simulate, [NAME])
 
     def test_play_key_reads_the_table(self):
         self.assertEqual(LK.LIVE_NAME, S.PLAY_KEY_NAME)

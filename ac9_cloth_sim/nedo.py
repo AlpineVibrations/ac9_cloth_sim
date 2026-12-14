@@ -260,7 +260,7 @@ def _cloth_material(cfg, names, vertex_pieces, face_pieces):
 class NedoRun:
     """Step an AC9 sewing plan on Blender's main thread and read full world-meter frames."""
 
-    def __init__(self, installation, mesh, stages, *, body=None, obstacles=(), floor=False,
+    def __init__(self, installation, mesh, stages, *, body=None, obstacles=(), obstacle_meshes=(), floor=False,
                  depsgraph=None, pin_vertices=(), stitch_seams=None):
         self._installation = installation
         self._mesh = mesh
@@ -281,6 +281,8 @@ class NedoRun:
 
         self._body = body
         self._obstacles = tuple(ob for ob in obstacles if ob != body)
+        self._obstacle_meshes = tuple(_ColliderSurface(name, co * 0.001, tri)
+                                      for name, co, tri in obstacle_meshes if len(tri))
         self._floor = (_ColliderSurface('floor', np.array([(-5, -5, 0), (5, -5, 0), (5, 5, 0), (-5, 5, 0)]),
                                         np.array([(0, 1, 2), (2, 3, 0)])) if floor else None)
         surfaces = self._surfaces(depsgraph, ())
@@ -297,7 +299,9 @@ class NedoRun:
             if self._stitch_seams is None and any('seam' in row for row in cfg.get('stitch_delay', ())):
                 raise MSG.error(NedoRunError, "NeDO needs seam IDs for this sewing plan.")
             unsupported = [field for field in ('lay', 'fold_deg', 'fold_ramp', 'fold_turn', 'iron',
-                           'carry_to_seam', 'elastic', 'ease', 'layer_order', 'temp_stitches', 'mirror_map')
+                           'carry_to_seam', 'elastic', 'ease', 'layers', 'layer_order', 'temp_stitches',
+                           'mirror_map', 'attach', 'seam_paths', 'bind_verts', 'one_layer', 'stack_under',
+                           'strengthen_pieces', 'watch')
                            if cfg.get(field)]
             if cfg.get('seam_bend', {}).get('rest_deg_seams'):
                 unsupported.append('seam fold angles')
@@ -329,7 +333,9 @@ class NedoRun:
                 raise MSG.error(NedoRunError, "The NeDO start contains a collapsed cloth triangle.")
 
     def _surfaces(self, depsgraph, arms):
-        surfaces = [self._floor] if self._floor is not None else []
+        surfaces = list(self._obstacle_meshes)
+        if self._floor is not None:
+            surfaces.append(self._floor)
         if self._body is not None:
             surfaces.append(_ColliderSurface.read('body', self._body, depsgraph, arms))
         surfaces.extend(_ColliderSurface.read(f'obstacle-{i}', obj, depsgraph, ())
@@ -343,6 +349,14 @@ class NedoRun:
     @property
     def stage_label(self):
         return None if self.finished else self._stages[self.stage_index][0]
+
+    @property
+    def stage_lengths(self):
+        return tuple(int(cfg['frames']) for _label, cfg in self._stages)
+
+    @property
+    def stages(self):
+        return tuple(self._stages)
 
     def _enter_stage(self):
         cfg = self._stages[self.stage_index][1]

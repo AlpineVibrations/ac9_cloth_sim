@@ -381,10 +381,14 @@ def build_stages(spec, names, rings, pattern_path, crop, h, st, extras=None, pre
 def build_nedo_stages(spec, names, rings, h, settings, *, hand=()):
     """Plan NeDO stages from resolved AC9 settings and the prepared mesh's piece names."""
     kind, stages = build_stages(spec, names, list(rings), None, None, h, dict(settings), hand=hand)
+    configure_nedo_materials(stages, spec, names, h, settings)
+    return kind, stages
+
+
+def configure_nedo_materials(stages, spec, names, h, settings):
     pieces = (fabric.solver_pieces(spec, names, settings['weight_gsm'], settings['bending_uNm'])
               if settings['physical'] else {})
     for _label, cfg in stages:
         # Read the stage after preset overrides. Reuse the mesh-independent rigidity where specified.
         cfg['nedo_bending_nm'] = (cfg.get('mi') or {}).get('D', cfg['edge_ke'] * recipe.C_HEX * h * 0.001)
         cfg.setdefault('fabric_pieces', pieces)
-    return kind, stages

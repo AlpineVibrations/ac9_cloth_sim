@@ -44,6 +44,14 @@ Install the platform or NumPy ZIP from the [NeDO 1.6.2 release](https://github.c
 
 The material transfer uses NeDO's cotton preset as the reference for AC9 Cotton Poplin. Density is in kg/m². Warp and weft contribute to area stiffness, and their geometric mean combines with shear for the isotropic stretch term. Bending uses elastic rigidity scaled relative to Poplin. Per-piece fabric and interlining affect vertex mass, face stiffness and hinge bending. Stitch delays control when pairs enter the model. NeDO uses one stiffness ramp per stage and zero-length stitch targets. An active seam still wider than 3 mm before gravity or at the end of the run raises an error with the piece names, stage and gap. Fold angles and other unsupported stage controls raise an error before stepping.
 
+## N4 Simulate in Blender
+
+The **Simulate** button and its shortcut start the staged NeDO run. Blender advances one solver frame per modal timer tick. **Stop** and Esc cancel between frames. The placed pieces or previous garment stay on screen while the run advances. AC9 publishes the final mesh only after all stages succeed. Cancellation, a solver error, a deleted input or a file change releases the active run and discards its unpublished output.
+
+AC9 samples the chosen body and Collision objects on Blender's main thread. It reads other AC9 garments at their displayed shape and keeps their caches intact. Simulate leaves the scene frame range and current frame in place. **Keep Simulate Frames** records stage arrays and a PC2 file alongside the result. Timeline playback and cache recovery are covered by N5. Live interaction and Local Sim report that they are unavailable.
+
+Run [the N4 Blender test](../ac9_cloth_sim/tests/test_nedo_simulate.py) in a disposable profile. It invokes the operator behind the actual Simulate and Stop buttons with two 140 mm panels on a synthetic shoulder collider. Blender 5.3.0 on macOS ARM64 with NeDO 1.6.2 closed the 20 mm gap to 0.007 mm on the native backend and 0.009 mm on NumPy. The cloth dropped by an average of about 64 mm and cleared the floor by more than 1.9 mm on both backends. The modal test checks that cancellation, solver failure, deletion, file load and unregister leave no active run or unpublished result. A process-launch audit and a second NeDO cloth object check solver and scene isolation.
+
 ## CLT work order
 
 Paths are relative to `ac9_cloth_sim/` unless otherwise indicated. Each task includes its own tests. Use a temporary Blender profile and load AC9 from source through N8. N4 is the first end-to-end milestone. From that point, disable every legacy launch path, including automatic preloading. Give a clear message for controls still being ported. Use installed AC9 ZIPs for N9 and N10.

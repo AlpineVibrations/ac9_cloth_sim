@@ -80,54 +80,6 @@ def view_text_origin(context, top=150):
     return int(x + 24 * scale), int(y)
 
 
-# the steps of a run's own preparation, as the bar names them
-PREP_PHASES = {'imports': "Loading the solver", 'device': "Starting the GPU", 'model': "Building the cloth",
-               'kernels': "Preparing the compute programs"}
-
-
-def draw_solver_preload(layout, context, running=False):
-    """A cached preload snapshot; the timer owns all I/O and compatibility checks. Always exactly one row (user
-    2026-12-01: a bar that came and went moved everything under it up and down, and it only ever showed 0 % or
-    done): Preparing... / Ready in words, the failure or GPU wait when so, and an empty row otherwise (nothing to
-    prepare, released after idling). While a run goes the same row shows the run's own progress (_draw_run_progress):
-    the bar that showed up under the buttons at the press moved the panel too."""
-    from . import dress as D
-    if running:
-        _draw_run_progress(layout, D)
-        return
-    state = D.solver_preload_status()['state']
-    if state == 'loading':
-        layout.label(text=tx('Preparing the simulation...'), icon='SORTTIME')
-    elif state == 'ready':
-        layout.label(text=tx('Simulation ready'), icon='CHECKMARK')
-    elif state == 'failed':
-        layout.label(text=tx('Solver preload failed (Sim still starts)'), icon='ERROR')
-    elif state == 'gpu_wait':
-        layout.label(text=tx('Waiting for GPU memory'), icon='INFO')
-    else:
-        layout.label(text="", translate=False)
-
-
-def _draw_run_progress(layout, D):
-    """The one row while a run goes: the compute programs built so far (a first run on this PC), the run's own
-    preparation step in words (it only jumps between steps), the run's share done as a bar, else an empty row."""
-    run = D.AC9_OT_SimDress.running()
-    shown = D.AC9_OT_SimDress._shown if run else {}
-    prep = D.run_preparing() if run else None
-    built = D.run_kernels_built() if prep is not None else 0
-    if built:
-        # the modules built so far move the bar, which otherwise held at one step for the whole wait
-        from .core import kernel_cache as KC
-        layout.progress(factor=min(built / KC.EXPECTED_MODULES, 0.97), type='BAR',
-                        text=tx("Building the compute programs for this PC ({0})", built))
-    elif prep is not None and prep[1] is not None:
-        phase = prep[1][2]
-        layout.label(text=tx(PREP_PHASES.get(phase, PREP_PHASES['imports'])), icon='SORTTIME')
-    elif shown.get('frac') is not None and not shown.get('starting'):
-        layout.progress(factor=shown['frac'], type='BAR', text=tx("{0:.0f} % of the run", shown['frac'] * 100))
-    else:
-        layout.label(text="", translate=False)
-
 # While Simulate or Local Sim runs, only the values it reads as it runs take effect at once (core/recipe.live_params,
 # solver _live_apply): gravity, an internal line's fold angle / direction / end taper, a folded seam's fold angle /
 # direction (the seams folded when the run began, user 2026-11-22), a seam's On / Off, a piece's
@@ -154,50 +106,19 @@ def live_icon(live):
 
 
 def draw_run(layout, context, status=True):
-    """The run buttons, one place (user 2026-10-14, REVIEW_fable_run_buttons_2026-10-14): Simulate (dresses in
-    stages and stops; goes on from the result) and Live (from the shape on screen until stopped, Ctrl+drag pulls),
-    then Reset (back to the adjusted shapes: the selected pieces, or the whole garment) and Fix This Frame / Back to
-    Frames. While a run goes the button that started it reads Stop (pressing it again stops as Esc does) and the
-    others are off. Drawn by the Tool tab's AC9 Run (tool_tab.py; user 2026-10-20: the only place in the new
-    layout). status: the run's state under the buttons (draw_run_status)."""
+    """Draw the staged Simulate button and the garment result controls."""
     from . import dress as D
     run = D.AC9_OT_SimDress.running()
-    btn = D.AC9_OT_SimDress.running_button()
     p = context.scene.ac9_cloth_sim
-    # Phase Sim only with Experimental Features on (user 2026-11-12, 0.2.0:
-    # Simulate at the center for a first user); a run started elsewhere still shows its Stop
-    exp = D.experimental(context)
-    L = btn in ('LIVE', 'LOCAL')
-    # Kept short (user 2026-11-17, REVIEW_fable_run_panel_location_2026-11-17): the Tool tab is where the selected
-    # piece is read, so only what is pressed every run stays open -- the run buttons with Live's Gravity, the two
-    # 3D buttons, one status line, and the notes that show only when they apply. What is set once before a run
-    # (Floor, Accurate, the brush) and the full status and log are under Settings, closed.
     col = layout.column(align=True)
-    if exp or btn == 'SIMULATE':
-        # Phase Sim, Experimental only (user 2026-11-12: Simulate at the center for a first user); a run started
-        # elsewhere still shows its Stop. The running one drawn pressed, as the tool buttons (10/21). Local Sim has no
-        # button any more (user 2026-11-22, DECISIONS cloth-sim-drop-local-sim-2026-11-22: the selected pieces alone
-        # without gravity drifted; switching the others off or frozen and a Live does the same)
-        row = col.row(align=True)
-        sub = row.row(align=True)
-        sub.enabled = run is None or btn == 'SIMULATE'
-        sub.operator("ac9_cloth_sim.update_3d", text="Stop" if btn == 'SIMULATE' else "Phase Sim",
-                     icon='PAUSE' if btn == 'SIMULATE' else 'PLAY', depress=btn == 'SIMULATE')
-    row = col.row(align=True)
-    _run_button(row, run, btn, 'LIVE', S.run_name('LIVE'), 'HAND')
-    sub = row.row(align=True)
-    sub.ui_units_x = 4.5                 # the button takes the rest; "Gravity" whole at the default width
-    sub.prop(p, "live_gravity", text="Gravity", icon=live_icon(L))
-    if L:
-        if D.AC9_OT_SimDress.held_pieces():
-            # Freeze Garment While Sewing: the garment tinted as Freeze until the re-placed piece is sewn on
-            layout.label(text_ctxt=CTX, text="Garment frozen until the piece is sewn on", icon='FREEZE')
+    col.operator("ac9_cloth_sim.update_3d", text="Stop" if run else S.run_name('LIVE'),
+                 icon='PAUSE' if run else 'PLAY', depress=bool(run))
     # pattern edits to the 3D at once, or when asked (user 2026-10-27, TASKS 85): under the run buttons, where the
     # runs that take the waiting edits are
     # always both, side by side (user 2026-10-28: no button that shows up only now and then): the switch as a button
     # held down while on, Update 3D gray until it is off and edits wait (its poll), then red (a run takes them too)
     row = layout.row(align=True)
-    row.enabled = not L                 # pattern edits reach a run only when it starts
+    row.enabled = run is None
     row.prop(p, "follow_edits", toggle=True, icon='LINKED' if p.follow_edits else 'UNLINKED')
     sub = row.row(align=True)
     sub.alert = p.sync_pending
@@ -211,10 +132,9 @@ def draw_run(layout, context, status=True):
     if n:                               # kept while the run goes: a line leaving at the press moved the panel
         layout.label(text=tx("Next: {0} piece(s) from placed", n), icon='INFO')
     # the hidden pieces' line is with the garment's counts (AC9 Garment), not here (user 2026-11-29)
-    # the solver's preload: one row that is always there (user 2026-12-01: a bar coming and going shifted the panel).
-    # Empty while a run goes: the preload's state is not updated then ("25 %" stayed through a whole Sim); the run's
-    # own state is under the buttons
-    draw_solver_preload(layout, context, running=run is not None)
+    progress = D.AC9_OT_SimDress.progress()
+    if progress is not None:
+        layout.progress(factor=progress, type='BAR', text=tx("{0:.0f} % of the run", progress * 100))
     if status and spec is not None:
         draw_run_status(layout, context, spec)
     # Settings, closed: always there (no button that shows up only now and then, 10/28). Laid out (user 2026-11-29,
@@ -229,58 +149,11 @@ def draw_run(layout, context, status=True):
     col = body.column(align=True)
     col.enabled = run is None
     col.prop(p, "floor", text="Floor (Z = 0)")
-    col.prop(p, "hold_while_sewing")
-    # the stroke brush (Ctrl+Shift+drag while Simulate runs, user 2026-11-02): set once before a run; what it is and
-    # its keys said above its two fields
-    body.label(text_ctxt=CTX, text="Smoothing Brush (Ctrl+Shift+Drag)")
-    row = body.row(align=True)
-    row.prop(p, "stroke_radius_len", text="Radius")
-    row.prop(p, "stroke_strength", text="Strength")
     from . import tool_tab as TT_
     if spec is not None:
         sub = TT_.fold(body, "ac9_cloth_sim_run_log", "Log and Saved Runs")
         if sub is not None:
             draw_run_log(sub, context)
-    # Research controls only under Experimental Features (user 2026-11-14). Native 3 has no switch (always on, user
-    # 2026-11-22); the research solver still takes Simulate over while it is on
-    from .core import watch_record as WR
-    watch_state = WR.panel_state(p.preset, p)
-    if not (exp or watch_state['explicit'] or watch_state['mode'] == 'INVALID'):
-        return
-    sub = TT_.fold(body, "ac9_cloth_sim_run_research", "Experimental")
-    if sub is None:
-        return
-    col = sub.column(align=True)
-    col.enabled = run is None
-    if watch_state['mode'] == 'INVALID':
-        col.label(text=tx('Cannot read experimental settings'), icon='ERROR')
-    elif exp and watch_state['editable']:
-        col.prop(p, 'watch', text='Record Run Anomalies', text_ctxt=CTX)
-    elif watch_state['explicit']:
-        if watch_state['mode'] == 'STAGED':
-            col.label(text=tx('Anomaly recording is set per stage'), icon='INFO')
-        else:
-            col.label(text=tx('Record Run Anomalies'),
-                      icon='CHECKBOX_HLT' if watch_state['mode']=='ON' else 'CHECKBOX_DEHLT')
-            col.label(text=tx('Set by experimental settings'))
-    if exp or watch_state['explicit']:
-        col.label(text=tx('Records candidates only (Experimental)'), icon='INFO')
-        col.label(text=tx('Results: Log and Saved Runs > Log'))
-    if exp:
-        col.prop(p, "accurate_research", text="Accurate (Experimental)")
-        if p.accurate_research:
-            col.label(text=tx("{0} only", tx(S.run_name('LIVE'))), icon='INFO')
-            col.label(text_ctxt=CTX, text="May be slower")
-    # Diagnostic reporting is withheld until its content and intake workflow are agreed.
-
-
-def _run_button(row, run, btn, mode, text, icon):
-    """Simulate's button: Stop while it runs (pressed), off while another runs."""
-    sub = row.row(align=True)
-    sub.enabled = run is None or btn == mode
-    op = sub.operator("ac9_cloth_sim.dress", text="Stop" if btn == mode else text,
-                      icon='PAUSE' if btn == mode else icon, depress=btn == mode)
-    op.mode, op.button = mode, mode
 
 
 def draw_hidden_note(layout, context, spec):
@@ -381,19 +254,6 @@ def draw_run_status(layout, context, spec):
     unplaced = [nm for nm in on if nm not in placed]
     if unplaced:
         layout.label(text=tx("Skipping {0} unplaced", len(unplaced)), icon='INFO')
-    run = D.AC9_OT_SimDress.running()
-    prep = D.run_preparing() if run else None
-    if prep is not None:
-        # an NVIDIA driver missing or older than the bundled CUDA: said while the run prepares (the press's warning in
-        # the status bar is soon replaced); read once a session, no cost in the draw (core/driver_check.py)
-        from .core import driver_check
-        dw = driver_check.warning()
-        if dw is not None:
-            col = layout.column(align=True)
-            col.alert = True
-            for i, line in enumerate(wrap(tx(dw[0], *dw[1]), _wrap_width(context))):
-                col.label(text=line, icon='ERROR' if i == 0 else 'BLANK1')
-    # the bars (compute programs, preparation, share of the run) are in the one row above (draw_solver_preload)
     if props.dress_status:
         # wrapped to the region width: an anomaly stop reads "stage 3: anomaly at the end: ... (13 stitches)". A run
         # that ended well shows its first part (and its anomalies); the rest is the same every time and is under

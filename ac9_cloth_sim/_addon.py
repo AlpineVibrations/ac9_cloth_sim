@@ -4,7 +4,6 @@ import ast
 import importlib
 import os
 import sys
-from . import distribution as _distribution
 
 # Reloaded by __init__ itself, before this file.
 _SELF_RELOADED = (__name__, __package__ + '.companion_state')
@@ -249,7 +248,6 @@ def register():
     _i18n.register()
     _look_reference.register()
     _properties.register()
-    _distribution.register()
     _operators.register()
     _seam_tool.register()
     _draft_tool.register()
@@ -338,7 +336,6 @@ def unregister():
     _seam_tool.unregister()
     _operators.unregister()
     _properties.unregister()
-    _distribution.unregister()
     _operators.release_enum_strings()
     _i18n.unregister()
     _look_reference.unregister()
