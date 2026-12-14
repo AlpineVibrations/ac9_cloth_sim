@@ -6,8 +6,12 @@ The [migration plan](../nedo_solver.md) tracks the implementation. This gallery 
 | --- | --- |
 | N2 | The two panel edges meet without an unwanted fold. |
 | N4 | AC9 sews and drapes a garment on the avatar. |
+| [N4 mesh comparison](density.md) | Compare the same fitted shirt at 28, 14, 10 and 6 mm spacing. |
+| [Full mannequin](shirt-2k.md) | Check the 1,982-triangle shirt for clipping from flat panels through the final drape. |
+| [Shoulder fit](shirt-2k.md#shoulder-fit) | Compare more settling time with a separate change to the cut. |
+| [AC9 tutorial T-shirt](ac9-tutorial.md) | Inspect the six-piece shirt, its sloped shoulders and the full-body preview benchmark. |
 | N7 | Live grab, release and seam edits move the cloth as expected. |
-| N10 | The installed add-ons reproduce the garment and its details. |
+| [N10 installed visual regression](#2026-12-14--n10-installed-full-mannequin-drape) | Use the full-mannequin shirt as the default check for Simulate, clipping and seam closure. |
 
 ## 2026-12-13 · Two-panel baseline
 
@@ -68,6 +72,36 @@ The 22 stitch pairs draw the panels together over the shoulders and around the t
 - **Placement.** Set the front layout anchor `(0, 405)` at world `(0, -70, 1430)` mm, and the back anchor `(490, 405)` at `(0, 20, 1430)` mm. Front pattern X points along world +X and back pattern X along −X. Pattern +Y points up, tilted 22° toward +Y for the front and −Y for the back.
 - **Cameras.** Both Blender orthographic cameras aim at `(0, −0.05, 1.29)` m with 0.82 m scale. The front camera sits at offset `(0, −3, 0)` m and the +X side camera at `(3, −0.55, 0.14)` m. The seam camera aims at `(0.128, −0.029, 1.358)` m from offset `(0.65, −0.71, 1.25)` m at 0.27 m scale. All use world Z as up. The Workbench renders use the solver's world-space vertices and triangle order. The close-up uses the same final mesh as the settled still.
 
+## 2026-12-14 · N4 shirt at four mesh densities
+
+![Four front views of the fitted shirt. Smaller triangles reveal more hem folds and bunching around the two spots where the mannequin shows through.](density-front.png)
+
+At 14 mm the shoulders sit flatter and the hem develops deeper folds. At 6 mm the front bunches upward. All four runs started from the fitted N4 shirt and continued for 68 frames.
+
+[Watch the synchronized turntable](density-turntable.mp4) · [Compare wireframes and test settings](density.md) · [Inspect all four meshes in Blender](density-inspect.blend)
+
+## 2026-12-14 · Full mannequin and 1,982-triangle shirt
+
+![Two views of the same shirt. The mannequin pokes through the chest in the earlier run on the left. The new run on the right covers both spots.](shirt-2k.png)
+
+The earlier shirt crossed the mannequin before sewing started. The new run starts clear, pulls the seams together more gently and uses the full body, including the arms. All 159 saved positions were clear of the mannequin. The shoulder tips still lift slightly.
+
+[Watch sewing and the turntable](shirt-2k.mp4) · [Scrub the result in Blender](shirt-2k.blend) · [Read the measurements and setup](shirt-2k.md)
+
+### Shoulder fit
+
+![The original raised seam tip, the same cut after more time under gravity, and a shorter sloped shoulder seam on a separate test pattern.](shoulder-settled.png)
+
+The first two columns use the same pattern. By frame 422 the outer shoulder stitches sat 3–6 mm from the body, down from 16–17 mm. The third column changes the pattern. [Watch the original cut relax](shoulder-settling.mp4) · [See the flat pattern change](shoulder-cut.png) · [Get the matching input for original AC9](shirt-2k-input.blend)
+
+## 2026-12-14 · AC9 tutorial T-shirt
+
+[Open the Blender file](ac9-tutorial-shirt.blend) · [See three angles](ac9-tutorial-views.png) · [Check the pattern and benchmark](ac9-tutorial.md)
+
+![AC9's original tutorial screenshot on the left and the NeDO reconstruction on the right. The shoulder tips follow the mannequin and the two hems sit at nearly the same height.](ac9-tutorial-compare.png)
+
+The revised cut drops each shoulder tip 41 mm and joins it to a short sleeve. The earlier shoulder points have softened. The reconstructed shirt has fewer wrinkles around the waist and a pale blue neck band to make its edge easy to follow. Both the 181-sample reference and 125-sample preview cleared the full mannequin at every saved position.
+
 ## 2026-12-14 · N7 Live grab and side seam
 
 AC9 0.6.1 (`6b33665`) ran in Blender 5.3.0 (build `02f0899d78e3`) on macOS 15.7.7 ARM64 with NeDO 1.6.2 and the native C99, Accelerate BLAS and GCD backend. The run reused the N4 synthetic top, settings and bundled CC0 mannequin. AC9 Simulate reproduced the N4 settled coordinates, and Live started from that displayed shape with gravity on.
@@ -81,3 +115,23 @@ The grab moved the patch by 161 mm. At the end of the drag, the widest of the se
 ![Matching front and +X side renders of the N4 settled drape and the N7 garment after re-sewing. The right side of the teal hem flares less in N7, while small areas of the mannequin remain visible at the bust.](n7-n4-comparison.png)
 
 The comparison pairs the original N4 frame 158 with N7 frame 196 using the same front and +X side cameras. The teal hem flares less on the +X side after the Live run, and the side seam closes again. Two small spots of the mannequin still show through at the bust. Raised shoulder tips and some faceting also remain visible.
+
+## 2026-12-14 · N10 installed full-mannequin drape
+
+The default visual regression now starts with the [17 mm two-panel shirt fixture](../../ac9_cloth_sim/tests/test_nedo_shirt.py) and runs **Simulate** from the installed AC9 0.6.1 and NeDO 1.6.2 ZIPs. The checked AC9 ZIP has SHA-256 `9fb30a4d346ce7e7ece64298c447d9f2afdf7cbe0bce6a5e512c955ab7632e54`. The captures use Blender 5.3.0 (`02f0899d78e3`) on macOS 15.7.7 ARM64 with NeDO's native C99, Accelerate BLAS and GCD backend.
+
+The 1,982 cloth triangles and 34 stitch pairs start on two flat panels around all 13,380 mannequin vertices, including both arms. The mannequin has no Decimate modifier. AC9 checks for crossings before sewing and eases the zero-gravity stitch ramp in gradually. It reuses the combined body mesh within each stationary frame. The front and back get their color in Blender Workbench, using the saved solver triangles directly.
+
+![Front views of the first gravity frame and the final drape. The teal shirt drops at the hem and softens below the bust.](n10-shirt-front.png)
+
+![Side views at flat placement, the first gravity frame and the final drape. The panels close around the torso and settle along its side.](n10-shirt-side.png)
+
+![Back views of the first gravity frame and the final drape. The rust back falls from the shoulders and narrows at the hem.](n10-shirt-back.png)
+
+![Matched shoulder close-ups at the first gravity frame and the final drape. The joined teal and rust panels lift slightly at the shoulder tip.](n10-shirt-seam.png)
+
+[Watch the 6.9-second drape (MP4)](n10-shirt-drape.mp4) · [Repeat the installed check](shirt-2k.md#repeat-the-installed-check) · [See the historical N4 drape](n4-settled.png)
+
+Blender's triangle overlap check found **0 intersections across all 159 saved positions**, matching the updated [shirt-2k comparison](shirt-2k.md). The widest stitch gap was 0.234 mm at the end of sewing, opened briefly to 5.236 mm on the first gravity frame, and closed to **0.056 mm** by frame 158. The final views show continuous fabric over the chest and closed seams. The shoulder tips still lift slightly, and some faceting remains. The overlap counts cover the saved poses and the cloth-to-body contact only.
+
+The native result also passed in Blender 5.2.2 LTS (`d13f752e3b9c`) on the same Mac with 0 intersections and a 0.056 mm final gap. NumPy passed the cloth fixtures. The supplemental full-shirt NumPy run was stopped before it saved a result. Windows and Linux were outside this visual checkpoint. The [six-piece tutorial reconstruction](ac9-tutorial.md) tests NeDO from a pre-fitted wrap and keeps its own reference and preview schedules.

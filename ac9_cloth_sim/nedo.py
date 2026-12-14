@@ -129,6 +129,7 @@ class NedoCloth:
         self._bridge = installation.bridge
         self._core = installation.core
         self._collider_objects = ()
+        self._static_mesh = None
         self._vertex_count = len(mesh.flat)
 
         flat_xyz = np.column_stack((mesh.flat, np.zeros(self._vertex_count)))
@@ -175,13 +176,21 @@ class NedoCloth:
         """Sample the supplied evaluated Blender objects in world meters."""
         self._collider_objects = tuple(collider_objects)
         self.colliders.begin_frame(self._collider_objects, depsgraph)
+        # The bridge combines and reindexes every collider on each request.
+        # Reuse the full mesh only within this frame, and only if it is stationary.
+        self._static_mesh = None
+        if self._collider_objects:
+            mesh = self.colliders.combined_mesh_substep(0.0, 1.0)
+            if mesh is not None and np.array_equal(mesh[0], mesh[1]):
+                self._static_mesh = mesh
 
     def step_substep(self, index, count, *, attachment_ids=None, attachment_targets=None):
         """Advance one zero-based substep using the current frame's colliders."""
         if not 0 <= index < count:
             raise ValueError('Invalid NeDO substep index')
         alpha = (index + 1) / count
-        previous, current, faces = self.colliders.combined_mesh_substep(index / count, alpha) or (None, None, None)
+        mesh = self._static_mesh or self.colliders.combined_mesh_substep(index / count, alpha)
+        previous, current, faces = mesh or (None, None, None)
         points, displacement, normals = self.colliders.query(
             self.state.positions, self._collider_objects,
             cull_radius=max(self.solver.config.body_contact_radius * 6.0, 0.05),
@@ -441,6 +450,28 @@ class NedoRun:
         self.stage_frame = 0
         self._failure = None
         self._enter_stage()
+        self.start_crossings = (self._body_crossings(surfaces)
+                                if body is not None and not self._live and not local else ())
+
+    def _body_crossings(self, surfaces):
+        """Find initial cloth triangles crossing the active body, even between cloth vertices."""
+        from mathutils.bvhtree import BVHTree
+
+        body = next((surface for surface in surfaces if surface.name == 'body'), None)
+        if body is None:
+            return ()
+        vertices, faces = body.vertices.values, body.loop_triangles.values
+        arms = self._stages[0][1].get('drop_arms')
+        if arms:
+            faces = faces[~arm_tris(vertices[faces].mean(axis=1) * 1000, arms)]
+        if not len(faces):
+            return ()
+        cloth_faces = self._mesh.triangles[self._faces]
+        pieces = self._mesh.face_pieces[self._faces]
+        cloth = BVHTree.FromPolygons(self._world_m.tolist(), cloth_faces.tolist(), all_triangles=True)
+        avatar = BVHTree.FromPolygons(vertices.tolist(), faces.tolist(), all_triangles=True)
+        hit = {pieces[i] for i, _ in cloth.overlap(avatar)}
+        return tuple(self._mesh.names[i] for i in sorted(hit))
 
     @property
     def fold_lines(self):
@@ -597,7 +628,13 @@ class NedoRun:
         ramp = int(cfg.get('nedo_stitch_ramp', cfg.get('stitch_ramp_frames', 0)))
         stiffness = self._base_stiffness
         if ramp:
-            stiffness *= min(1.0, (self.stage_frame + int(cfg.get('nedo_stage_offset', 0)) + 1) / ramp)
+            fraction = min(1.0, (self.stage_frame + int(cfg.get('nedo_stage_offset', 0)) + 1) / ramp)
+            # A linear ramp can pull widely separated panels almost the entire
+            # distance around the avatar in one frame. Ease into zero-g sewing
+            # while reaching the same stiffness on the same scheduled frame.
+            if self._body is not None and cfg.get('gravity_z') == 0:
+                fraction **= 3
+            stiffness *= fraction
         self._cloth.solver.config.stitch_stiffness = stiffness
         try:
             state = self._cloth.state

@@ -174,6 +174,11 @@ def groups(spec, names):
 
 def drop_arms(spec):
     """Arm-mask specs for the solver ([o, direction, radius, |x| beyond]), from the arm guides (mm)."""
+    # Flat panels can start clear of the entire avatar. Keep its arms in both
+    # placement checks and the solver. Wrapped pieces still need the guide masks.
+    placement = spec.get('placement', {})
+    if placement and all(p.get('guide') == S.FLAT for p in placement.values()):
+        return []
     # |x| beyond 1.4 x the torso's half width under the arm, and nothing above the armpit: the shoulder tops stay,
     # or the body has nothing to hang on (with 1.04 x and no height limit the shirt sank into the shoulders, 125
     # vertices inside; the experiment's jacket used 125 mm and a height limit)
@@ -371,7 +376,7 @@ def stages(spec, names, rings, pattern_path, crop, kind=None):
     user_frozen = frozen(spec, names)
     out = []
     if kind == 'generic':
-        # no sleeves: the arms are not in the collision body. With them in, an A-pose avatar's forearms reach down
+        # On wrapped pieces, leave out the arms. An A-pose avatar's forearms reach down
         # beside the hips and the trousers ended with ~900 vertices inside the body even from the experiment's
         # clean start (the experiment cropped the body to |x| < 200 mm, which also dropped the arms)
         base['drop_arms'] = drop_arms(spec)

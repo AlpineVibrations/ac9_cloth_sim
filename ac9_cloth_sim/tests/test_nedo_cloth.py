@@ -19,7 +19,7 @@ if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ac9_cloth_sim import nedo, placed_view
-from ac9_cloth_sim.core import fabric, presets
+from ac9_cloth_sim.core import fabric, presets, recipe, spec
 from ac9_cloth_sim.core.prepare_plan import assemble
 
 
@@ -382,6 +382,29 @@ class NedoClothTests(unittest.TestCase):
                 self.assertGreater(supported[25:, 2].min(), 0.099)
                 self.assertLess(crossing[:, 2].mean(), 0.081)
 
+    def test_body_crossing_between_vertices_identifies_only_the_pierced_panel(self):
+        plan = assemble(*two_panels(size=4))
+        # A small vertical face pierces a cloth triangle without hitting any vertex.
+        body = self.make_mesh('Body', [(0.002, 0.006, 0.09), (0.009, 0.006, 0.09),
+                                       (0.006, 0.006, 0.11)], [(0, 1, 2)])
+        stages = self.stages(plan, frames=(12, 6, 3))
+        for installation in self.installations:
+            body.location.x = 0
+            run = nedo.NedoRun(installation, plan, stages, body=body,
+                               depsgraph=bpy.context.evaluated_depsgraph_get())
+            self.assertEqual(run.start_crossings, ('Left',))
+            np.testing.assert_allclose(run.positions_world_m(), plan.initial * 0.001)
+            body.location.x = 1
+            clear = nedo.NedoRun(installation, plan, stages, body=body,
+                                 depsgraph=bpy.context.evaluated_depsgraph_get())
+            self.assertFalse(clear.start_crossings)
+            ramp = stages[0][1]['stitch_ramp_frames']
+            self.assertGreater(ramp, 1)
+            for i in range(ramp):
+                clear.step_frame(bpy.context.evaluated_depsgraph_get())
+                expected = clear._base_stiffness * ((i + 1) / ramp) ** 3
+                self.assertAlmostEqual(clear._cloth.solver.config.stitch_stiffness, expected)
+
     def test_moving_obstacle_contacts_use_evaluated_positions_and_displacement(self):
         plan = self.single_panel()
         obstacle = self.floor(0.091)
@@ -391,9 +414,12 @@ class NedoClothTests(unittest.TestCase):
                 obstacle.location.z = 0.091
                 depsgraph = bpy.context.evaluated_depsgraph_get()
                 run = nedo.NedoRun(installation, plan, stages, obstacles=[obstacle], depsgraph=depsgraph)
+                run._cloth.begin_frame(run._surfaces(depsgraph, ()), None)
+                self.assertIsNotNone(run._cloth._static_mesh)
                 for i in range(6):
                     obstacle.location.z = 0.094 + i * 0.003
                     frame = run.step_frame(bpy.context.evaluated_depsgraph_get())
+                    self.assertIsNone(run._cloth._static_mesh)
                     self.assertGreaterEqual(frame[:, 2].min(), obstacle.location.z - FLOOR_TOLERANCE_M)
                 previous, current, _ = run.colliders.combined_mesh_substep(0, 1 / SUBSTEPS)
                 np.testing.assert_allclose(current[:, 1] - previous[:, 1], 0.003 / SUBSTEPS, atol=1e-7, rtol=0)
@@ -437,6 +463,15 @@ class NedoClothTests(unittest.TestCase):
                 np.testing.assert_array_equal(restored, full)
                 self.assertLess(frame[:, 2].mean(), sewn[:, 2].mean() - 0.02)
                 self.assertGreater(frame[:, 2].mean(), top[2] - 0.015)
+
+    def test_flat_placement_keeps_both_arm_guides_in_the_collider(self):
+        guides = {name: {'o': [x, 0, 1300], 'R': np.eye(3).tolist(), 'r': 80}
+                  for name, x in [('arm_L', 240), ('arm_R', -240)]}
+        placement = {name: {'guide': spec.FLAT} for name in ('Front', 'Back')}
+        garment = {'guides': guides, 'placement': placement}
+        self.assertEqual(recipe.drop_arms(garment), [])
+        placement['Back']['guide'] = 'torso'
+        self.assertEqual(len(recipe.drop_arms(garment)), 2)
 
     def test_stalled_seam_and_invalid_start_are_reported(self):
         plan = assemble(*two_panels(size=4))

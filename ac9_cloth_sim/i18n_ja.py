@@ -850,6 +850,7 @@ JA = {
     "{0} piece(s) not placed: ": "未配置のピース {0} 枚: ",
     " (place it, or turn it Off in the Pieces list)": "（配置するか、ピースのリストでオフにしてください）",
     "Sew and simulate from the placement": "配置から縫ってシミュレートします",
+    "These pieces already cross the body. Move them clear before sewing to avoid clipping. {0}": "次のピースは開始時に体と交差しています。突き抜けを防ぐには、縫う前に体から離してください。{0}",
     "For cloth simulation, install and enable NeDO Neural Physics {0} separately.": "布を計算するには、NeDO Neural Physics {0} を別に入れて有効にしてください。",
     "Live": "ライブ",
     "Ctrl-drag the cloth while it simulates. Stop or Esc keeps the last shape.": "シミュレーション中に Ctrl を押しながら布をドラッグできます。停止または Esc で最後の形を保持します。",

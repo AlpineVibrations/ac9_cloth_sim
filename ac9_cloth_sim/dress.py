@@ -720,8 +720,8 @@ def _own_side(X, guide_name, cx=0.0):
 def arm_skip(pl, arm_faces):
     """The body faces a placed piece does not keep clear of: the arms' (arm_faces), for every piece not on an arm
     guide; none for a piece round an arm. One rule for the start shapes, the hand-placed check and the start check.
-    The solver leaves the arms out while the body and collar are sewn (core/recipe: the whole run without sleeves,
-    the first stages with them), so the placement keeps clear of the body it meets there. It used to keep clear of
+    All-flat placements use the full body. For wrapped placements the solver leaves the arms out while the body
+    and collar are sewn, so the placement keeps clear of the body it meets there. It used to keep clear of
     the arms when no piece was round an arm -- the case the solver drops them -- and a coat's back side panel placed
     between the torso and the hanging arm was pushed out past the forearm, r 193.5 -> 418.8 mm (247.6 with the arms
     left out); placing a sleeve later moved it back unasked."""
@@ -4318,6 +4318,10 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 self._preview = Preview(context, self._mesh, self._run, self._frame, sources)
             if self._run.no_support:
                 self.report({'WARNING'}, MSG.message(NO_SUPPORT.strip()))
+            if self._run.start_crossings:
+                self.report({'WARNING'}, MSG.message(
+                    "These pieces already cross the body. Move them clear before sewing to avoid clipping. {0}",
+                    ", ".join(self._run.start_crossings)))
             if installation.backend_warning:
                 self.report({'WARNING'}, MSG.message(installation.backend_warning))
             if bpy.app.background:
