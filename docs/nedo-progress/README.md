@@ -38,3 +38,32 @@ The Blender renders use the baseline's orthographic viewing angle and fixed fram
 ![Frame 20. The panels lie near the floor with teal visible past the gold seam. The side profile marks a 39.84 mm fold.](n2-frame-20.png)
 
 The rerun reproduces the baseline geometry to within 0.001 mm across the sampled frames. By frame 20 the stitch gap is below the 1 mm fixture limit, and the lowest vertex over all substeps stays 3.142 mm above the floor. The teal panel still doubles back under the orange panel. Its backtrack peaks at 40.85 mm on frame 06 and remains 39.84 mm at frame 20. Forced NumPy (BLAS) also passes the fixture and retains the fold, with a final 0.0331 mm maximum stitch gap, 3.219 mm minimum clearance over all substeps and 39.90 mm final backtrack.
+
+## 2026-12-13 · N4 avatar drape through AC9 Simulate
+
+AC9 0.6.1 (`32044aa`) ran the same `ac9_cloth_sim.update_3d` operator as the Simulate button in Blender 5.3.0 (build `02f0899d78e3`) on macOS 15.7.7 ARM64. NeDO 1.6.2 used the native C99, Accelerate BLAS and GCD backend. The script added the [bundled CC0 mannequin](../../ac9_cloth_sim/avatar_LICENSE.txt) in its default pose and set it as the Body. Teal is the front panel and rust is the back panel.
+
+### Placed · frame 0
+
+![Front and right-side views of the flat teal and rust panels placed around the mannequin with open shoulder and side seams.](n4-placed.png)
+
+### Sewing · frame 4
+
+![Matching front and right-side views as the shoulder and side seams draw the panels together.](n4-sewing.png)
+
+### Settled · frame 158
+
+![Matching views of the sewn top at the end of the final settling stage.](n4-settled.png)
+
+![Close-up of the settled shoulder on the +X side where the teal front and rust back meet.](n4-seam.png)
+
+[Watch the front and side playback (MP4)](n4-playback.mp4). The 7.4-second preview holds the placed and final shapes briefly. It plays the first 12 sewing steps at one-sixth speed and the rest at half speed.
+
+The 22 stitch pairs draw the panels together over the shoulders and around the torso. The largest gap drops from 393.43 mm at placement to 72.95 mm at frame 4, 0.370 mm at the end of sewing, and 0.063 mm at frame 158. Average cloth height drops 24.9 mm from placement. Small spots of the mannequin show through the front panel at the bust in the sewing and settled views. The settled top still shows facets and raised shoulder tips. The close-up shows the two panels meeting along the stitched shoulder edge.
+
+### Setup for comparison
+
+- **Garment.** Synthetic sleeveless top with a front and back joined at both shoulders and both sides. Cotton Jersey (125.5 g/m²), 28 mm target particle distance, 431 vertices and 720 triangles. The floor is enabled. The Body uses a Blender Collapse Decimate modifier at ratio 0.10 for collision, giving 2,509 faces before AC9's arm filtering. The renders show the full-resolution mannequin. The sewing, gravity drape and final closing stages run for 50, 72 and 36 frames with four substeps and six iterations per frame. The stitch stiffness ramps up over the first 20 sewing frames.
+- **Pattern.** In millimeters, the front outline runs from the right hem toward the center neck through `(216, 0), (188, 155), (133, 217), (132, 301), (169, 405), (87, 405), (74, 378), (55, 355), (30, 340), (0, 334)`. Mirror the first nine points across X = 0 and append them in reverse order. For the back, replace the final four points on this half with `(74, 393), (55, 383), (30, 379), (0, 378)` before mirroring, then offset the whole back pattern by 490 mm along layout X. Stitch the hem-to-underarm edges and the 82 mm shoulder edges to their opposites on the other panel.
+- **Placement.** Set the front layout anchor `(0, 405)` at world `(0, -70, 1430)` mm, and the back anchor `(490, 405)` at `(0, 20, 1430)` mm. Front pattern X points along world +X and back pattern X along −X. Pattern +Y points up, tilted 22° toward +Y for the front and −Y for the back.
+- **Cameras.** Both Blender orthographic cameras aim at `(0, −0.05, 1.29)` m with 0.82 m scale. The front camera sits at offset `(0, −3, 0)` m and the +X side camera at `(3, −0.55, 0.14)` m. The seam camera aims at `(0.128, −0.029, 1.358)` m from offset `(0.65, −0.71, 1.25)` m at 0.27 m scale. All use world Z as up. The Workbench renders use the solver's world-space vertices and triangle order. The close-up uses the same final mesh as the settled still.
