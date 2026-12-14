@@ -11,6 +11,7 @@ from types import ModuleType
 import numpy as np
 
 from . import messages as MSG
+from .nedo_contacts import ContactLimit, JointContacts
 from .core import fabric, recipe
 from .core.prepare_plan import MeshArrays
 from .solver.arm_mask import arm_tris
@@ -150,6 +151,11 @@ class NedoCloth:
             self._set_folds(model, mesh.flat, folds)
         network = self._core.LearnedOptimizer(*self._core.load_weights())
         self.solver = self._core.NedoSolver(model, network, replace(config, use_native=installation.is_native))
+        # Only the pinned native 1.6.2 backend has a fixed contact buffer.
+        # Keep the guard local to this cloth. Other NeDO scenes are independent.
+        native = getattr(self.solver, '_native', None)
+        if installation.is_native and getattr(native, '_hard_cap_pairs', None):
+            self.solver._native = JointContacts(native, self._vertex_count, len(model.faces), len(model.edges))
         self.state = self.solver.create_state(initial_positions=initial)
         self._pin_targets = initial[self.solver.pin_indices].astype(np.float32)
         self.colliders = colliders if colliders is not None else self._bridge.ColliderManager()
@@ -174,10 +180,18 @@ class NedoCloth:
 
     def begin_frame(self, collider_objects, depsgraph):
         """Sample the supplied evaluated Blender objects in world meters."""
-        self._collider_objects = tuple(collider_objects)
+        surfaces = tuple(collider_objects)
+        # Only the run's owned world-space snapshots are safe to compare. A
+        # Blender object can deform in place, even with an unchanged transform.
+        # Never reuse a moving frame: its displacement must return to zero.
+        if (self._static_mesh is not None and len(surfaces) == len(self._collider_objects)
+                and all(isinstance(new, _ColliderSurface) and new.matches(old)
+                        for new, old in zip(surfaces, self._collider_objects))):
+            return
+        self._collider_objects = surfaces
         self.colliders.begin_frame(self._collider_objects, depsgraph)
         # The bridge combines and reindexes every collider on each request.
-        # Reuse the full mesh only within this frame, and only if it is stationary.
+        # Keep all faces and their ordering for stationary frames and substeps.
         self._static_mesh = None
         if self._collider_objects:
             mesh = self.colliders.combined_mesh_substep(0.0, 1.0)
@@ -196,12 +210,16 @@ class NedoCloth:
             cull_radius=max(self.solver.config.body_contact_radius * 6.0, 0.05),
             substep_alpha=alpha, inv_substeps=1 / count,
         )
-        self.solver.step(self.state, self._core.SimControl(
+        control = self._core.SimControl(
             pin_targets=self._pin_targets if self.solver.has_pins else None,
             attachment_ids=attachment_ids, attachment_targets=attachment_targets,
             body_points=points, body_disp=displacement, body_normals=normals,
             body_mesh_prev_verts=previous, body_mesh_verts=current, body_mesh_faces=faces,
-        ))
+        )
+        try:
+            self.solver.step(self.state, control)
+        except ContactLimit as exc:
+            raise MSG.error(NedoRunError, "NeDO contact limit reached. Increase Particle Distance and try again.") from exc
         if not np.isfinite(self.state.positions).all():
             raise MSG.error(NedoRunError, "NeDO produced an invalid simulation frame.")
 
@@ -234,6 +252,11 @@ class _ColliderSurface:
         self.vertices = _ArrayRows(vertices)
         self.loop_triangles = _ArrayRows(faces)
 
+    def matches(self, other):
+        return (isinstance(other, _ColliderSurface) and self.name == other.name
+                and np.array_equal(self.vertices.values, other.vertices.values)
+                and np.array_equal(self.loop_triangles.values, other.loop_triangles.values))
+
     def to_mesh(self):
         return self
 
@@ -246,11 +269,15 @@ class _ColliderSurface:
     @classmethod
     def read(cls, name, obj, depsgraph, arms):
         evaluated = obj.evaluated_get(depsgraph) if depsgraph is not None else obj
-        mesh = evaluated.to_mesh()
+        # Read the evaluated mesh directly. Non-mesh objects still need
+        # conversion. Never retain Blender's data beyond this frame.
+        borrow = depsgraph is not None and getattr(evaluated, 'type', None) == 'MESH'
+        mesh = evaluated.data if borrow else evaluated.to_mesh()
         if mesh is None:
             return None
         try:
-            mesh.calc_loop_triangles()
+            if not borrow:
+                mesh.calc_loop_triangles()
             if not len(mesh.loop_triangles):
                 return None
             vertices = np.empty((len(mesh.vertices), 3), dtype=np.float32)
@@ -260,7 +287,8 @@ class _ColliderSurface:
             matrix = np.asarray(evaluated.matrix_world)
             vertices = (vertices @ matrix[:3, :3].T) + matrix[:3, 3]
         finally:
-            evaluated.to_mesh_clear()
+            if not borrow:
+                evaluated.to_mesh_clear()
         if arms:
             faces = faces[~arm_tris(vertices[faces].mean(axis=1) * 1000, arms)]
         return cls(name, vertices, faces) if len(faces) else None

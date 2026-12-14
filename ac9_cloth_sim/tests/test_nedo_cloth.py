@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 import bpy
 import numpy as np
@@ -491,6 +492,42 @@ class NedoClothTests(unittest.TestCase):
                 broken[0] = broken[1]
                 with self.assertRaisesRegex(nedo.NedoRunError, 'collapsed cloth triangle'):
                     nedo.NedoRun(installation, replace(plan, initial=broken), stages)
+
+    def test_partitioned_joint_search_matches_untruncated_native_ids(self):
+        """Force several small partitions and compare against a complete native query."""
+        installed = self.installations[0]
+        if not installed.is_native:
+            self.skipTest('Native contact buffer only')
+        cloth = self.cloth(installed, self.single_panel())
+        model = cloth.solver.model
+        guard = cloth.solver._native
+        nv, nf, ne = guard.nv, guard.nf, guard.ne
+        count = 5
+        faces = np.vstack([model.faces + k * nv for k in range(count)]).astype(np.int32)
+        edges = np.vstack([model.edges + k * nv for k in range(count)]).astype(np.int32)
+        vt = (model.vt_filter // nf) * len(faces) + model.vt_filter % nf
+        ee = (model.ee_filter // ne) * len(edges) + model.ee_filter % ne
+
+        def retained(pairs):
+            v, f, a, b = pairs.vertex_ids, pairs.face_ids, pairs.edge_a, pairs.edge_b
+            return (sorted((i, j) for i, j in zip(v, f) if i < nv or j < nf),
+                    sorted((i, j) for i, j in zip(a, b) if i < ne or j < ne))
+
+        for heights in [(0., .002, .003, .004, .005), (0., .8, .003, .9, .005)]:
+            x = np.vstack([model.rest + np.array([0, dy, 0], dtype=np.float32) for dy in heights])
+            args = x.astype(np.float32), faces, edges, vt, ee, .012
+            complete = guard.native.detect_self_contacts(*args)
+            if not guard.partition:
+                guard.limit = max(len(complete.vertex_ids), len(complete.edge_a)) // 2
+            with patch.object(guard.native, 'detect_self_contacts',
+                              wraps=guard.native.detect_self_contacts) as detect:
+                actual = guard.detect_self_contacts(*args)
+                if heights[1] < .01:
+                    self.assertGreater(detect.call_count, 2)
+            self.assertEqual(retained(actual), retained(complete))
+        guard.limit = 1
+        with self.assertRaises(nedo.ContactLimit):
+            guard.detect_self_contacts(*args)
 
 
 if __name__ == '__main__':

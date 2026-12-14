@@ -21,6 +21,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ac9_cloth_sim import nedo
+from ac9_cloth_sim.core import presets
 from ac9_cloth_sim.core.prepare_plan import MeshArrays
 
 
@@ -222,10 +223,10 @@ def schedule(preview):
     )
     drape = dict(cotton, frames=114)
     close = dict(cotton, frames=60, stitch_ke=5000, vel_damp=0.91)
+    stages = [("Ease", ease), ("Settle", drape), ("Finish", close)]
     if preview:
-        drape.update(frames=86, substeps=2)
-        close.update(frames=32)
-    return [("Ease", ease), ("Settle", drape), ("Finish", close)]
+        presets.preview_stages(stages)
+    return stages
 
 
 def simulate(installation, avatar, preview, output):

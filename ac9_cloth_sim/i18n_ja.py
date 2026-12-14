@@ -4,6 +4,7 @@ add-on's own context, so Blender's own UI keeps its words; use them through i18n
 Made from the glossary docs/design/GLOSSARY_ja_ui_2026-10-21.md of the project (2026-10-22)."""
 
 JA = {
+    "NeDO contact limit reached. Increase Particle Distance and try again.": "NeDO の接触数が上限に達しました。粒子間隔を広げてから再度実行してください。",
     '{0}; temporary resource cleanup failed: {1}': '{0}。一時データの片付けに失敗しました: {1}',
     'Preparation failed; obstacle restoration failed: {0}': '準備に失敗し、コリジョンの復元にも失敗しました: {0}',
     'Temporary backup cleanup failed: {0}': '一時バックアップの片付けに失敗しました: {0}',
@@ -2361,6 +2362,11 @@ JA.update({
 })
 
 JA_CTX = {
+    "Simulation Quality": "シミュレーション品質",
+    "Preview": "プレビュー",
+    "Quality": "高品質",
+    "Shorter drape and settling for quick fit checks. Folds may differ": "落下と仕上げの時間を短くして、着用感をすばやく確認します。しわの形が変わることがあります",
+    "Use the full simulation schedule for final fitting": "すべての工程を通常の長さで行い、最終的な着用状態を確認します",
     # Lists > Collision's field (Blender's own "Add" is the math one there: 加算)
     "Add": "追加",
     # Whole Pieces' Gizmo switch (properties whole_gizmo)

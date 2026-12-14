@@ -15,7 +15,7 @@ screen's Dress, the jacket's ring placement was only in a test's environment). N
   keys left None (Physical Fabric, Weight, Bending).
 - build_stages() assembles every stage's solver config from the recipe and the settings, in one order:
   recipe stages -> (Continue) the cloth of the stage the shape came from -> physical fabric -> per-stage extras
-  (the caller's, which need the meshed pattern) -> cfg_override. The job keeps the settings (job.json
+  (the caller's, which need the meshed pattern) -> cfg_override -> optional preview. The job keeps the settings (job.json
   'settings').
 
 A key's default is the behavior before this module; the screen's Dress is unchanged by it (regression
@@ -228,6 +228,7 @@ def resolve(value, panel=None, environ=None):
     out['physical'] = bool(out['physical'])
     out['weight_gsm'], out['bending_uNm'] = float(out['weight_gsm']), float(out['bending_uNm'])
     out['name'] = name
+    out['nedo_quality'] = getattr(panel, 'nedo_quality', 'QUALITY')
     out['from_env'] = sorted(env)
     return out
 
@@ -264,6 +265,26 @@ def _override(cfg, k, ov):
         if cfg.get(key) != before:
             changed.append(key)
     return changed
+
+
+def preview_stages(stages):
+    """Shorten gravity stages without changing the cut, material, collider or initial sewing.
+
+    Keep the full substep count for the final closure. Timed seams and changing
+    rest shapes depend on the original frame numbers, so leave those stages alone.
+    Apply before Phase Sim cuts the plan at a saved frame.
+    """
+    for index, (_label, cfg) in enumerate(stages):
+        frames = int(cfg['frames'])
+        if (frames <= 0 or cfg.get('gravity_z', -9.81) == 0
+                or any(cfg.get(key) for key in ('stitch_delay', 'elastic', 'ease', 'lay', 'fold_ramp'))):
+            continue
+        closing = index == len(stages) - 1
+        # 114 drape + 60 closing frames become 86 + 32 in the tutorial fit.
+        target = (8 * frames + 14) // 15 if closing else (3 * frames + 3) // 4
+        cfg['frames'] = min(frames, max(target, int(cfg.get('stitch_ramp_frames', 0))))
+        if not closing and cfg['substeps'] > 2:
+            cfg['substeps'] = (int(cfg['substeps']) + 1) // 2
 
 
 def build_stages(spec, names, rings, pattern_path, crop, h, st, extras=None, prev_cfg=None, continue_=False,
@@ -331,6 +352,8 @@ def build_stages(spec, names, rings, pattern_path, crop, h, st, extras=None, pre
         ch = _override(cfg, k, st.get('cfg_override'))
         if ch:
             st['overridden'][f"s{k + 1}"] = sorted(ch)
+    if not live and st.get('nedo_quality') == 'PREVIEW':
+        preview_stages(stg)
     return kind, stg
 
 

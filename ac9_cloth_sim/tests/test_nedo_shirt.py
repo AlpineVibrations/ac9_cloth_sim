@@ -5,6 +5,7 @@ BLENDER_USER_RESOURCES="$(mktemp -d)" blender -b --factory-startup --offline-mod
     --python-exit-code 1 --python ac9_cloth_sim/tests/test_nedo_shirt.py -- /path/to/NeDO.zip
 
 Pass a new output directory after the ZIP to retain the Blender scene and simulation frames.
+Append --preview to check the preview schedule with the same geometry and tolerances.
 With both extensions already enabled in the disposable profile, pass --installed
 in place of the NeDO ZIP to test the packaged AC9 operator and adapter.
 """
@@ -72,7 +73,10 @@ def check_result(context, avatar):
     display = dress.garment(store.get(context)[0])
     result = result_reference.open_result(dress.job_of(display))
     assert result.info['solver']['name'] == 'NeDO'
-    assert list(result.info['stage_steps']) == [50, 72, 36]
+    mode = context.scene.ac9_cloth_sim.nedo_quality
+    assert result.info['settings']['nedo_quality'] == mode
+    expected = [50, 54, 20] if mode == 'PREVIEW' else [50, 72, 36]
+    assert list(result.info['stage_steps']) == expected
     faces = result.index['F'].tolist()
     assert len(faces) == 1982, len(faces)
     pairs = result.stitches()
@@ -95,7 +99,7 @@ def check_result(context, avatar):
         gap = np.linalg.norm(previous[pairs[:, 0]] - previous[pairs[:, 1]], axis=1).max() * 1000
         print(f'Stage {stage}, largest seam gap {gap:.3f} mm', flush=True)
         assert gap < 1.0
-    assert count == 159
+    assert count == 1 + sum(expected)
     np.testing.assert_allclose(dress.garment_co(context, display), previous, atol=1e-7)
     assert 1.10 < previous[:, 2].mean() < 1.28
     print(f"{result.info['solver']}: {len(faces)} triangles, {len(pairs)} stitches, "
@@ -113,6 +117,9 @@ def run(folder):
     assert len(evaluated.data.vertices) == len(avatar.data.vertices) == 13380
     assert len(evaluated.data.polygons) == 13378
     create_shirt(context)
+    assert context.scene.ac9_cloth_sim.nedo_quality == 'QUALITY'
+    if '--preview' in sys.argv:
+        context.scene.ac9_cloth_sim.nedo_quality = 'PREVIEW'
     dress.addon_prefs(context).keep_frames = True
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / 'placed.blend'))
     start = time.monotonic()
@@ -125,7 +132,7 @@ def run(folder):
 if __name__ == '__main__':
     if not os.environ.get('BLENDER_USER_RESOURCES') or not bpy.app.background:
         raise RuntimeError('Run in background Blender with a disposable profile')
-    args = sys.argv[sys.argv.index('--') + 1:]
+    args = [arg for arg in sys.argv[sys.argv.index('--') + 1:] if arg != '--preview']
     if args[0] == '--installed':
         assert 'bl_ext.user_default.ac9_cloth_sim' in bpy.context.preferences.addons
         print(f'Installed operator source: {dress.__file__}', flush=True)

@@ -681,6 +681,10 @@ class AC9ClothSimProps(PropertyGroup):
                                   ('FASTENERS', "Fasteners", "The buttons and zippers")])
     show_piece_list: BoolProperty(name="Piece List", default=False,
                                   description="List the current garment's pieces with their states")
+    nedo_quality: EnumProperty(
+        name="Simulation Quality", default='QUALITY', translation_context=CTX, options=set(),
+        items=[('PREVIEW', "Preview", "Shorter drape and settling for quick fit checks. Folds may differ", 1),
+               ('QUALITY', "Quality", "Use the full simulation schedule for final fitting", 0)])
     # the usual name (user 2026-10-20; the prop keeps its name: files and tests set mesh_size)
     mesh_size: FloatProperty(name="Particle Distance (mm)", default=6.0, min=2.0, max=30.0, update=_mesh_size_changed,
                              description="Distance between the cloth's points in mm, the triangle size (smaller: "

@@ -25,7 +25,9 @@ The sloped shoulders flow into the sleeves without the raised points seen on the
 
 The [benchmark](tutorial_tee.py) sends six triangulated pieces, 128 stitch pairs on 16 seams and their flat rest coordinates to AC9's `NedoRun`. The pieces start wrapped around the A-pose with corresponding edges together. This isolates drape and collision behavior. It bypasses the interactive pattern editor, automatic placement and sewing from separated panels. The [two-panel operator test](../../ac9_cloth_sim/tests/test_nedo_shirt.py) covers that separate Simulate workflow. Editing the flat display objects in the review file does not regenerate the simulation.
 
-## Performance on Apple Silicon
+## Original performance checkpoint on Apple Silicon
+
+The [current build](../nedo-performance/README.md) adds Preview to AC9 Run and handles native contact-buffer overflow. Repeating the benchmark now uses the same Preview scheduling function as the add-on. The figures below document the earlier bakes.
 
 Blender 5.3.0 ran NeDO 1.6.2 with the native C99, Accelerate BLAS and GCD backend. Both modes used all 13,380 mannequin vertices, including the arms, plus the floor and cloth self-collision. Each used 60 fps and six iterations per substep. The table shows one paired run in a single background Blender process, reference first. The timer sums solver frame calls only. It excludes setup, verification, file I/O and rendering.
 

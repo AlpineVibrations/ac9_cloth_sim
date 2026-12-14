@@ -109,6 +109,10 @@ def draw_run(layout, context, status=True):
     from . import dress as D
     run = D.AC9_OT_SimDress.running()
     p = context.scene.ac9_cloth_sim
+    quality = layout.row(align=True)
+    quality.enabled = run is None
+    quality.use_property_decorate = False
+    quality.prop(p, "nedo_quality", expand=True)
     col = layout.column(align=True)
     col.operator("ac9_cloth_sim.update_3d", text="Stop" if run else S.run_name('LIVE'),
                  icon='PAUSE' if run else 'PLAY', depress=bool(run))

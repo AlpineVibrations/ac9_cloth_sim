@@ -8,8 +8,11 @@ sidebar_position: 13
 Run from **AC9 Run** in the Properties editor. [Install and enable NeDO 1.6.2](../install.md#runtime-install) first. Turn on **Keep Simulate Frames** before starting if you need timeline playback.
 
 1. Place the pieces and enable their seams.
-2. Press **Simulate**. NeDO sews the pieces and runs the drape stages. AC9 shows progress and displays the new garment when the run finishes.
-3. Save the .blend. A later run can start from the visible garment, including the frame currently shown on the timeline.
+2. Choose **Preview** for a quick fit check or **Quality** for the full drape. The choice is saved in the scene and defaults to Quality.
+3. Press **Simulate**. NeDO sews the pieces and runs the drape stages. AC9 shows progress and displays the new garment when the run finishes.
+4. Save the .blend. A later run can start from the visible garment, including the frame currently shown on the timeline.
+
+Preview shortens the drape and settling stages and takes fewer substeps during the drape. It keeps the same cloth mesh, collision surfaces and initial zero-gravity sewing. Stages with timed seams or changing rest shapes retain their timing. Live and Local Sim run as before. To compare from the same placement, reopen the saved starting file before running Quality. Check folds, necklines and cuffs in Quality.
 
 ## Choose mesh resolution {#particle-distance}
 

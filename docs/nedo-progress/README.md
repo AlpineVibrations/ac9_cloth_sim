@@ -10,8 +10,15 @@ The [migration plan](../nedo_solver.md) tracks the implementation. This gallery 
 | [Full mannequin](shirt-2k.md) | Check the 1,982-triangle shirt for clipping from flat panels through the final drape. |
 | [Shoulder fit](shirt-2k.md#shoulder-fit) | Compare more settling time with a separate change to the cut. |
 | [AC9 tutorial T-shirt](ac9-tutorial.md) | Inspect the six-piece shirt, its sloped shoulders and the full-body preview benchmark. |
+| [Preview and Quality](../nedo-performance/README.md) | Compare the updated drape, neck band, solver time and collision checks. |
 | N7 | Live grab, release and seam edits move the cloth as expected. |
 | [N10 installed visual regression](#2026-12-14--n10-installed-full-mannequin-drape) | Use the full-mannequin shirt as the default check for Simulate, clipping and seam closure. |
+
+## 2026-12-14 · Preview and Quality
+
+![Preview and Quality, including the different front edges of the collar](preview-quality.png)
+
+Choose **Preview** or **Quality** above **Simulate** in **AC9 Run**. The hem and shoulders are similar, while the front of the collar sits closer to the body in Preview. The times in the image cover solver steps only. [See the installed two-panel test, contact-buffer fix and separate Metal experiment](../nedo-performance/README.md).
 
 ## 2026-12-13 · Two-panel baseline
 
