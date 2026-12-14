@@ -2169,7 +2169,7 @@ sha256 = "e62a1de48bc32eebb59112f42a063b3e35b70a59628c220c3c229dd5f886d157"
 
 [[sources]]
 path = "tests/test_repo_layout.py"
-sha256 = "01b3fe33d3cfb88630017eced348a30e8f1992a4c9e0c2852c80143d4138e79b"
+sha256 = "9c7862e2939d015ec6e15e1064010ffd992b126746b008d11119af7e178fa587"
 
 [[sources]]
 path = "tests/test_resident_runner.py"

@@ -1,0 +1,60 @@
+# Replace AC9's cloth solver with NeDO
+
+**Plan for `nedo-solver` · 2026-12-13.** AC9 keeps pattern editing, placement, garment ownership and results. The enabled [NeDO Neural Physics extension](https://github.com/Ni-zav/nedo-blender/releases/tag/v1.6.2) (`nedo_sim`) supplies all cloth simulation inside Blender. Ship one AC9 extension for macOS ARM64, Windows x64 and Linux x64. Remove the Newton/Warp runtime, its installer, and solver selection. NeDO's native CPU and NumPy execution paths both run the same solver.
+
+Start with Blender 5.3 on Apple Silicon. Retain AC9's Blender 5.2 minimum if the installed-package checks pass there. Keep NeDO separately installed so it owns its native wheels, weights and updates. Validate the API against 1.6.2 before accepting another version.
+
+## What worked on this Mac
+
+In an isolated, offline Blender 5.3.0 profile, the [1.6.2 macOS ARM64 ZIP](https://github.com/Ni-zav/nedo-blender/releases/download/v1.6.2/nedo_sim-1.6.2-macos-arm64.zip) matched the release checksums. The enabled extension loaded its Accelerate backend. AC9 at `e77ffff` passed six `test_prepare_contracts.PreparePlans` tests and five `test_result_contract` tests with NeDO enabled.
+
+Two temporary probes used `core.prepare_plan.assemble` to build two panels with 128 vertices, 196 triangles and eight stitches across a 20 mm gap. Both ran 20 frames above a flat collider. The numbers below are millimeters.
+
+| NeDO entry point | Backend | Largest final stitch gap | Lowest sampled vertex above floor |
+| --- | --- | ---: | ---: |
+| Blender `SimulationSession`, loose edges | Native | 0.0215 | 3.658 |
+| Blender `SimulationSession`, loose edges | NumPy | 0.0310 | 3.653 |
+| Extension `NedoSolver` and `ColliderManager`, explicit stitches | Native | 0.0215 | 3.142 |
+| Extension `NedoSolver` and `ColliderManager`, explicit stitches | NumPy | 0.0331 | 3.219 |
+
+The session probe sampled each frame and also exercised asynchronous stepping, cancellation and reset. The explicit model probe sampled each substep and left the source mesh unchanged. It kept the flat rest shape and the placed starting coordinates separate. These probes bypassed AC9's simulation operator. Full garments, interactive tools, packaging and other platforms still need validation.
+
+**Reproduce the fixture in N2.** Each panel is an 8 × 8 grid with 20 mm spacing, split along each cell's lower-left to upper-right diagonal. Start the panels at X = 0 and 160 mm, both at Z = 100 mm. Stitch facing vertices by row. Use a floor at Z = 0, 30 fps, six substeps, six iterations, stitch stiffness 100, self-collision and joint body DAT enabled. Set the extension's Blender cotton values explicitly (`tri_ke=12`, `tri_ka=24`, `cloth_friction=0.65`). The Python core defaults differ. With those defaults the NumPy run still closed the seam but averaged 11.17 mm above the floor at frame 20, missing the 10 mm settling check. Compare physical tolerances across backends.
+
+## Integration boundary
+
+Use the [installed extension's Python modules](https://github.com/Ni-zav/nedo-blender/tree/v1.6.2/nedo_sim) through one AC9 adapter. The stock [session](https://github.com/Ni-zav/nedo-blender/blob/v1.6.2/nedo_sim/bridge/session.py) discovers every NeDO object in the scene and writes preview data back to meshes. AC9 needs to control which garment changes, preserve flat dimensions after a hand edit and own undo and cache writes. Give each AC9 run its own NeDO model, state and collider manager. Keep the user's NeDO session, timeline, roles and modifiers untouched.
+
+| AC9 data | Transfer to NeDO |
+| --- | --- |
+| `core/prepare_plan.py` → `MeshArrays` | Preserve piece names, offsets, triangle winding, face ownership and vertex order. Embed flat pattern XY in 3D at Z = 0 for `core.build_cloth_model`. Supply placed or visible coordinates to `NedoSolver.create_state(initial_positions=…)`. Test a stretched or curved start. |
+| Coordinates | Convert AC9 millimeters to meters once. Use `bridge.blender_to_nedo` for world Z-up → Y-up and `nedo_to_blender` for the inverse. Evaluated Blender collider coordinates are already in meters under AC9's convention. Respect object transforms on read and write. |
+| Stitch pairs | Use one indexed cloth model across panels. Encode each active pair `(i, j)` as `(i, j, j)` with ratio zero, matching the [Blender mesh bridge](https://github.com/Ni-zav/nedo-blender/blob/v1.6.2/nedo_sim/bridge/blender_mesh.py). Keep seam IDs and disabled pairs in AC9. Refresh contact exclusions when the active set changes. No loose edges on the displayed garment. |
+| Fabric and controls | Convert g/m² to kg/m². Calibrate stretch, area and bending against fabric samples. AC9's warp, weft and shear coefficients have different meanings from NeDO's stretch and area fields. Use per-element scales, hard pins and attachment targets where applicable. |
+| Body and obstacles | Give `bridge.ColliderManager` only AC9's evaluated colliders. Feed contact planes, displacement and previous/current body triangles to `core.SimControl`. Preserve masks, floor, other garments and no-support behavior. |
+| Frames and results | Validate finite coordinates, counts and original ordering before publishing. Use AC9's mesh, `result_reference`, `garment_view.fits`, `core/result_names.py` and optional PC2 path. Rebuild from the visible shape when a cache is stale. Ignore old solver checkpoints. |
+
+## CLT work order
+
+Paths are relative to `ac9_cloth_sim/` unless otherwise indicated. Each task includes its own tests. Use a temporary Blender profile and load AC9 from source through N8. N4 is the first end-to-end milestone. From that point, disable every legacy launch path, including automatic preloading. Give a clear message for controls still being ported. Use installed AC9 ZIPs for N9 and N10.
+
+The repository layout check allows the four CLT Markdown files in `tasks/`. Refresh the bundled guidance hashes when changing covered files.
+
+| Task | Requires | Work and acceptance |
+| --- | --- | --- |
+| N1 · Find NeDO | — | Discover the enabled `nedo_sim` by its actual extension namespace. Read its manifest and check required exports, packaged weights and backend status. Test different repository names, disabled, missing and incompatible installations. Keep drafting usable and explain how to enable NeDO before starting a solve. |
+| N2 · Build cloth | N1 | Implement the array transfer above with `core.load_weights`, `LearnedOptimizer` and the extension's solver. Automate the two-panel fixture on native and forced NumPy. Require finite data, unchanged source mesh, final maximum gap < 1 mm, mean height < 10 mm and no floor crossing beyond 0.01 mm. Test a single unsewn panel, disabled seams, nonidentity transforms and a mesh above 2,048 vertices to catch reordering. |
+| N3 · Sew and drape | N2 | Translate `core/recipe.py`, `core/fabric.py` and `core/presets.py` into stages, materials, pins and collisions. Verify zero-gravity sewing before gravity, a pinned swatch, cloth on an avatar, moving obstacles, self-contact and the no-support case. Report stalled seams and invalid starts. |
+| N4 · Run Simulate | N3 | Switch `dress.AC9_OT_SimDress` to the NeDO run. Replace process launch and file polling with cancellable steps. Keep Blender and BVH calls on the main thread. Only pass owned numeric data to background work. Handle stop, error, object deletion, file load and unregister. Prove a real AC9 Simulate press sews and drapes a synthetic garment on this Mac without spawning a solver or touching another NeDO object. |
+| N5 · Keep results editable | N4 | Preserve UVs, materials, selection, piece IDs, garment ownership, Keep Frames, archive and export. Test save/reopen, Continue, Reset, editing a frame, missing cache, cancel before/after a valid frame and undo/redo. Maintain `undo_guard` and the shape-source and result contracts. Cover opening an existing garment without resuming Newton. |
+| N6 · Restore garment controls | N5 | Exercise Phase and Local Sim, held/frozen pieces, mirror pairs, layers, folds, easing, elastic, tacks, buttons, zippers and attachments. Map each feature to a NeDO constraint or AC9 stage and test it. Flag any unresolved behavior before a run and track it for resolution before declaring parity. Never silently drop a constraint. |
+| N7 · Restore Live interaction | N6 | Handle grab, release, changes to seams, folds and gravity, stop and restart from the displayed shape. Rebuild topology-dependent state when needed. Test repeated starts, cancellation mid-step and switching files. No stale frame, timer, worker or mesh write after teardown. |
+| N8 · Remove the old runtime | N7 | Remove Newton, Warp, CUDA checks, `nvidia-smi`, patched kernels, resident and prepared workers, preloading, runtime repair, obsolete preferences and solver-specific tests. Audit `_addon.py`, `distribution.py`, `build_ahead.py`, `live_resume.py` and `place_lay.py`. Replace the Warp lay helper. Keep shared geometry such as `arm_mask`, `mesh_weld` and `rigid_fit`. Exercise placement, registration and simulation without any legacy package. |
+| N9 · Build one AC9 ZIP | N8 | Update `blender_manifest.toml`, `tools/`, repository `.github/release_scope.json`, release and publication workflows, package tests, catalog and notices. Retire the full/main/runtime split and Windows wheel downloads. Validate one AC9 ZIP with no solver binaries and a separately installed NeDO. Keep publication approval checks intact. |
+| N10 · Verify and document | N9 | Run the matrix below. Update English and Japanese installation, troubleshooting, UI labels, README files, developer guidance, release notes and bundled LLM guidance and hashes. Describe supported versions and measured limitations. Record results by OS, Blender build, NeDO version and backend. |
+
+## Release checks
+
+1. **macOS ARM64, Blender 5.3** — Use a clean profile and the actual ZIPs. Check AC9 alone, then enable NeDO and repeat N2–N7. Inspect an avatar garment in the viewport, including seam closure, intersections, material response and responsiveness at ordinary particle distances. Capture frame times and peak memory for the same garment on each backend.
+2. **Windows x64 and Linux x64** — Repeat the installation and automated garment checks with each platform's NeDO build, without NVIDIA prerequisites. Include a NumPy-only run. Run the same checks on Blender 5.2 before keeping the current minimum. Report untested configurations explicitly.
+3. **Repository checks** — Keep preparation, placement, result, shape-source, saved-name, undo, i18n and release tests passing. Replace GPU-specific assertions with checks that the installed package has no legacy dependencies or worker startup. Keep the add-on ZIP rooted at `ac9_cloth_sim/`.
