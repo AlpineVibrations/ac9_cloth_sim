@@ -1,69 +1,121 @@
-"""A late native writer release still seals the accepted result, never a new job."""
-import ast
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise NeDO's save handler with accepted result references and real archives."""
+import importlib
+import json
 from pathlib import Path
-from types import SimpleNamespace as NS
+import shutil
+import sys
+import tempfile
+from types import ModuleType, SimpleNamespace
 import unittest
-from message_fixture import load_messages
-MSG = load_messages()
+from unittest.mock import patch
 
 
-class Object(dict):
-    session_uid = 7
+class Garment(dict):
+    modifiers = ()
 
 
-class ArchiveRelease(unittest.TestCase):
+class NeDOResultArchive(unittest.TestCase):
     def setUp(self):
-        tree = ast.parse((Path(__file__).resolve().parents[1]/'dress.py').read_text(encoding='utf8'))
-        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'AC9_OT_SimDress')
-        methods = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in ('_release_native_io','_archive_result')]
-        self.calls=[];self.timers=[];self.obj=Object(ac9_job='job')
-        self.context=NS(scene=NS(ac9_cloth_sim=NS(dress_status='')))
-        self.J=NS(_EPOCH=1,finish=lambda *a,**kw:self.calls.append((a,kw)),capture=lambda *a:dict(accepted=True))
-        self.bpy=NS(context=self.context,data=NS(objects={'cloth':self.obj}),
-                    app=NS(timers=NS(register=lambda fn,**kw:self.timers.append(fn))))
-        ns=dict(JA=self.J,bpy=self.bpy,MSG=MSG,tx=lambda s,*a:s.format(*a),_trace=lambda *a,**kw:None)
-        exec(compile(ast.Module(body=methods,type_ignores=[]),'<real release methods>','exec'),ns)
-        self.lease=dict(writer_released=False,gui_complete=False)
-        self.owner=NS(_archive_lease=self.lease,info={'dir':'job'},ob_name='cloth',ob=self.obj,log=NS(closed=True))
-        self.release=lambda:ns['_release_native_io'](self.owner)
-        self.archive=lambda:ns['_archive_result'](self.owner,self.context)
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.garment = Garment()
+        self.props = SimpleNamespace(dress_status='')
+        self.handlers = SimpleNamespace(persistent=lambda fn: fn, load_pre=[], undo_pre=[], redo_pre=[],
+                                        save_pre=[], save_post=[])
+        context = SimpleNamespace(scene=SimpleNamespace(ac9_cloth_sim=self.props),
+                                  preferences=SimpleNamespace(addons={}))
+        self.bpy = SimpleNamespace(app=SimpleNamespace(handlers=self.handlers), context=context,
+                                   data=SimpleNamespace(filepath=''))
 
-    def start_pending(self):
-        answers=iter([None,True])
-        self.owner._native_io=NS(close=lambda:next(answers),error=None)
-        self.release();self.archive()
-        self.assertEqual(self.calls,[])
-        self.assertTrue(self.lease['gui_complete'])
+        # Keep Blender-facing imports local to this fixture. The save handler,
+        # result reader, and workspace copier all run against real files.
+        name = '_ac9_nedo_archive_test'
+        package = ModuleType(name)
+        package.__path__ = [str(Path(__file__).resolve().parents[1])]
+        blend_record = ModuleType(name + '.blend_record')
+        blend_record.garments = lambda: [self.garment]
+        dress = ModuleType(name + '.dress')
+        dress.job_of = self.job_of
+        self.enterContext(patch.dict(sys.modules, {'bpy': self.bpy, name: package,
+                                                  blend_record.__name__: blend_record, dress.__name__: dress}))
+        self.archive = importlib.import_module(name + '.job_archive')
+        self.results = importlib.import_module(name + '.result_reference')
+        self.workspace = self.archive.W
+        self.names = self.workspace.RN
+        self.archive.register()
 
-    def test_late_release_seals_once(self):
-        self.start_pending();self.assertIsNone(self.timers[0]())
-        self.assertEqual(len(self.calls),1)
-        self.assertNotIn('_after_release',self.lease)
+    def job_of(self, garment):
+        result = self.results.resolve(garment)
+        return result.path if result else None
 
-    def test_late_release_preserves_old_job_without_touching_next_job(self):
-        self.start_pending();self.obj['ac9_job']='next';self.timers[0]()
-        self.assertEqual(len(self.calls),1)
-        self.assertEqual(self.obj['ac9_job'],'next')
+    def make_job(self, name):
+        job = self.root / 'working' / name
+        job.mkdir(parents=True)
+        info = dict(solver={'name': 'NeDO'}, names=['Panel'], dir=str(job), pattern=str(job / self.names.PATTERN))
+        (job / self.names.JOB).write_text(json.dumps(info), encoding='utf8')
+        for filename in (self.names.INDEX, self.names.PATTERN, self.names.FINAL, self.names.PC2):
+            (job / filename).write_bytes(f'{name}/{filename}'.encode())
+        self.archive.remember(self.bpy.context, job)
+        return job
 
-    def test_late_release_after_undo_still_preserves_old_job(self):
-        self.start_pending();self.J._EPOCH+=1;self.timers[0]()
-        self.assertEqual(len(self.calls),1)
+    def accept(self, job):
+        self.archive.accept_result(self.garment, str(job), None)
 
-    def test_unaccepted_result_never_requests_archive(self):
-        self.J.capture=lambda *a:None
-        self.archive()
-        self.assertNotIn('_after_release',self.lease)
-        self.assertEqual(self.calls,[])
+    def save(self, folder):
+        for handler in self.handlers.save_pre:
+            handler(str(folder / 'scene.blend'))
+        return folder / 'AC9_ClothSim_jobs'
 
-    def test_failed_release_reports_unsaved_without_sealing(self):
-        answers=iter([None,False])
-        self.owner._native_io=NS(close=lambda:next(answers),error='injected')
-        self.release();self.archive();self.timers[0]()
-        self.assertEqual(self.calls,[])
-        self.assertIn('not released',self.context.scene.ac9_cloth_sim.dress_status)
+    def test_first_save_copies_only_the_current_accepted_result(self):
+        previous = self.make_job('previous')
+        self.accept(previous)
+        current = self.make_job('current')
+        self.accept(current)
+        unaccepted = self.make_job('unaccepted')
+        self.assertEqual(self.job_of(self.garment), str(current))
+        self.assertIsNone(self.workspace.archived_path(current))
 
-    def test_immediate_release_seals_without_callback(self):
-        self.owner._native_io=NS(close=lambda:True,error=None)
-        self.release();self.archive()
-        self.assertEqual(len(self.calls),1)
-        self.assertNotIn('_after_release',self.lease)
+        destination = self.save(self.root / 'project')
+
+        self.assertEqual(self.workspace.archived_path(current), str(destination / current.name))
+        self.assertEqual(self.job_of(self.garment), str(current))
+        self.assertFalse((destination / previous.name).exists())
+        self.assertFalse((destination / unaccepted.name).exists())
+
+    def test_saved_archive_survives_removal_of_the_working_result(self):
+        job = self.make_job('accepted')
+        self.accept(job)
+        files = {file.name: file.read_bytes() for file in job.iterdir() if file.name != self.names.JOB}
+        destination = self.save(self.root / 'project') / job.name
+        self.assertEqual(self.workspace.archived_path(job), str(destination))
+        shutil.rmtree(job)
+
+        archived = self.results.open_result(destination)
+        self.assertTrue(archived.exists())
+        self.assertEqual(archived.info['solver']['name'], 'NeDO')
+        self.assertEqual(archived.info['dir'], str(destination))
+        self.assertEqual(archived.info['pattern'], str(destination / self.names.PATTERN))
+        for filename, expected in files.items():
+            with self.subTest(filename=filename):
+                self.assertEqual((destination / filename).read_bytes(), expected)
+
+    def test_failed_save_keeps_the_accepted_result_and_can_retry(self):
+        job = self.make_job('accepted')
+        self.accept(job)
+        project = self.root / 'project'
+        project.mkdir()
+        blocked_destination = project / 'AC9_ClothSim_jobs'
+        blocked_destination.touch()
+
+        self.save(project)
+
+        self.assertIn('The result is kept locally', self.props.dress_status)
+        self.assertEqual(self.job_of(self.garment), str(job))
+        self.assertIsNone(self.workspace.archived_path(job))
+        blocked_destination.unlink()
+        destination = self.save(project) / job.name
+        self.assertEqual(self.workspace.archived_path(job), str(destination))
+
+
+if __name__ == '__main__':
+    unittest.main()

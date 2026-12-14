@@ -166,6 +166,6 @@ For the matched test, each backend opened a copy of the same settled garment and
 
 Front and side viewport inspection showed similar drape on both backends. The shoulder and side seams stayed joined, with a raised shoulder tip, a flared hem, and two visible spots where the bust clipped through the cloth. The elastic and crease fixtures passed on both backends. These measurements apply to this top and collision proxy.
 
-### Independent repository check
+### Result archive regression check
 
-The legacy archive release test still calls two removed worker methods. Running `python3 -m unittest discover -s ac9_cloth_sim/tests -p 'test_archive_release.py'` yielded the same six errors in the working tree and in separate extracts of the frozen revision `40b7278c33a7a48ebe8202943e1ced0589146129` and its later descendant `789b8c4`. The current packaged result scenarios passed.
+Run `python3 -m unittest discover -s ac9_cloth_sim/tests -p 'test_archive_release.py'` to check NeDO result persistence without Blender. The suite verifies that saving copies the current accepted result, that the saved files survive removal of the working copy, and that an archive failure keeps the accepted result available for a retry. The Blender results test above also checks relinking and playback after reopening a project.
