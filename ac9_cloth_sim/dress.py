@@ -5482,6 +5482,12 @@ class AC9_OT_SimDress(bpy.types.Operator):
         if type(self).running():
             type(self).request_stop(context)
             return {'CANCELLED'}
+        from . import nedo
+        try:
+            nedo.require(context.preferences)
+        except nedo.NedoUnavailable as exc:
+            self.report({'ERROR'}, MSG.exception_message(exc))
+            return {'CANCELLED'}
         from . import distribution
         runtime_error = distribution.launch_error()
         if runtime_error:

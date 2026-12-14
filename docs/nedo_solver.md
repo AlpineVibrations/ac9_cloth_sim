@@ -25,6 +25,8 @@ The session probe sampled each frame and also exercised asynchronous stepping, c
 
 Use the [installed extension's Python modules](https://github.com/Ni-zav/nedo-blender/tree/v1.6.2/nedo_sim) through one AC9 adapter. The stock [session](https://github.com/Ni-zav/nedo-blender/blob/v1.6.2/nedo_sim/bridge/session.py) discovers every NeDO object in the scene and writes preview data back to meshes. AC9 needs to control which garment changes, preserve flat dimensions after a hand edit and own undo and cache writes. Give each AC9 run its own NeDO model, state and collider manager. Keep the user's NeDO session, timeline, roles and modifiers untouched.
 
+Install the platform or NumPy ZIP from the [NeDO 1.6.2 release](https://github.com/Ni-zav/nedo-blender/releases/tag/v1.6.2) using **Preferences → Get Extensions → Install from Disk**. In **Preferences → Add-ons**, turn off **Enabled Only** if needed and enable **NeDO Neural Physics**. AC9 looks for the enabled extension in any Blender extension repository when starting a simulation. Drafting is available before NeDO is installed. [Blender's extension installation guide](https://docs.blender.org/manual/en/5.2/editors/preferences/extensions.html)
+
 | AC9 data | Transfer to NeDO |
 | --- | --- |
 | `core/prepare_plan.py` → `MeshArrays` | Preserve piece names, offsets, triangle winding, face ownership and vertex order. Embed flat pattern XY in 3D at Z = 0 for `core.build_cloth_model`. Supply placed or visible coordinates to `NedoSolver.create_state(initial_positions=…)`. Test a stretched or curved start. |

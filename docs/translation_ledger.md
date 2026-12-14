@@ -9,7 +9,18 @@
 - 公開前の関門（配布の検査）は、この表が空でないと不合格にする。
 
 
-未訳 0 件・訳し直し 0 件
+未訳 11 件・訳し直し 0 件
 
 | 状態 | 英語 | 日本語 | 見つけた日 | 場所 | 前の訳 | メモ |
 |---|---|---|---|---|---|---|
+| 未訳 | AC9 requires NeDO {0}. Replace the enabled NeDO {1} with the {0} ZIP in Blender Preferences. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | Blender could not load NeDO Neural Physics. Reinstall the NeDO {0} ZIP for your platform and enable it in Preferences > Add-ons. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | Enable NeDO Neural Physics in Blender Preferences > Add-ons. Turn off Enabled Only to find it. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | Enable the NeDO repository in Blender Preferences > Get Extensions > Repositories, then enable NeDO Neural Physics in Add-ons. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | Install the NeDO Neural Physics {0} ZIP from Preferences > Get Extensions > Install from Disk, then enable NeDO in Add-ons. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | More than one NeDO Neural Physics extension is enabled. Keep one enabled in Blender Preferences > Add-ons. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | NeDO's compute backend is unavailable. Reinstall the NeDO {0} ZIP for your platform or use the NumPy ZIP. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | NeDO's installation is incomplete. Reinstall the NeDO {0} ZIP and enable it in Blender Preferences > Add-ons. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | NeDO's manifest has no version. Reinstall the NeDO {0} ZIP. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | NeDO's packaged weights are missing or invalid. Reinstall the NeDO {0} ZIP. |  | 2026-12-13 | nedo.py |  |  |
+| 未訳 | NeDO's solver API could not be loaded. Reinstall the NeDO {0} ZIP for your platform and restart Blender. |  | 2026-12-13 | nedo.py |  |  |

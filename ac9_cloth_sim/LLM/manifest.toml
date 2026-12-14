@@ -637,7 +637,7 @@ sha256 = "5529c1b3326dadbaf1a94c1b183b2d70d3a8054e194b0d4987a0aef6c659c6c0"
 
 [[sources]]
 path = "dress.py"
-sha256 = "53807deeb59a27e359aa9ebefb0a4caa58b46e2de27c16f5d000c3a2178d2333"
+sha256 = "28f59e821b504e8e4378d086eef0230211c33646d85190c82bee30035881677b"
 
 [[sources]]
 path = "edit_window.py"
@@ -730,6 +730,10 @@ sha256 = "49c45d1a5a10c87055761789ea4aece7f2512817bb2eae14937db686fd8517cb"
 [[sources]]
 path = "messages.py"
 sha256 = "1016681c833375f56f0df8cd23ee9073bab1a54eab4f9f4070052e4f7b4b13f4"
+
+[[sources]]
+path = "nedo.py"
+sha256 = "c54741f1b7d6e5933da90e33d2cd79e465be86dd8168b814be5f41970979a9ce"
 
 [[sources]]
 path = "notice.py"
@@ -1914,6 +1918,10 @@ sha256 = "3c6deae6949b564b874d6753f18169237536a9cb484060b85f3151b15daa38b3"
 [[sources]]
 path = "tests/test_native_three_signature_skip.py"
 sha256 = "ab9f7b29cd1a6a93676b424b8a3a26ae951591ae6feddaf6030c35081954443d"
+
+[[sources]]
+path = "tests/test_nedo.py"
+sha256 = "18875722ae2c745eab6bde359f1c7a029c32a69a97b40839362fce3ee8e45a43"
 
 [[sources]]
 path = "tests/test_newton_digest_cache.py"
