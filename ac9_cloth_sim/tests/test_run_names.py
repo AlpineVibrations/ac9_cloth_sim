@@ -124,7 +124,7 @@ class RunNames(unittest.TestCase):
     def test_manuals_pair_the_names(self):
         # every 「日本語」（English） pair in docs/ja and LLM/ that names the run has the table's two names
         bad = []
-        for p in list((ROOT.parent / 'docs' / 'ja').rglob('*.md')) + list((ROOT / 'LLM').rglob('*.md')) + [ROOT.parent / 'README.md']:
+        for p in list((ROOT.parent / 'docs' / 'ja').rglob('*.md')) + list((ROOT / 'LLM').rglob('*.md')) + [ROOT.parent / 'README.ja.md']:
             for ja, en in re.findall(r"「\*{0,2}([^」*]+)\*{0,2}」（([^）]+)）", p.read_text('utf-8')):
                 if wrong_pair(ja, en):
                     bad.append(f"{p.relative_to(ROOT.parent)}: 「{ja}」（{en}）")

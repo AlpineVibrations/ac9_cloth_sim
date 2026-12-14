@@ -16,7 +16,7 @@ BASE = 'https://openfashion-labs.github.io/ac9_cloth_sim/'
 ENTRY = {'ja': BASE + 'ja/installation/', 'en': BASE + 'installation/'}
 LEGACY = BASE + 'extensions/preview/'
 INDEX = LEGACY + 'index.json'
-SOURCES = {'README.md': 'ja', 'README.en.md': 'en', 'docs/ja/index.md': 'ja',
+SOURCES = {'README.md': 'en', 'README.ja.md': 'ja', 'docs/ja/index.md': 'ja',
            'docs/en/index.md': 'en', 'docs/ja/install.md': 'ja', 'docs/en/install.md': 'en'}
 ROUTES = {'': 'en', 'ja/': 'ja', 'install/': 'en', 'ja/install/': 'ja'}
 STALE = re.compile(r'公開準備中|正式公開前|まだ利用できません|まだ配布していません|'

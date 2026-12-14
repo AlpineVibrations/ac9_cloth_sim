@@ -10,7 +10,7 @@ from pathlib import Path
 ADDON = Path(__file__).resolve().parents[1]
 REPO = ADDON.parent
 TOP = {'.git', '.gitattributes', '.github', '.gitignore', '.gitleaks.toml', 'CHANGELOG.md', 'CLAUDE.md', 'LICENSE',
-       'README.md', 'README.en.md', 'RELEASE_STATUS.md', 'docs', 'website', 'ac9_cloth_sim'}
+       'README.md', 'README.ja.md', 'RELEASE_STATUS.md', 'docs', 'website', 'ac9_cloth_sim'}
 CLT_BOARD = {'tasks/backlog.md', 'tasks/todo.md', 'tasks/doing.md', 'tasks/done.md'}
 
 

@@ -81,7 +81,7 @@ class Entry(unittest.TestCase):
         link='[Install]('+entry.ENTRY['ja']+')'
         for hidden in ('<!--'+link+'-->','```text\n'+link+'\n```','<details>'+link+'</details>'):
             with self.subTest(hidden=hidden),tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp);self.sources(root);(root/'README.md').write_text(hidden,encoding='utf-8')
+                root=Path(tmp);self.sources(root);(root/'README.ja.md').write_text(hidden,encoding='utf-8')
                 with self.assertRaises(ValueError):entry.check_sources(root)
 
     def test_script_link_is_not_a_rendered_entry(self):

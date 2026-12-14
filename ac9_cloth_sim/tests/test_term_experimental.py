@@ -39,7 +39,7 @@ class ExperimentalHasOneName(unittest.TestCase):
 
     def test_source_and_docs(self):
         hits = []
-        files = [ROOT.parent / 'README.md', *(ROOT.parent / 'docs' / 'ja').rglob('*.md'), *(ROOT / 'LLM').rglob('*.md')]
+        files = [ROOT.parent / 'README.ja.md', *(ROOT.parent / 'docs' / 'ja').rglob('*.md'), *(ROOT / 'LLM').rglob('*.md')]
         for p in files:
             text = p.read_text(encoding='utf-8')
             hits += [f'{p.relative_to(ROOT)}: {w}' for w in OTHER_WORDS if w in text]

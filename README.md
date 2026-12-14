@@ -1,30 +1,30 @@
 # AC9 Cloth Sim
 
-[English](README.en.md)
+[日本語](README.ja.md)
 
-Blender の中で、2D の型紙と 3D の服を行き来しながら服を作るアドオンです。
-型紙を描いて縫い合わせ、アバターに着せて、物理シミュレーションでシルエットやドレープを確かめます。
-手持ちの型紙（BOM.xml・DXF）や、UV シーム付きのメッシュから始めることもできます。
+A Blender add-on for making garments while moving between 2D patterns and 3D clothes.
+Draw patterns, sew them together, dress an avatar, and check the silhouette and drape with a physics simulation.
+You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams.
 
-**[説明書（日本語）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/) · [User guide (English)](https://openfashion-labs.github.io/ac9_cloth_sim/)**
+**[User guide (English)](https://openfashion-labs.github.io/ac9_cloth_sim/) · [説明書（日本語）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/)**
 
-## 動作環境・開発状況
+## Requirements and development status
 
-Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリーズ。
-詳しい対応条件やGPUの確認範囲は、説明書をご覧ください。
+Windows 64-bit / Blender 5.2 / NVIDIA GeForce RTX 20, 30, 40 or 50 series.
+See the user guide for detailed requirements and the scope of GPU verification.
 
-現在はα版です。機能・操作は今後変わります。保存した.blendが次の版で開けない場合があります。
+This is alpha software. Features and controls may change. Saved .blend files may not open in a later version.
 
-## インストール
+## Installation
 
-**[インストールの手順（説明書）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/installation/)** — [インストール用リンク](https://openfashion-labs.github.io/ac9_cloth_sim/ja/installation/)のボタンを Blender へドラッグ＆ドロップして入れます。初めての手順・物理エンジンの入れ方・ZIP から手動で入れる方法は、説明書にまとめています。
+**[Installation steps (user guide)](https://openfashion-labs.github.io/ac9_cloth_sim/installation/)** — drag the button on the [Installation links](https://openfashion-labs.github.io/ac9_cloth_sim/installation/) into Blender. The user guide covers the first-time steps, adding the physics engine, and manual ZIP installation.
 
-## 困ったとき
+## Help
 
-使い方とトラブル対処は説明書へ。不具合は[Issues](https://github.com/openfashion-labs/ac9_cloth_sim/issues)へご報告ください。
+See the user guide for usage and troubleshooting. Report bugs through [Issues](https://github.com/openfashion-labs/ac9_cloth_sim/issues).
 
-## ライセンス
+## License
 
-アドオン本体は無料で、商用にも使えます。[GPL-3.0-or-later](LICENSE)。Copyright (C) 2026 OpenFashion。
-第三者部品はそれぞれの条件に従います。[THIRD_PARTY_NOTICES.txt](ac9_cloth_sim/THIRD_PARTY_NOTICES.txt)をご覧ください。
-付属アバターは[CC0 1.0](ac9_cloth_sim/avatar_LICENSE.txt)です。
+The add-on itself is free, including commercial use, under [GPL-3.0-or-later](LICENSE). Copyright (C) 2026 OpenFashion.
+Third-party components retain their respective terms; see [THIRD_PARTY_NOTICES.txt](ac9_cloth_sim/THIRD_PARTY_NOTICES.txt).
+The bundled avatar is [CC0 1.0](ac9_cloth_sim/avatar_LICENSE.txt).
