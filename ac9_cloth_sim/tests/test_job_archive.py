@@ -193,6 +193,8 @@ class JobArchive(unittest.TestCase):
         self.obj['ac9_job_recovery']='//'+os.path.relpath(recovery,saved)
         self.obj['ac9_job']='//'+os.path.relpath(self.work,saved)
         calls=[]
+        # Keep '..' in the expanded path. The pending export has not created 'saved',
+        # so the plan must be read from the same canonical directory as the receipt.
         def absolute(path,library=None):
             calls.append((path,library))
             return str(saved/path[2:]) if path.startswith('//') else path

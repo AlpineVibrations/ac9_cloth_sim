@@ -319,16 +319,16 @@ def resume(context):
         if not isinstance(generation,str) or not isinstance(recovery,str) or not generation or not recovery:
             continue
         try:
-            recovery = _absolute_reference(obj, recovery)
+            recovery = W.PW.resolve(_absolute_reference(obj, recovery))
             if not W.saved_generation(recovery, generation):
                 continue
-            plan = json.loads(W.PW.io_path(Path(recovery)/W.PLAN).read_text(encoding='utf8'))
+            plan = json.loads(W.PW.io_path(recovery / W.PLAN).read_text(encoding='utf8'))
             if not isinstance(plan, dict):
                 continue
             target = Path(plan['target']) if plan.get('target') else None
             if (plan.get('version') != 1 or plan.get('generation') != generation
-                    or str(W.PW.resolve(recovery)) != plan.get('recovery')
-                    or (target is not None and (target.name != Path(recovery).name
+                    or str(recovery) != plan.get('recovery')
+                    or (target is not None and (target.name != recovery.name
                                                or target.parent.name != 'AC9_ClothSim_jobs'))):
                 continue
             current = obj.get('ac9_job')
@@ -350,9 +350,9 @@ def resume(context):
             continue
         # Loading reacquires the current object/epoch; an old callback alone
         # never gains this authority by finding the same name or path.
-        obj['ac9_job'] = str(W.PW.resolve(recovery))
+        obj['ac9_job'] = str(recovery)
         if target is not None:
-            _submit(str(W.PW.resolve(recovery)), str(target), obj, generation)
+            _submit(str(recovery), str(target), obj, generation)
 
 
 def collect():

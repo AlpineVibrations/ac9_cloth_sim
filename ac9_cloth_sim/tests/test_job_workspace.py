@@ -13,7 +13,7 @@ class JobWorkspace(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.source = self.root / 'local' / 'job_unique'
         self.target = self.root / 'saved' / 'AC9_ClothSim_jobs' / self.source.name
         self.source.mkdir(parents=True)
