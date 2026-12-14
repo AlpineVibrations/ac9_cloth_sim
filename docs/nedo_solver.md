@@ -38,6 +38,12 @@ Install the platform or NumPy ZIP from the [NeDO 1.6.2 release](https://github.c
 | Body and obstacles | Give `bridge.ColliderManager` only AC9's evaluated colliders. Feed contact planes, displacement and previous/current body triangles to `core.SimControl`. Preserve masks, floor, other garments and no-support behavior. |
 | Frames and results | Validate finite coordinates, counts and original ordering before publishing. Use AC9's mesh, `result_reference`, `garment_view.fits`, `core/result_names.py` and optional PC2 path. Rebuild from the visible shape when a cache is stale. Ignore old solver checkpoints. |
 
+## N3 stage controls
+
+`presets.build_nedo_stages` takes the effective spec and settings from `prepare_plan.resolve`. Give the stages and the assembled mesh to `nedo.NedoRun`, with the selected body, Collision objects, other garment obstacles, and floor setting. The run samples evaluated geometry on Blender's main thread. Its frame output retains the full AC9 vertex order, including pieces waiting for a later stage. Hard pins use the stage's starting coordinates and arm masks affect only the selected body. With no collision surfaces, the run keeps the zero-gravity stages and exposes `no_support` for reporting.
+
+The material transfer uses NeDO's cotton preset as the reference for AC9 Cotton Poplin. Density is in kg/m². Warp and weft contribute to area stiffness, and their geometric mean combines with shear for the isotropic stretch term. Bending uses elastic rigidity scaled relative to Poplin. Per-piece fabric and interlining affect vertex mass, face stiffness and hinge bending. Stitch delays control when pairs enter the model. NeDO uses one stiffness ramp per stage and zero-length stitch targets. An active seam still wider than 3 mm before gravity or at the end of the run raises an error with the piece names, stage and gap. Fold angles and other unsupported stage controls raise an error before stepping.
+
 ## CLT work order
 
 Paths are relative to `ac9_cloth_sim/` unless otherwise indicated. Each task includes its own tests. Use a temporary Blender profile and load AC9 from source through N8. N4 is the first end-to-end milestone. From that point, disable every legacy launch path, including automatic preloading. Give a clear message for controls still being ported. Use installed AC9 ZIPs for N9 and N10.

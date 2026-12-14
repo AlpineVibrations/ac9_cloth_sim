@@ -11,7 +11,9 @@ from types import ModuleType
 import numpy as np
 
 from . import messages as MSG
+from .core import fabric, recipe
 from .core.prepare_plan import MeshArrays
+from .solver.arm_mask import arm_tris
 
 
 EXTENSION_ID = 'nedo_sim'
@@ -20,6 +22,10 @@ SUPPORTED_VERSION = '1.6.2'
 
 class NedoUnavailable(RuntimeError):
     """A NeDO installation or compatibility problem with a user-facing message."""
+
+
+class NedoRunError(RuntimeError):
+    """A simulation input or sewing failure suitable for reporting to the user."""
 
 
 @dataclass(frozen=True)
@@ -117,7 +123,8 @@ def require(preferences, *, use_native=True):
 class NedoCloth:
     """An isolated solver, state, and collider manager. Call on Blender's main thread."""
 
-    def __init__(self, installation: NedoInstallation, mesh: MeshArrays, config):
+    def __init__(self, installation: NedoInstallation, mesh: MeshArrays, config, *,
+                 pinned=None, material_scales=None, filter_rings=2, colliders=None):
         """Read a prepared AC9 mesh in world millimeters and preserve its indexing."""
         self._bridge = installation.bridge
         self._core = installation.core
@@ -127,21 +134,22 @@ class NedoCloth:
         flat_xyz = np.column_stack((mesh.flat, np.zeros(self._vertex_count)))
         rest = self._bridge.blender_to_nedo(flat_xyz * 0.001)
         initial = self._bridge.blender_to_nedo(mesh.initial * 0.001)
-        if (initial.shape != rest.shape or not np.isfinite(rest).all()
-                or not np.isfinite(initial).all()):
-            raise ValueError('Invalid NeDO rest or starting coordinates')
+        if initial.shape != rest.shape or not np.isfinite(rest).all() or not np.isfinite(initial).all():
+            raise MSG.error(NedoRunError, "The NeDO start contains invalid coordinates.")
 
         # The preparation plan carries active pairs only. Each pair targets the
         # same vertex at both ends of NeDO's stitch segment.
         stitches = np.column_stack((mesh.stitches, mesh.stitches[:, 1])).astype(np.int32)
         ratios = np.zeros(len(stitches), dtype=np.float32)
         model = self._core.build_cloth_model(
-            rest, mesh.triangles.astype(np.int32), stitches=(stitches, ratios), use_morton=False,
+            rest, mesh.triangles.astype(np.int32), pinned=pinned, stitches=(stitches, ratios),
+            filter_rings=filter_rings, use_morton=False, **(material_scales or {}),
         )
         network = self._core.LearnedOptimizer(*self._core.load_weights())
         self.solver = self._core.NedoSolver(model, network, replace(config, use_native=installation.is_native))
         self.state = self.solver.create_state(initial_positions=initial)
-        self.colliders = self._bridge.ColliderManager()
+        self._pin_targets = initial[self.solver.pin_indices].astype(np.float32)
+        self.colliders = colliders if colliders is not None else self._bridge.ColliderManager()
 
     def begin_frame(self, collider_objects, depsgraph):
         """Sample the supplied evaluated Blender objects in world meters."""
@@ -160,13 +168,276 @@ class NedoCloth:
             substep_alpha=alpha, inv_substeps=1 / count,
         )
         self.solver.step(self.state, self._core.SimControl(
+            pin_targets=self._pin_targets if self.solver.has_pins else None,
             body_points=points, body_disp=displacement, body_normals=normals,
             body_mesh_prev_verts=previous, body_mesh_verts=current, body_mesh_faces=faces,
         ))
+        if not np.isfinite(self.state.positions).all():
+            raise MSG.error(NedoRunError, "NeDO produced an invalid simulation frame.")
 
     def positions_world_m(self):
         """Return a detached world-space frame in meters and original AC9 vertex order."""
         positions = self.state.positions
         if positions.shape != (self._vertex_count, 3) or not np.isfinite(positions).all():
-            raise ValueError('Invalid NeDO simulation frame')
+            raise MSG.error(NedoRunError, "NeDO produced an invalid simulation frame.")
         return self._bridge.nedo_to_blender(positions)
+
+
+@dataclass
+class _ArrayRows:
+    values: np.ndarray
+
+    def __len__(self):
+        return len(self.values)
+
+    def foreach_get(self, _field, result):
+        result[:] = self.values.ravel()
+
+
+class _ColliderSurface:
+    """An owned world-space surface with the mesh reads ColliderManager uses."""
+
+    matrix_world = np.eye(4)
+
+    def __init__(self, name, vertices, faces):
+        self.name = name
+        self.vertices = _ArrayRows(vertices)
+        self.loop_triangles = _ArrayRows(faces)
+
+    def to_mesh(self):
+        return self
+
+    def calc_loop_triangles(self):
+        pass
+
+    def to_mesh_clear(self):
+        pass
+
+    @classmethod
+    def read(cls, name, obj, depsgraph, arms):
+        evaluated = obj.evaluated_get(depsgraph) if depsgraph is not None else obj
+        mesh = evaluated.to_mesh()
+        if mesh is None:
+            return None
+        try:
+            mesh.calc_loop_triangles()
+            if not len(mesh.loop_triangles):
+                return None
+            vertices = np.empty((len(mesh.vertices), 3), dtype=np.float32)
+            faces = np.empty((len(mesh.loop_triangles), 3), dtype=np.int32)
+            mesh.vertices.foreach_get('co', vertices.ravel())
+            mesh.loop_triangles.foreach_get('vertices', faces.ravel())
+            matrix = np.asarray(evaluated.matrix_world)
+            vertices = (vertices @ matrix[:3, :3].T) + matrix[:3, 3]
+        finally:
+            evaluated.to_mesh_clear()
+        if arms:
+            faces = faces[~arm_tris(vertices[faces].mean(axis=1) * 1000, arms)]
+        return cls(name, vertices, faces) if len(faces) else None
+
+
+def _cloth_material(cfg, names, vertex_pieces, face_pieces):
+    base = dict(rho=cfg['density'], bending_nm=cfg['nedo_bending_nm'],
+                warp=cfg['tri_ke'], weft=cfg['tri_ka'], shear=cfg.get('tri_ks', fabric.OLD_SHEAR_N_M))
+    material = fabric.nedo_material(**base)
+    fields = dict(zip(('density', 'tri_ke', 'tri_ka', 'edge_ke'), material))
+    pieces = cfg['fabric_pieces']
+    if not pieces:
+        return fields, {}
+    keys = {'rho': 'rho', 'D': 'bending_nm', 'ku': 'warp', 'kv': 'weft', 'ks': 'shear'}
+    values = []
+    for name in names:
+        overrides = {keys[key]: value for key, value in pieces.get(name, {}).items() if key in keys}
+        values.append(fabric.nedo_material(**(base | overrides)))
+    # A garment can have zero bending while a bonded piece remains stiff.
+    if material[3] == 0:
+        fields['edge_ke'] = 0.001
+    density, stretch, area, bend = (np.asarray(values) / tuple(fields.values())).astype(np.float32).T
+    return fields, dict(vertex_density_scale=density[vertex_pieces], vertex_bending_scale=bend[vertex_pieces],
+                        face_tri_ke_scale=stretch[face_pieces], face_tri_ka_scale=area[face_pieces])
+
+
+class NedoRun:
+    """Step an AC9 sewing plan on Blender's main thread and read full world-meter frames."""
+
+    def __init__(self, installation, mesh, stages, *, body=None, obstacles=(), floor=False,
+                 depsgraph=None, pin_vertices=(), stitch_seams=None):
+        self._installation = installation
+        self._mesh = mesh
+        self._initial_mm = np.array(mesh.initial, dtype=np.float64, copy=True)
+        self._world_m = (self._initial_mm * 0.001).astype(np.float32)
+        self._validate_start()
+        self._names = np.asarray(mesh.names)
+        self._owners = np.searchsorted(mesh.offsets, np.arange(len(mesh.flat)), side='right') - 1
+        self._stitch_pieces = self._names[self._owners[mesh.stitches]]
+        self._stitch_seams = None if stitch_seams is None else np.asarray(stitch_seams, dtype=str)
+        if self._stitch_seams is not None and self._stitch_seams.shape != (len(mesh.stitches),):
+            raise MSG.error(NedoRunError, "Invalid NeDO seam IDs.")
+        self._pin_vertices = np.zeros(len(mesh.flat), dtype=bool)
+        pins = np.asarray(tuple(pin_vertices), dtype=int)
+        if np.any((pins < 0) | (pins >= len(mesh.flat))):
+            raise MSG.error(NedoRunError, "Invalid NeDO pin vertex.")
+        self._pin_vertices[pins] = True
+
+        self._body = body
+        self._obstacles = tuple(ob for ob in obstacles if ob != body)
+        self._floor = (_ColliderSurface('floor', np.array([(-5, -5, 0), (5, -5, 0), (5, 5, 0), (-5, 5, 0)]),
+                                        np.array([(0, 1, 2), (2, 3, 0)])) if floor else None)
+        surfaces = self._surfaces(depsgraph, ())
+        self.no_support = not surfaces
+        self._stages = [(label, cfg) for label, cfg in stages
+                        if set(cfg.get('active_pieces', mesh.names)).intersection(mesh.names)]
+        if not self._stages:
+            raise MSG.error(NedoRunError, "There are no active pieces in the NeDO sewing plan.")
+        if self.no_support:
+            self._stages = recipe.without_support(self._stages)
+        for label, cfg in self._stages:
+            if int(cfg['frames']) < 1:
+                raise MSG.error(NedoRunError, "NeDO needs a finite frame count for {0}.", label)
+            if self._stitch_seams is None and any('seam' in row for row in cfg.get('stitch_delay', ())):
+                raise MSG.error(NedoRunError, "NeDO needs seam IDs for this sewing plan.")
+            unsupported = [field for field in ('lay', 'fold_deg', 'fold_ramp', 'fold_turn', 'iron',
+                           'carry_to_seam', 'elastic', 'ease', 'layer_order', 'temp_stitches', 'mirror_map')
+                           if cfg.get(field)]
+            if cfg.get('seam_bend', {}).get('rest_deg_seams'):
+                unsupported.append('seam fold angles')
+            if unsupported:
+                raise MSG.error(NedoRunError, "NeDO cannot run {0} with these controls yet: {1}.",
+                                label, ', '.join(unsupported))
+        self.colliders = installation.bridge.ColliderManager()
+        self.colliders.begin_frame(surfaces)
+        self.stage_index = 0
+        self.stage_frame = 0
+        self._failure = None
+        self._enter_stage()
+
+    def _validate_start(self):
+        mesh = self._mesh
+        faces = mesh.triangles
+        if (not len(faces) or mesh.flat.shape != (len(self._world_m), 2)
+                or self._initial_mm.shape != (len(mesh.flat), 3)
+                or not np.isfinite(mesh.flat).all() or not np.isfinite(self._world_m).all()):
+            raise MSG.error(NedoRunError, "The NeDO start contains invalid coordinates or no triangles.")
+        for verts in (mesh.flat, self._initial_mm):
+            a, b, c = verts[faces].transpose(1, 0, 2)
+            edge, diagonal = b - a, c - a
+            if verts.shape[1] == 2:
+                area = np.abs(edge[:, 0] * diagonal[:, 1] - edge[:, 1] * diagonal[:, 0])
+            else:
+                area = np.linalg.norm(np.cross(edge, diagonal), axis=1)
+            if np.any(area <= 1e-8):
+                raise MSG.error(NedoRunError, "The NeDO start contains a collapsed cloth triangle.")
+
+    def _surfaces(self, depsgraph, arms):
+        surfaces = [self._floor] if self._floor is not None else []
+        if self._body is not None:
+            surfaces.append(_ColliderSurface.read('body', self._body, depsgraph, arms))
+        surfaces.extend(_ColliderSurface.read(f'obstacle-{i}', obj, depsgraph, ())
+                        for i, obj in enumerate(self._obstacles))
+        return tuple(surface for surface in surfaces if surface is not None)
+
+    @property
+    def finished(self):
+        return self.stage_index == len(self._stages)
+
+    @property
+    def stage_label(self):
+        return None if self.finished else self._stages[self.stage_index][0]
+
+    def _enter_stage(self):
+        cfg = self._stages[self.stage_index][1]
+        mesh = self._mesh
+        active = np.isin(self._names, cfg.get('active_pieces', mesh.names))
+        self._active = active
+        self._vertices = np.flatnonzero(active[self._owners])
+        self._faces = active[mesh.face_pieces]
+        carried = cfg.get('init_from_pieces')
+        if carried is not None:
+            from_start = ~np.isin(self._names[self._owners], carried)
+            self._world_m[from_start] = self._initial_mm[from_start] * 0.001
+        self._local = np.full(len(mesh.flat), -1, dtype=np.int32)
+        self._local[self._vertices] = np.arange(len(self._vertices), dtype=np.int32)
+        self._enabled = (self._local[mesh.stitches] >= 0).all(axis=1)
+        self._starts = np.zeros(len(mesh.stitches), dtype=int)
+        for delay in cfg.get('stitch_delay', ()):
+            if 'seam' in delay:
+                rows = self._stitch_seams == str(delay['seam'])
+            else:
+                a, b = delay['pieces']
+                left, right = self._stitch_pieces.T
+                rows = ((left == a) & (right == b)) | ((left == b) & (right == a))
+            self._starts[rows] = int(delay['start'])
+        self._build_cloth(cfg, keep_velocity=False)
+
+    def _build_cloth(self, cfg, *, keep_velocity):
+        mesh = self._mesh
+        v, f = self._vertices, self._faces
+        self._sewing = self._enabled & (self._starts <= self.stage_frame)
+        piece_ids = np.cumsum(self._active) - 1
+        starts = np.r_[True, np.diff(self._owners[v]) != 0]
+        subset = replace(mesh, names=self._names[self._active].tolist(), offsets=np.flatnonzero(starts).tolist(),
+                         face_pieces=piece_ids[mesh.face_pieces[f]],
+                         flat=mesh.flat[v], initial=self._world_m[v].astype(np.float64) * 1000.0,
+                         triangles=self._local[mesh.triangles[f]], stitches=self._local[mesh.stitches[self._sewing]])
+        held = np.isin(self._names[self._owners[v]], cfg.get('frozen_pieces') or ())
+        fields, scales = _cloth_material(cfg, mesh.names, self._owners[v], mesh.face_pieces[f])
+        config = self._installation.core.SimConfig(**recipe.nedo_controls(cfg), **fields)
+        self._base_stiffness = config.stitch_stiffness
+        old = self._cloth if keep_velocity else None
+        self._cloth = NedoCloth(self._installation, subset, config, pinned=held | self._pin_vertices[v],
+                               material_scales=scales, filter_rings=int(cfg.get('filter_rings', 2)),
+                               colliders=self.colliders)
+        if old is not None:
+            for field in ('velocity', 'previous_velocity'):
+                setattr(self._cloth.state, field, getattr(old.state, field))
+            self._cloth._pin_targets = old._pin_targets
+
+    def _check_seams(self):
+        pairs = self._mesh.stitches[self._sewing]
+        if len(pairs):
+            gaps_mm = np.linalg.norm(self._world_m[pairs[:, 0]] - self._world_m[pairs[:, 1]], axis=1) * 1000
+            widest = int(gaps_mm.argmax())
+            if gaps_mm[widest] > 3.0:
+                a, b = self._names[self._owners[pairs[widest]]]
+                raise MSG.error(NedoRunError, "NeDO could not close the seam between {0} and {1} in {2} ({3} mm open).",
+                                a, b, self.stage_label, f'{gaps_mm[widest]:.1f}')
+
+    def step_frame(self, depsgraph=None):
+        """Advance one solver frame, returning owned full-garment positions in world meters."""
+        if self._failure is not None:
+            raise self._failure
+        if self.finished:
+            return self.positions_world_m()
+        cfg = self._stages[self.stage_index][1]
+        if self.stage_frame and np.any(self._enabled & (self._starts == self.stage_frame)):
+            self._build_cloth(cfg, keep_velocity=True)
+        self._cloth.begin_frame(self._surfaces(depsgraph, cfg.get('drop_arms')), None)
+        count = int(cfg['substeps'])
+        ramp = int(cfg.get('stitch_ramp_frames', 0))
+        stiffness = self._base_stiffness
+        if ramp:
+            stiffness *= min(1.0, (self.stage_frame + 1) / ramp)
+        self._cloth.solver.config.stitch_stiffness = stiffness
+        try:
+            for i in range(count):
+                self._cloth.step_substep(i, count)
+            self._world_m[self._vertices] = self._cloth.positions_world_m()
+            frame = self.positions_world_m()
+            self.stage_frame += 1
+            if self.stage_frame == int(cfg['frames']):
+                next_index = self.stage_index + 1
+                if next_index == len(self._stages) or (cfg.get('gravity_z', -9.81) == 0
+                        and self._stages[next_index][1].get('gravity_z', -9.81) != 0):
+                    self._check_seams()
+                self.stage_index = next_index
+                self.stage_frame = 0
+                if not self.finished:
+                    self._enter_stage()
+            return frame
+        except NedoRunError as exc:
+            self._failure = exc
+            raise
+
+    def positions_world_m(self):
+        """Read the most recent full garment frame in its original order."""
+        return self._world_m.copy()

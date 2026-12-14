@@ -361,7 +361,7 @@ sha256 = "97e002dc4578bc20ff869d850e0f3a1a9a8d5bc160410b16520b774349f1d23c"
 
 [[sources]]
 path = "core/fabric.py"
-sha256 = "92b9d2b1ecd0eed6bfec429c7145830e916b858ab7fa215cd1a8067f3321fe7f"
+sha256 = "0bef3ece601797b12ff56fbc70428727793a527262900f2acf3dc5e17b5d34eb"
 
 [[sources]]
 path = "core/fast_live.py"
@@ -493,7 +493,7 @@ sha256 = "aa29ea14cfc58bf294365d2fd344dbae9efa60a74fa97e01de2d938a64f6ecd4"
 
 [[sources]]
 path = "core/presets.py"
-sha256 = "b061500970d0c1136f622d3a922e5f5ed431c810137cd1a531e1afce07dfaa8e"
+sha256 = "900aca0a6bcf827fa20f557861b54dbd9adf1936cf9b40ed8af582e491a71a89"
 
 [[sources]]
 path = "core/read_cache.py"
@@ -501,7 +501,7 @@ sha256 = "9ab9bcb75d6d9224700c0ab6a361b373e677cfd91dd463ce9dd5a38cd408702e"
 
 [[sources]]
 path = "core/recipe.py"
-sha256 = "bc991ef23b16fde6cd76fa3b6111b1513e096298a6f64d481bf819e71eb86c88"
+sha256 = "7ccc042aae5b958159492546dc4c3b6a8b6fea9f0c37c46c9a5828e45cb03498"
 
 [[sources]]
 path = "core/result_names.py"
@@ -733,7 +733,7 @@ sha256 = "1016681c833375f56f0df8cd23ee9073bab1a54eab4f9f4070052e4f7b4b13f4"
 
 [[sources]]
 path = "nedo.py"
-sha256 = "a97f2e1ecdf373ed4ceee4ec14a218136a1ea6903472d07ab39c87e391cea8d2"
+sha256 = "e846aff7613412dd13eeef8fba7c2b72dc46a8d6c598671144be86fe5da2f30f"
 
 [[sources]]
 path = "notice.py"
@@ -1925,7 +1925,7 @@ sha256 = "18875722ae2c745eab6bde359f1c7a029c32a69a97b40839362fce3ee8e45a43"
 
 [[sources]]
 path = "tests/test_nedo_cloth.py"
-sha256 = "ea811422d49e0576a127e1f941e6d0815a0b82e5b33dcba3ada36b678f3e8240"
+sha256 = "2a6e3a7864813f3d9a3412938bc3ba55e066998c44c12916db31879d32cba173"
 
 [[sources]]
 path = "tests/test_newton_digest_cache.py"

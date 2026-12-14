@@ -33,6 +33,7 @@ bound: a fused pair is stiffer, uncalibrated) and leaves the membrane. "ku" runs
 stretch 30, shear 29, bending 12).
 """
 import json
+import math
 import os
 from ._i18n import rpt
 
@@ -52,7 +53,8 @@ def presets():
     global _PRESETS
     if _PRESETS is None:
         p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fabric_presets.json')
-        _PRESETS = json.load(open(p, encoding='utf-8'))
+        with open(p, encoding='utf-8') as stream:
+            _PRESETS = json.load(stream)
     return _PRESETS
 
 
@@ -445,3 +447,16 @@ def solver_pieces(spec, names, weight_gsm, bending_uNm, notes=None):
         if f.get('thickness_mm') is not None:
             notes.append(f"fabric: {f['name']} thickness {float(f['thickness_mm']):g} mm: the display only")
     return out
+
+
+def nedo_material(rho, bending_nm, warp, weft, shear):
+    """Return density, isotropic stretch, area stiffness, and bending for NeDO."""
+    values = tuple(map(float, (rho, bending_nm, warp, weft, shear)))
+    rho, bending_nm, warp, weft, shear = values
+    if not all(math.isfinite(v) for v in values) or min(rho, warp, weft, shear) <= 0 or bending_nm < 0:
+        raise ValueError(rpt("Invalid density or stiffness in the simulation fabric."))
+    # Anchor the relative fabric response to NeDO's cotton preset at AC9 Poplin.
+    # Combine the directional stretch and shear ratios for the isotropic term.
+    warp, weft = warp / OLD_STRETCH_N_M, weft / OLD_STRETCH_N_M
+    stretch = math.sqrt(math.sqrt(warp * weft) * (shear / OLD_SHEAR_N_M))
+    return rho, 12.0 * stretch, 12.0 * (warp + weft), 0.001 * (bending_nm / 6e-6)

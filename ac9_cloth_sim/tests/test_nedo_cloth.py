@@ -6,6 +6,7 @@ BLENDER_USER_RESOURCES="$(mktemp -d)" blender -b --factory-startup --offline-mod
 """
 
 from copy import deepcopy
+from dataclasses import replace
 import os
 from pathlib import Path
 import sys
@@ -18,6 +19,7 @@ if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ac9_cloth_sim import nedo, placed_view
+from ac9_cloth_sim.core import fabric, presets
 from ac9_cloth_sim.core.prepare_plan import assemble
 
 
@@ -223,6 +225,200 @@ class NedoClothTests(unittest.TestCase):
                 np.testing.assert_allclose(frame, expected, rtol=0, atol=0.001)
                 frame[0] = np.nan
                 self.assertTrue(np.isfinite(run.positions_world_m()).all())
+
+    def stages(self, plan, *, garment=None, rings=(), frames=None):
+        if garment is None:
+            garment = dict(pieces=[{'name': name} for name in plan.names], seams=[])
+            fabric.add_default(garment, 'poplin')
+        settings = presets.resolve('', environ={})
+        settings.update(fabric.garment_values(fabric.default_fabric(garment)))
+        kind, stages = presets.build_nedo_stages(garment, plan.names, rings, 20.0, settings)
+        self.assertEqual(kind, 'generic')
+        if frames:
+            stages = [(label, dict(cfg, frames=count, fps=30, substeps=SUBSTEPS, iterations=6,
+                                   stitch_ramp_frames=min(6, cfg.get('stitch_ramp_frames', 0))))
+                      for (label, cfg), count in zip(stages, frames, strict=True)]
+        return stages
+
+    def single_panel(self, size=5):
+        flat, faces = panel_grid(size)
+        return assemble(dict(names=['Swatch'], V0=flat, stitch=np.empty((0, 4), dtype=int)),
+                        [faces], [np.column_stack((flat, np.full(len(flat), 100.0)))])
+
+    def test_recipe_sews_at_zero_gravity_before_draping_and_honors_no_support(self):
+        plan = assemble(*two_panels(size=5))
+        stages = self.stages(plan, frames=(12, 18, 6))
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                run = nedo.NedoRun(installation, plan, stages, floor=True)
+                floating = nedo.NedoRun(installation, plan, stages)
+                self.assertFalse(run.no_support)
+                self.assertTrue(floating.no_support)
+                for _ in range(12):
+                    self.assertEqual(run._cloth.solver.config.gravity, 0)
+                    sewn = run.step_frame()
+                    np.testing.assert_array_equal(floating.step_frame(), sewn)
+                # Sewing can bend the panels. They should still be suspended well above the floor.
+                self.assertGreater(sewn[:, 2].min(), 0.07)
+                self.assertLess(stitch_gaps(sewn, plan.stitches).max(), 0.001)
+                self.assertTrue(floating.finished)
+                self.assertEqual(run.stage_label, stages[1][0])
+                self.assertEqual(run._cloth.solver.config.gravity, 9.81)
+                while not run.finished:
+                    frame = run.step_frame()
+                    self.assertGreaterEqual(frame[:, 2].min(), -FLOOR_TOLERANCE_M)
+                self.assertLess(frame[:, 2].mean(), 0.010)
+                np.testing.assert_array_equal(floating.positions_world_m(), sewn)
+
+    def test_stages_activate_pieces_and_enable_delayed_seams(self):
+        pattern, faces, start = two_panels(size=4)
+        plan = assemble(pattern, faces, start)
+        stages = self.stages(plan, rings=['Left'], frames=(4, 8, 8))
+        stages[1][1]['stitch_delay'] = [{'seam': 'S1', 'start': 3, 'frames': 2}]
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                run = nedo.NedoRun(installation, plan, stages, floor=True,
+                                   stitch_seams=pattern['stitch_seam'])
+                self.assertEqual(len(run._cloth.state.positions), plan.offsets[1])
+                expected = (plan.initial * 0.001).astype(np.float32)
+                for _ in range(4):
+                    sewn = run.step_frame()
+                    np.testing.assert_array_equal(sewn[16:], expected[16:])
+                self.assertEqual(len(run._cloth.state.positions), len(expected))
+                for _ in range(3):
+                    run.step_frame()
+                    self.assertEqual(len(run._cloth.solver.model.stitch_indices), 0)
+                frame = run.step_frame()
+                self.assertEqual(len(run._cloth.solver.model.stitch_indices), len(plan.stitches))
+                np.testing.assert_array_equal(frame[:16], sewn[:16])
+
+    def test_pinned_swatch_and_fabric_scales(self):
+        plan = self.single_panel()
+        stages = self.stages(plan, frames=(2, 12, 2))
+        expected = (plan.initial * 0.001).astype(np.float32)
+        pins = list(range(5))
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                run = nedo.NedoRun(installation, plan, stages, floor=True, pin_vertices=pins)
+                for _ in range(10):
+                    frame = run.step_frame()
+                    np.testing.assert_array_equal(frame[pins], expected[pins])
+                self.assertLess(frame[-5:, 2].mean(), 0.075)
+                self.assertAlmostEqual(run._cloth.solver.config.density, 0.14)
+
+        plan = assemble(*two_panels(size=4, sewn=False))
+        garment = dict(pieces=[{'name': name} for name in plan.names], seams=[])
+        fabric.add_default(garment, 'poplin')
+        jersey = fabric.add_from_preset(garment, 'jersey')
+        garment['pieces'][1].update(fabric_id=jersey, bond={'weight_gsm': 40.0, 'bending_uNm': 15.0})
+        stages = self.stages(plan, garment=garment, frames=(3, 3, 3))
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                run = nedo.NedoRun(installation, plan, stages)
+                model = run._cloth.solver.model
+                np.testing.assert_allclose(model.vertex_density_scale[:16], 1.0)
+                np.testing.assert_allclose(model.vertex_density_scale[16:], 0.1655 / 0.14)
+                np.testing.assert_allclose(model.face_tri_ke_scale[18:], np.sqrt((280 / 3000) * (26 / 29)))
+                np.testing.assert_allclose(model.face_tri_ka_scale[18:], 280 / 3000)
+                np.testing.assert_allclose(model.hinge_edge_ke_scale[model.bending_indices[:, 0] >= 16],
+                                           15.65 / 6)
+                self.assertTrue(np.isfinite(run.step_frame()).all())
+
+    def test_self_contact_holds_a_swatch_above_a_pinned_layer(self):
+        pattern, faces, start = two_panels(size=5, sewn=False)
+        start[1] = start[0].copy()
+        start[1][:, 2] += 14
+        plan = assemble(pattern, faces, start)
+        falling = assemble(dict(pattern, names=['Right'], V0=pattern['V1']), [faces[1]], [start[1]])
+        stages = self.stages(plan, frames=(2, 14, 3))
+        falling_stages = self.stages(falling, frames=(2, 14, 3))
+        floor = self.floor(-0.8)
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                args = dict(obstacles=[floor], depsgraph=depsgraph)
+                collision = nedo.NedoRun(installation, plan, stages, pin_vertices=range(25), **args)
+                control = nedo.NedoRun(installation, falling, falling_stages, **args)
+                for _ in range(8):
+                    supported = collision.step_frame(depsgraph)
+                    crossing = control.step_frame(depsgraph)
+                self.assertGreater(supported[25:, 2].min(), 0.099)
+                self.assertLess(crossing[:, 2].mean(), 0.081)
+
+    def test_moving_obstacle_contacts_use_evaluated_positions_and_displacement(self):
+        plan = self.single_panel()
+        obstacle = self.floor(0.091)
+        stages = self.stages(plan, frames=(10, 3, 3))
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                obstacle.location.z = 0.091
+                depsgraph = bpy.context.evaluated_depsgraph_get()
+                run = nedo.NedoRun(installation, plan, stages, obstacles=[obstacle], depsgraph=depsgraph)
+                for i in range(6):
+                    obstacle.location.z = 0.094 + i * 0.003
+                    frame = run.step_frame(bpy.context.evaluated_depsgraph_get())
+                    self.assertGreaterEqual(frame[:, 2].min(), obstacle.location.z - FLOOR_TOLERANCE_M)
+                previous, current, _ = run.colliders.combined_mesh_substep(0, 1 / SUBSTEPS)
+                np.testing.assert_allclose(current[:, 1] - previous[:, 1], 0.003 / SUBSTEPS, atol=1e-7, rtol=0)
+                self.assertGreater(frame[:, 2].mean(), 0.110)
+
+    def test_avatar_supports_cloth_and_masks_only_the_body(self):
+        asset = Path(__file__).resolve().parents[1] / 'avatar.blend'
+        with bpy.data.libraries.load(str(asset)) as (source, loaded):
+            self.assertIn('AC9 Avatar', source.objects)
+            loaded.objects = ['AC9 Avatar']
+        avatar, = loaded.objects
+        self.addCleanup(bpy.data.objects.remove, avatar, do_unlink=True)
+        bpy.context.scene.collection.objects.link(avatar)
+        # Keep the bundled avatar's shape with fewer triangles for the NumPy test.
+        avatar.modifiers.new('Collider test resolution', 'DECIMATE').ratio = 0.08
+        floor = self.floor(-0.05)
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        evaluated = avatar.evaluated_get(depsgraph)
+        world = mesh_coords(evaluated)
+        top = world[world[:, 2].argmax()]
+        plan = self.single_panel(size=3)
+        start = plan.initial.copy()
+        start[:, :2] += top[:2] * 1000 - 20
+        start[:, 2] = top[2] * 1000 + 35
+        plan = replace(plan, initial=start)
+        stages = self.stages(plan, frames=(3, 9, 3))
+        # Use an arm guide on the right side below the head. The second stage restores the full body.
+        stages[0][1]['drop_arms'] = [[250, 0, 900, 0, 0, 1, 190, 150, 1400]]
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                run = nedo.NedoRun(installation, plan, stages, body=avatar, obstacles=[floor],
+                                   depsgraph=depsgraph)
+                _, _, full = run.colliders.combined_mesh_substep(0, 1)
+                sewn = run.step_frame(depsgraph)
+                _, _, masked = run.colliders.combined_mesh_substep(0, 1)
+                self.assertLess(len(masked), len(full))
+                np.testing.assert_array_equal(masked[-2:] - masked[-2:].min(), full[-2:] - full[-2:].min())
+                for _ in range(11):
+                    frame = run.step_frame(depsgraph)
+                _, _, restored = run.colliders.combined_mesh_substep(0, 1)
+                np.testing.assert_array_equal(restored, full)
+                self.assertLess(frame[:, 2].mean(), sewn[:, 2].mean() - 0.02)
+                self.assertGreater(frame[:, 2].mean(), top[2] - 0.015)
+
+    def test_stalled_seam_and_invalid_start_are_reported(self):
+        plan = assemble(*two_panels(size=4))
+        stages = self.stages(plan, frames=(3, 3, 3))
+        for installation in self.installations:
+            with self.subTest(backend=installation.backend_name):
+                run = nedo.NedoRun(installation, plan, stages, floor=True, pin_vertices=range(len(plan.flat)))
+                for _ in range(2):
+                    run.step_frame()
+                with self.assertRaisesRegex(nedo.NedoRunError, r'Left and Right.*20\.0 mm open'):
+                    run.step_frame()
+                self.assertEqual(run.stage_index, 0)
+                self.assertFalse(run.finished)
+                with self.assertRaises(nedo.NedoRunError):
+                    run.step_frame()
+                broken = plan.initial.copy()
+                broken[0] = broken[1]
+                with self.assertRaisesRegex(nedo.NedoRunError, 'collapsed cloth triangle'):
+                    nedo.NedoRun(installation, replace(plan, initial=broken), stages)
 
 
 if __name__ == '__main__':

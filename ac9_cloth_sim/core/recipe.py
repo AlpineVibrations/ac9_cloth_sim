@@ -27,6 +27,30 @@ BASE = {"fps": 60, "substeps": 10, "density": 0.14, "tri_ke": 3000.0, "tri_ka": 
         "seam_bend": {"pairs": "all", "ke": 1.0, "rest_deg": 0}}
 
 
+def without_support(stages):
+    """Keep the sewing stages when there is nothing for the cloth to land on."""
+    sewing = [(label, cfg) for label, cfg in stages if float(cfg.get('gravity_z', -9.81)) == 0]
+    if sewing:
+        return sewing
+    label, cfg = stages[-1]
+    return [(label, dict(cfg, gravity_z=0.0))]
+
+
+def nedo_controls(cfg):
+    """Translate the recipe's timing, gravity and contacts for NeDO."""
+    gravity_z = float(cfg.get('gravity_z', -9.81))
+    contact_radius = max(0.002, float(cfg.get('self_margin', 0.0)))
+    return dict(dt=1 / (float(cfg['fps']) * int(cfg['substeps'])),
+                gravity=abs(gravity_z), gravity_dir=(0.0, -1.0 if gravity_z <= 0 else 1.0, 0.0),
+                iterations=int(cfg['iterations']),
+                stitch_stiffness=float(cfg.get('stitch_ke', 1000.0)) / 10.0,
+                body_contact_radius=float(cfg.get('body_gap', 0.002)),
+                friction=float(cfg.get('body_mu', 0.6)), cloth_friction=0.65,
+                enable_self_collision=True,
+                cloth_contact_radius=contact_radius, query_radius=max(0.012, 6 * contact_radius),
+                enable_joint_body_dat=True)
+
+
 # Physical fabric (user 2026-10-07, DECISIONS cloth-sim-fabric-physical-default-2026-10-07): the cloth's stiffness
 # from the fabric's measured quantities instead of numbers matched to the reference's look, measured in
 # foundation_2026-09-30/calib (RESULT_calibration / AUDIT_pre_calibration_values 2026-10-07):
