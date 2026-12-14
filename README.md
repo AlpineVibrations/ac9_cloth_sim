@@ -10,14 +10,14 @@ You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams
 
 ## Requirements and development status
 
-Windows 64-bit / Blender 5.2 / NVIDIA GeForce RTX 20, 30, 40 or 50 series.
-See the user guide for detailed requirements and the scope of GPU verification.
+The NeDO build targets Blender 5.2.0 and later on Apple Silicon, Windows x64, and Linux x64. Install NeDO Neural Physics 1.6.2 separately for cloth simulation.
+See the [release test matrix](docs/nedo_solver.md#release-verification) for measured results.
 
 This is alpha software. Features and controls may change. Saved .blend files may not open in a later version.
 
 ## Installation
 
-**[Installation steps (user guide)](https://openfashion-labs.github.io/ac9_cloth_sim/installation/)** — drag the button on the [Installation links](https://openfashion-labs.github.io/ac9_cloth_sim/installation/) into Blender. The user guide covers the first-time steps, adding the physics engine, and manual ZIP installation.
+**[Installation steps (user guide)](https://openfashion-labs.github.io/ac9_cloth_sim/installation/)** — for the NeDO workflow, install the AC9 ZIP and the separate NeDO ZIP from Blender Preferences.
 
 ## Help
 

@@ -5,78 +5,39 @@ sidebar_position: 2
 
 # Installation and Requirements 🎦
 
-## Installation
+## Requirements
 
-### Install through Extensions (recommended) {#extensions-install}
+- Blender **5.2.0 or later**. The AC9 ZIP targets macOS on Apple Silicon (ARM64), Windows x64, and Linux x64.
+- Install **AC9 Cloth Sim** for drafting, importing, editing, placement, and Band on Edge.
+- Install **NeDO Neural Physics 1.6.2** separately for Simulate, Phase Sim, Local Sim, and Live. The native backend uses the CPU. The NumPy ZIP also works without NVIDIA hardware, drivers, or CUDA.
+- The local AC9 ZIP passed Simulate, editable result, and Live checks on Apple Silicon with Blender 5.3.0 and both NeDO backends. Checks for Windows x64, Linux x64, and the declared Blender 5.2.0 minimum are pending.
+- This is alpha software. Keep a backup of your .blend and its matching result folder before updating.
 
-<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/-7DFz9I8_Tc?cc_load_policy=1&amp;cc_lang_pref=en&amp;hl=en&amp;playsinline=1" title="AC9 Cloth Sim installation video (English)" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+## Install AC9 {#extensions-install}
 
-[Watch on YouTube](https://youtu.be/-7DFz9I8_Tc)
+Use [Installation links](installation.md) to find the available public build. For the NeDO workflow, use a release or test build with the single `ac9_cloth_sim-<version>.zip`. Public pages for earlier versions may still show the earlier physics engine.
 
-**[Open the Installation links](installation.md)**
+1. Leave the ZIP compressed. In Blender, open **Edit → Preferences → Get Extensions**.
+2. Open the menu at the upper right, choose **Install from Disk…**, and select the AC9 ZIP.
+3. In **Preferences → Add-ons**, make sure **AC9 Cloth Sim** is enabled. In the 3D viewport, press **N** and look for the **AC9 Cloth Sim** tab.
+4. If you installed through a repository, check **Get Extensions** for AC9 updates. For a manual installation, install the new ZIP yourself. Restart Blender after updating.
 
-1. Open Blender 5.2 and allow online access in Preferences.
-2. Drag the add-on's button from that page into Blender.
-3. If the repository is unknown, confirm adding it, then drag the same button again.
-4. Install the add-on. In its preferences, use **Install Runtime** to add the compatible Runtime (Newton/Warp). Both are required on the first installation.
-5. Later updates appear in Blender's extensions screen. Add-on updates reuse the Runtime if its compatible version has not changed. Existing all-in-one installations are not migrated automatically.
+## Install NeDO for simulation {#runtime-install}
 
-### Install the physics engine {#runtime-install}
-
-After installing the main add-on, open AC9 Cloth Sim under Preferences > Add-ons and press **Install Runtime**. This installs the compatible physics engine from the main add-on's repository.
-
-### Install manually from a ZIP
-
-1. Use Blender **5.2**; the distributed version does not install on earlier Blender versions.
-2. Download the all-in-one ZIP (`ac9_cloth_sim-<version>-full.zip`) from the Assets of the [latest Release](https://github.com/openfashion-labs/ac9_cloth_sim/releases/latest). **Do not extract it**. A manual installation does not receive updates automatically.
-3. Open Edit → Preferences → Add-ons.
-4. Choose **Install from Disk…** from the **∨** menu at the top right, select the ZIP, and install it.
-5. Check that **AC9 Cloth Sim** is enabled.
-
-### After installation and updates
-
-- Press **N** in the 3D viewport and check for the **AC9 Cloth Sim** sidebar tab.
-- After updating, **quit Blender and start it again**; old modules may otherwise remain loaded. Restart if F3 Reload Scripts stalls too.
-- For Japanese, select Japanese under Preferences → Interface → Translation → Language. Some labels remain in English.
-- The first simulation takes time to prepare the GPU; the wait depends on the computer.
-
-## System requirements and GPU verification
-
-- Windows 64-bit, Blender 5.2, about 1 GB free disk space. Mac is not supported.
-- GPU programs have been checked to build for NVIDIA GeForce RTX 20, 30, 40 and 50 series. Actual hardware testing used RTX 50 series.
-- Non-RTX NVIDIA GPUs such as GTX 10 and 16 series, and non-NVIDIA GPUs, are outside the supported scope. Non-RTX operation is untested.
-- Use current drivers. An old driver triggers an update notice at simulation start; update through NVIDIA App or NVIDIA's official site.
-- Check the GPU name in Task Manager → Performance → GPU.
-- This is alpha software; saved .blend files may not open in a later version.
-
+<a id="runtime"></a>
 <a id="requirements-for-the-calculation"></a>
 
-## Calculation requirements
+1. Download the ZIP for your platform from [NeDO Neural Physics 1.6.2](https://github.com/Ni-zav/nedo-blender/releases/tag/v1.6.2). If the native backend fails to load or you want the CPU fallback, choose the **NumPy ZIP** (`nedo_sim-1.6.2-numpy.zip`).
+2. Choose **Preferences → Get Extensions → Install from Disk…** again and select the NeDO ZIP.
+3. In **Preferences → Add-ons**, turn off **Enabled Only** if needed and enable **NeDO Neural Physics**. Keep one enabled copy in Blender. Check that its extension repository is enabled too.
+4. Return to AC9 and use **Simulate** on a placed pattern. For a warning about the installed version, weights, or backend, see [Troubleshooting](troubleshooting.md#simulation).
 
-**Normally leave Newton Python empty.** The Extensions installation uses the additional Runtime; the all-in-one ZIP uses its bundled components. Supplying a custom development Python environment is a separate operation.
+## Uninstall {#uninstall}
 
-The target systems are Windows and NVIDIA GeForce RTX 20, 30, 40 and 50 series GPUs. Check the GPU in Windows Task Manager under **Performance > GPU**. Follow any driver-update or unsupported-GPU message shown during installation or startup.
-
-## Install, repair and update Runtime {#runtime}
-
-| Situation | Action |
-|---|---|
-| Only the main add-on is installed through Extensions | Press Install Runtime in the add-on preferences to add the matching components |
-| Repair is requested | Restart Blender, then use Repair Runtime in the add-on preferences to restore missing files from installed components |
-| Repair fails | Keep the message and reinstall Runtime using the distribution's instructions. Do not manually delete shared Python-component folders |
-| Update the main add-on | Check for updates in Blender's extension manager for an Extensions installation; reinstall the new all-in-one ZIP for manual installation. Restart afterwards |
-| Update Runtime | Check the matching version in the distribution instructions. A main add-on update that uses the same Runtime does not require downloading it again |
-
-Initial preparation can take time. While status messages under AC9 Run are progressing, wait rather than repeatedly pressing Start. See the [settings reference](preferences.md) for Fast Simulation Start and working storage.
-
-### Stop using or uninstall the add-on {#uninstall}
-
-Save your project and stop simulation. Use the installed extension's removal action under **Edit > Preferences > Get Extensions**. If the separate Runtime is also no longer needed, remove it through the same manager. Disable the main add-on if you only want to stop using it temporarily. Removing extensions is separate from [cleaning up project data](saving.md#cache).
-
-See the [Blender extension-management manual](https://docs.blender.org/manual/en/5.0/editors/preferences/extensions.html) for the manager itself.
+Stop any run and save your project. Remove AC9 through **Preferences → Get Extensions**. If you also want to remove NeDO, remove its separate entry there. Use [Saving, frames and backups](saving.md#cache) to manage the files next to a project.
 
 <a id="what-to-do-first"></a>
 
 ## First preparations
 
-Save your project and continue to [Before you start](before-start.md). For moving data, see [Saving, frames and backups](saving.md). Use an upright avatar facing -Y.
+Continue to [Before you start](before-start.md). Use an upright avatar facing −Y. Choose Japanese under **Preferences → Interface → Translation → Language** for the Japanese interface.

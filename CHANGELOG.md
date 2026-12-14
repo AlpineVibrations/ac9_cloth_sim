@@ -9,6 +9,11 @@ The version number is the one in `blender_manifest.toml`; each release is tagged
 
 ## [Unreleased]
 
+### Changed
+
+- Package AC9 as one extension ZIP for Apple Silicon, Windows x64, and Linux x64. Drafting and placement, including Band on Edge, work with AC9 alone. Cloth simulation uses separately installed NeDO Neural Physics 1.6.2 inside Blender, with a native CPU backend or a NumPy ZIP.
+- Simulate runs the sewing and drape stages to completion. Live supplies Ctrl-drag and in-run edits. Older garments open from their saved mesh and can still play available result frames. See the [verification matrix and limitations](docs/nedo_solver.md#release-verification).
+
 ## [0.6.1] - 2026-12-08
 
 Alpha release. Features and workflows are still in development.

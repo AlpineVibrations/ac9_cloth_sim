@@ -5,6 +5,13 @@ sidebar_position: 7
 
 # Troubleshooting
 
+## NeDO setup and simulation {#simulation}
+
+- **NeDO is missing, disabled, or installed in a disabled repository.** Follow [Install NeDO](install.md#runtime-install). Enable the repository and one copy of **NeDO Neural Physics** in Blender Preferences.
+- **The version, weights, or solver API do not load.** Replace the installed extension with the 1.6.2 ZIP for your platform, then restart Blender. If the native backend still cannot load, install the 1.6.2 NumPy ZIP and enable it instead.
+- **NeDO reports that the accelerator wheel is unavailable.** The standalone NumPy ZIP can display this message while the simulation continues on NumPy. Check whether frame progress continues. If you intended to use the native backend, confirm that you installed the ZIP for your OS and CPU architecture.
+- **A seam stays open or the body shows through.** Check which pieces are enabled, seam direction, placement, and the chosen body. Inspect the garment from more than one angle. Reduce Particle Distance locally if the mesh is too coarse near a seam.
+
 ## Look here first (common stumbling points)
 
 | Problem | What to check first |
@@ -17,14 +24,14 @@ sidebar_position: 7
 | The pattern view in the middle doesn't rotate | The pattern view only looks from directly above and doesn't rotate. Rotate in the 3D Viewport on the left. |
 | I can't rotate the view (no middle button) | Turn on "Emulate 3 Button Mouse" under "Edit" > "Preferences" > "Input", and you can rotate with **Alt** + left drag. |
 | Pieces are invisible or faint | Gray translucent means a piece that is **Off**. A red outline and a warning mean a piece whose object alone was deleted with Blender's **X** (you can restore it from the **Pieces** tab of the list). If you hid it with **H**, use **Alt+H**. In the Work Screen, check AC9 Overlays at the left end of the header of each view. |
-| I can't grab the cloth in **Simulate** | The cloth doesn't move for a little while after you press it (it depends on the computer). Grab it after it starts moving. You can't grab pieces that are **Freeze** or Off. |
+| I can’t grab the cloth | Start **Live** and Ctrl-drag an active piece in the 3D viewport. |
 | The Result field shows `folder gone` | You moved or renamed the .blend after saving. The final shape remains, but the frames can't be played back. |
 | After installing a new version, "cannot import name …" appears, or the screen differs from the description | Close Blender once and start it again. |
 
 ## Operations that can't be undone, and cautions
 
 - **Back to Adjusted Shape** (with nothing selected): Removes the result of the whole garment. A confirmation appears. You can undo with Ctrl+Z.
-- **Simulate**: It does not stop until you press **Stop** or **Esc**. Which frames are kept depends on the [Keep Simulate Frames setting](features/run.md#recording-progress).
+- **Simulate** finishes at the end of its stages. Press **Stop** or **Esc** to cancel and keep the previous garment.
 - **Delete Frames**: The frames you deleted can't be restored.
 - **Simulate** (from the second time), **To AC9 Cloth Retopo**, and **Measure Garment**: While frames are being played back, all of them use the frame shown on screen. Check the Timeline position before pressing.
 - **Fix This Frame**: Playback of the frames stops. To go back, use Ctrl+Z.
@@ -41,7 +48,6 @@ Below is the same view before and after deliberately stretching the front panel 
 
 | Symptom | What to check first | Next step |
 |---|---|---|
-| Runtime is missing or asks for Newton Python | For a distributed installation, normally leave the Python field empty and restart Blender | Follow [Runtime installation and repair](install.md#runtime), rather than selecting a development Python |
 | **Simulate** is gray | Is a body selected in the **Body** panel? Does it show the number of guides? | Select the body; if there are no guides, press **Detect**. |
 | "○ unplaced pieces are excluded from the calculation" appears | There are pieces not yet placed in 3D. | It can calculate with only the placed pieces. To include the unplaced pieces in the calculation, place them with **3D Placement**. |
 | **Detect** shows "upright, facing -Y?" | The orientation and pose of the avatar | Use a body that stands upright and faces -Y. |
@@ -50,7 +56,7 @@ Below is the same view before and after deliberately stretching the front panel 
 | BOM seams are attached to the piece itself or to pieces of another garment | Several pieces share the BOM's numbers (a project gathering several garments, or parts brought in from other files). The garment group lines in **Setup** (orange means an uncertain split). | Export the garment as FBX with the BOM, put it in the BOM's folder as the only FBX and import again, or read it with **Add FBX** in the BOM box. Without an FBX, delete or switch off the wrong seams in **Edit Seams** and sew with **Add Seam**. |
 | BOM seams join the diagonal partner (left and right crossed) instead of the one opposite | Before export, was the piece flipped front-to-back in the 3D garment software? | Flip it back and export the BOM again. If you can't, delete the crossed seams in **Edit Seams** and sew them again with **Add Seam**. |
 | **Part to Seam** and **Settle** are gray | Are pieces selected? Are they placed? Are they part of a dressed garment? | Place them and then press. For pieces of a dressed garment, press **Back to Adjusted Shape** first and then press. |
-| Cloth stays passed through other cloth and doesn't come back | Are you in **Simulate**? | In **Simulate**, press **Alt** during a Ctrl+drag to let it pass through, and bring it back to the correct side. |
+| Cloth is caught inside another surface | Pause and review placement or use **Fix This Frame** before sculpting. | Check the affected seam and rerun from the corrected shape. |
 | No red marks | Check the target, counts, unchecked items and problem display after **Diagnose**. | Diagnose again if needed. No red alone is not a pass; see [Diagnosis](features/diagnosis.md). |
 | After fixing the pattern, an error such as "changed outside the drafting tools" appears | If you change the pattern data directly as JSON, it can't be carried to the garment. | Fix it with the pattern tools, or do **Back to Adjusted Shape** and dress again. |
 | After swapping a seam, the cloth was pulled in | A swapped spot is treated as newly sewn. | This is normal. Run **Simulate** next. |
@@ -75,8 +81,7 @@ For missing frame playback, check the [Keep Simulate Frames setting and range](f
 |---|---|
 | A short click does not place a piece | Press and drag from a guide, then release at the placement location |
 | Initial preparation seems long | Watch the status under AC9 Run in the Properties editor; do not repeatedly press Start while preparation is progressing |
-| Unsupported GPU, driver or GPU memory message | Check [requirements](install.md), follow the displayed driver advice, close unnecessary GPU applications and consider disabling [Fast Simulation Start](preferences.md#fast-start-setting) for low memory |
-| Seams stay open or the garment falls through the body | Stop and check seam partners/enabled states, placement and the Body assignment. See Run for gravity switching if sleeves or ribs fall before sewing |
-| Distributed calculation environment is missing | Leave Newton Python empty, restart Blender, then install or repair Runtime as described in [installation](install.md#runtime) |
+| Seams stay open or the garment falls through the body | Stop and check seam partners/enabled states, placement and the Body assignment. Check the placement and use **Live** to adjust gravity while inspecting the cloth |
 
-For help, use [the AI guide](before-start.md#ask-ai) or report a problem through [GitHub Issues](https://github.com/openfashion-labs/ac9_cloth_sim/issues). Include add-on/Blender versions, GPU model, reproduction steps and the displayed error. Open the log in the Properties editor under AC9 Run > Settings > Log and Saved Runs; check private paths and project contents before sending.
+
+For help, use [the AI guide](before-start.md#ask-ai) or report a problem through [GitHub Issues](https://github.com/openfashion-labs/ac9_cloth_sim/issues). Include add-on/Blender versions, OS, CPU architecture, NeDO version and backend, reproduction steps and the displayed error. Open the log in the Properties editor under AC9 Run > Settings > Log and Saved Runs; check private paths and project contents before sending.

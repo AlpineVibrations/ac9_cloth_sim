@@ -9,6 +9,8 @@ Choose how to bring in a pattern. You can also draw one by following [Your first
 
 What you do in this panel: bring a pattern into Blender, split garments apart and choose the pieces to use, and open the work screen.
 
+AC9 can import, draft, edit, and place patterns on its own. Install and enable [NeDO](../install.md#runtime-install) before running a cloth simulation.
+
 ## Units
 
 - **Units** (**mm**, **cm**, **m**, **in**): the unit every length is shown in: the labels on the pattern, the measurement tables, and the fields such as a dart's width or a line's distance. You can type a length in any of these fields with its unit (for example `5cm`), and a number typed while dragging is read in this unit. Only **Particle Distance (mm)** stays in mm.

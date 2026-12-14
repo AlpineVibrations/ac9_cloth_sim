@@ -17,15 +17,11 @@ sidebar_position: 4
 3. **Getting ready.** The pieces are meshed (small triangles) and handed to the simulation together with the seams,
    the fabrics' stiffness and the body's shape.
 
-## The simulation runs outside Blender
+## Simulation inside Blender
 
-The cloth is simulated in a separate process (a Python started on its own) on the NVIDIA GPU, with the NVIDIA Newton
-library.
+AC9 builds a cloth model from flat pattern dimensions and the current coordinates, then steps NeDO inside Blender. Each run owns its solver state. Simulate finishes at the end of the stages and replaces the garment only on success. Live previews the latest complete frame and commits it on Stop or Esc.
 
-- Blender stays responsive meanwhile; that is why the cloth can be held with Ctrl+drag during Simulate.
-- The first run on a PC (and the first after updating the add-on) builds the GPU programs, so it takes a while to
-  start. Later runs start quickly.
-- The same settings give a slightly different result each run. Do not judge from one run alone.
+The displayed garment mesh is the source of truth for the next run. AC9 can continue from that mesh if the job folder is missing or stale.
 
 ## What is kept where
 

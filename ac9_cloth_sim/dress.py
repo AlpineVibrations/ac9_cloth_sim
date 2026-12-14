@@ -5305,10 +5305,8 @@ class AC9ClothSimPreferences(bpy.types.AddonPreferences):
     # keep_cache / keep_all_frames values are read once (_migrate_keep_frames) from the two hidden ones below.
     keep_frames: bpy.props.BoolProperty(
         name=KEEP_FRAMES_NAME,
-        description="On: every frame from the start of a Simulate run until you stop it stays on the timeline to play "
-                    "back (the longer it runs, the more disk it takes). Off: only the shape when it stops is kept. A "
-                    "run that fails keeps its frames either way, to show where it went wrong. For this computer, not "
-                    "per file",
+        description="Keep frames for timeline playback when Simulate or Phase Sim finishes, or when you stop Live. "
+                    "Turn off to keep only the last shape. Applies to this computer.",
         default=False)
 
     # the two switches Keep Simulate Frames replaced (user 2026-11-29), registered only so their saved values load
@@ -5364,6 +5362,10 @@ class AC9ClothSimPreferences(bpy.types.AddonPreferences):
         default=False, update=_latency_changed)
 
     def draw(self, context):
+        from .nedo import SUPPORTED_VERSION
+
+        self.layout.label(text=tx("For cloth simulation, install and enable NeDO Neural Physics {0} separately.",
+                                  SUPPORTED_VERSION), icon='INFO')
         self.layout.row().prop(self, "default_unit", expand=True)
         self.layout.prop(self, "keep_frames")
         self.layout.prop(self, "keep_old_runs")

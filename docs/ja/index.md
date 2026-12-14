@@ -14,7 +14,7 @@ Blender の中で、2D の型紙と 3D の服を行き来しながら服を作�
 
 ## 動作環境
 
-Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリーズ。Mac は対象外です。
+NeDO 対応版の対象は Blender 5.2.0 以降の Apple Silicon、Windows x64、Linux x64 です。布の計算には NeDO Neural Physics 1.6.2 を別に入れます。
 いまは **α版** です。画面と手順はこれからも変わり、保存した .blend が次の版で開けない場合があります。
 
 [インストール用リンク](installation.md)のボタンを Blender へドラッグして入れます。初めて使う方は「[インストールと前提](install.md)」からどうぞ。操作手順はサイドバーから探せます。
@@ -48,7 +48,6 @@ Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリ�
 
 以下は構想段階であり、提供時期・提供形態は未定です。
 
-- CPUシミュレーション
 - 寸法調節可能なアバター・トルソー
 - PBR対応の生地素材の提供
 

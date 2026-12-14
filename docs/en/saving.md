@@ -51,9 +51,7 @@ Calculation writes to working storage and copies received results beside the pro
 | Recorded frames | Delete Frames deletes playback frames and files; Undo does not restore the files | Pattern, settings and the last garment shape; the identical old frames cannot be recreated |
 | Old run folders | Delete Old Runs removes unneeded older results; current references are protected | Latest result and the .blend; deleted old frames cannot be restored |
 | Prepared mesh | Separate from the Delete Frames button | Rebuilt when preparation needs it |
-| GPU program cache | Not a routine deletion target; Delete Frames does not remove it | Regeneration takes preparation time |
 
-Shared Python components such as Newton are not these caches. For removal, follow [Installation](install.md). [Run](features/run.md#recording-progress) explains Delete Frames and result status.
 
 ## Before deleting or moving {#before-moving}
 

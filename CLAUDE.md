@@ -12,7 +12,7 @@
 ## 何のアドオンか
 型紙（BOM.xml・DXF・UV シーム付きメッシュ、またはゼロから描いた型紙）を縫い合わせ、Blender の中でアバターに着せる。
 シミュレーションは Blender 内で NeDO を使う。NeDO 拡張機能は別にインストールする。
-配置や型紙の編集は AC9 が行う。ソースからの確認手順は [NeDO 移行計画](docs/nedo_solver.md) を参照。
+配置や型紙の編集は AC9 が行う。配布版は 1 個の AC9 ZIP を隔離プロファイルに入れ、別途 NeDO 1.6.2 の OS 別 ZIP と NumPy 版をそれぞれ検査する。ソースからの確認手順と配布版の検証表は [NeDO 移行計画](docs/nedo_solver.md) を参照。
 `avatar.blend`（「Add Avatar」で足すアバター）は CC0 1.0（`avatar_LICENSE.txt`）。それ以外は GPL-3.0-or-later。
 
 ## 命名

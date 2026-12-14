@@ -34,7 +34,7 @@ Terms used in the interface and this guide. Japanese equivalents are collected h
 | Placed Shape (配置した形) | The reference shape made by **3D Placement** on a guide or flat target, before free hand moves and vertex edits. |
 | Adjusted Shape (調整した形) | The shape after hand moves, vertex edits, folds, and other preparation. Without adjustments, it coincides with the Placed Shape. |
 | Dressed garment (結果の「**AC9 Garment**」, AC9 衣服全体) | The garment after dressing (the object `AC9_Garment_<garment name>`). It appears in the result of **AC9 Garment**. |
-| Simulation (シミュレーション) | The physics calculation of cloth motion. It is computed with NVIDIA's Newton. |
+| Simulation (シミュレーション) | The physics calculation of cloth motion. NeDO runs the calculation inside Blender. |
 | Self-contact (自己接触) | Contact between cloth surfaces, including different areas or pieces of the same garment. It is distinct from contact with the body or collision objects. |
 | Phase (段) | One section within **Simulate**. It goes through the phases in order, such as a phase that closes the seams and a phase that applies gravity to drape the cloth. |
 | Frame (フレーム) | One image of the simulation's shape. You can play them back in the Timeline. They are kept when **Keep Simulate Frames** is on, in a folder next to the saved .blend. |

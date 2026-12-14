@@ -19,7 +19,7 @@ If the video plays in Japanese, choose **Settings → Audio track → English** 
 
 ## What you need
 
-- Blender 5.2 with AC9 Cloth Sim installed ([installation and requirements](install.md)).
+- Blender 5.2.0 or later with AC9 Cloth Sim and NeDO Neural Physics 1.6.2 enabled ([installation and requirements](install.md)).
 - A folder for your project ([before you start](before-start.md#save-first)).
 
 Use the bundled avatar for this exercise. For an existing avatar or pattern, see [Other starting points](#other-starts).
@@ -165,13 +165,13 @@ Press **Diagnose** in the **Diagnose** panel to check for penetration, intersect
 1. In the Properties editor on the right, press **Simulate** in **AC9 Run**.
 2. Wait for preparation. While preparation is displayed, do not press the button again.
 3. Once the cloth moves, the seams pull together and the garment settles around the body.
-4. **It does not stop automatically.** When the garment settles, press **Stop** or **Esc**.
+4. **Simulate** finishes automatically. Use **Stop** or **Esc** to cancel before the stages finish.
 
 ![Checkpoint: the stopped garment and its result](img/fg_dressed.png)
 
 The red saved-shape notice belongs to the photographed state. It does not add a button everyone must press. If it also appears on your screen and you need to move the shape, see [which shape to retain](features/placement.md#saved-shape-warning).
 
-If the collar or sleeves fall before they attach, turn **Gravity** off to close the seams, then turn it back on. Gravity can be changed while running.
+If a sleeve or collar falls before sewing, recheck the placement and seam direction. Use **Live** to inspect cloth with gravity on or off.
 
 **Alt+Space** also starts and stops simulation in the work screen. **Space** remains Blender's operation. See [shortcut settings](preferences.md#hotkeys) to change the key.
 
@@ -192,7 +192,7 @@ From the second run onward, **Simulate continues from the current garment shape*
 | What you want to do | Operation |
 |---|---|
 | Change pattern corners or edges | Edit with **Edit Pieces**, check with **Update 3D**, then Simulate. You can also let the next Simulate carry the edits over |
-| Pull moving cloth | **Ctrl+left-drag** while Simulate runs. Stopping keeps the current shape |
+| Pull moving cloth | Ctrl-drag in **Live**. **Stop** keeps the latest completed shape. |
 | Sew again from the adjusted placement | Deselect everything, press **Back to Adjusted Shape** in Placement, confirm, then Simulate |
 
 Back to Adjusted Shape removes the simulated result. If you recorded frames and are displaying them, also check [how the current frame is used](features/run.md).

@@ -5,8 +5,7 @@ sidebar_position: 5
 
 # For Developers
 
-A map for automating with scripts or changing the add-on. The source is GPL-3.0-or-later (some parts, such as
-`solver/newton_patch/`, are Apache-2.0; see each folder's `LICENSE`).
+A map for automating with scripts or changing the add-on. The source is GPL-3.0-or-later.
 
 ## Three layers
 
@@ -14,7 +13,7 @@ A map for automating with scripts or changing the add-on. The source is GPL-3.0-
 |---|---|---|---|
 | Pattern logic | `core/` | no | reads and edits the pattern data (a JSON dict): drafting, seams, fabrics, sewing order. Testable without Blender |
 | Blender side | the `.py` files at the top | yes | makes the objects; tools, panels, overlays, selection |
-| Cloth simulation | `solver/` | no | runs in a separate process, moves the cloth with NVIDIA Newton, returns the result as files |
+| Cloth simulation | `nedo.py`, `nedo_live.py` | yes | runs a private NeDO model and solver inside Blender |
 
 ## Main modules
 
@@ -25,7 +24,7 @@ A map for automating with scripts or changing the add-on. The source is GPL-3.0-
 | `core/draft.py` | drafting edits (move corners and edges, draw a piece, mirrored copy), keeping the seams valid |
 | `pattern_view.py` | makes the flat pattern objects |
 | `placed_view.py` | makes the placed objects: pairs' mirroring, origins, reading a piece moved by hand |
-| `dress.py` | dressing: meshes the pieces, starts the simulation process, brings the result back to the garment |
+| `dress.py` | meshes the pieces, runs the modal steps, and writes completed garment shapes and frames |
 | `selection.py` | reads and writes the piece selection ([Selection and the Gizmo](selection.md)) |
 | `piece_move.py` | handles on the dressed garment's pieces |
 | `toolbar.py`, `draft_tool.py` | the tools in the left toolbar |
@@ -45,6 +44,8 @@ A map for automating with scripts or changing the add-on. The source is GPL-3.0-
   open.
 
 ## Tests
+
+Install AC9 from its ZIP in a disposable profile for release tests. Enable the separate NeDO 1.6.2 extension, and check both the platform ZIP and the NumPy ZIP. Source tests still support loading AC9 from the checkout.
 
 The tests in `tests/` run Blender in the background:
 

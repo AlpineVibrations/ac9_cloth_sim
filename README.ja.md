@@ -10,14 +10,14 @@ Blender の中で、2D の型紙と 3D の服を行き来しながら服を作�
 
 ## 動作環境・開発状況
 
-Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリーズ。
-詳しい対応条件やGPUの確認範囲は、説明書をご覧ください。
+NeDO 対応版の対象は Blender 5.2.0 以降の Apple Silicon、Windows x64、Linux x64 です。布の計算には NeDO Neural Physics 1.6.2 を別に入れます。
+確認結果は[リリース検証表](docs/nedo_solver.md#release-verification)を参照してください。
 
 現在はα版です。機能・操作は今後変わります。保存した.blendが次の版で開けない場合があります。
 
 ## インストール
 
-**[インストールの手順（説明書）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/installation/)** — [インストール用リンク](https://openfashion-labs.github.io/ac9_cloth_sim/ja/installation/)のボタンを Blender へドラッグ＆ドロップして入れます。初めての手順・物理エンジンの入れ方・ZIP から手動で入れる方法は、説明書にまとめています。
+**[インストールの手順（説明書）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/installation/)** — NeDO 対応版では、Blender のプリファレンスから AC9 と NeDO の ZIP を 1 つずつ入れます。
 
 ## 困ったとき
 

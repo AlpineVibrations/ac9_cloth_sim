@@ -1,7 +1,7 @@
 schema = 1
 addon_id = "ac9_cloth_sim"
 addon_version = "0.6.1"
-build_id = "3cf11b4e071647bf6cdb2e74b6fa92bacf4f53a534fda32be49da78fb8a41c0e"
+build_id = "72c2b2aecafbfb5e60adf077a3ab5f1f6a20b19931b5b9d7d1f3ee4da60906c7"
 
 [[documents]]
 id = "guide_blender"
@@ -9,7 +9,7 @@ title = "Blender の基本（人向けの説明書 docs/ja の写し）"
 path = "README.md"
 section = "Blender の基本 🎦"
 operators = []
-sha256 = "3779c8c3a8afe4910e33827544a40ff7240a7957ec65d8e5a07e352697e6d21e"
+sha256 = "fcb23ced2b355a8b1d778b50784e17800a79ed05289273d9bf2e2105f60f933a"
 
 [[documents]]
 id = "guide_first"
@@ -17,7 +17,7 @@ title = "はじめての 1 着（人向けの説明書 docs/ja の写し）"
 path = "README.md"
 section = "はじめての 1 着 🎦"
 operators = []
-sha256 = "3779c8c3a8afe4910e33827544a40ff7240a7957ec65d8e5a07e352697e6d21e"
+sha256 = "fcb23ced2b355a8b1d778b50784e17800a79ed05289273d9bf2e2105f60f933a"
 
 [[documents]]
 id = "guide_concepts"
@@ -25,7 +25,7 @@ title = "作業の流れ・形・保存の参照先（人向けの説明書 docs
 path = "README.md"
 section = "作業の流れ・形・保存の参照先"
 operators = []
-sha256 = "3779c8c3a8afe4910e33827544a40ff7240a7957ec65d8e5a07e352697e6d21e"
+sha256 = "fcb23ced2b355a8b1d778b50784e17800a79ed05289273d9bf2e2105f60f933a"
 
 [[documents]]
 id = "guide_trouble"
@@ -33,7 +33,7 @@ title = "困ったとき（人向けの説明書 docs/ja の写し）"
 path = "README.md"
 section = "困ったとき"
 operators = []
-sha256 = "3779c8c3a8afe4910e33827544a40ff7240a7957ec65d8e5a07e352697e6d21e"
+sha256 = "fcb23ced2b355a8b1d778b50784e17800a79ed05289273d9bf2e2105f60f933a"
 
 [[documents]]
 id = "guide_notes"
@@ -41,7 +41,7 @@ title = "案内上の注意と画面の場所"
 path = "procedures.md"
 section = "案内上の注意と画面の場所"
 operators = ["ac9_cloth_sim.update_3d", "ac9_cloth_sim.dress", "ac9_cloth_sim.edit_frame", "ac9_cloth_sim.delete_cache", "ac9_cloth_sim.export_retopo"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "import_bom"
@@ -49,7 +49,7 @@ title = "型紙を読み込む（Import BOM）"
 path = "procedures.md"
 section = "型紙を読み込む（Import BOM）"
 operators = ["ac9_cloth_sim.import_bom"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "update_bom_seams"
@@ -57,7 +57,7 @@ title = "着装した形を保ってBOMの縫い目を更新（Update BOM Seams�
 path = "procedures.md"
 section = "着装した形を保ってBOMの縫い目を更新（Update Seams）"
 operators = ["ac9_cloth_sim.seams_from_bom"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "import_dxf"
@@ -65,7 +65,7 @@ title = "型紙を読み込む（Import DXF）"
 path = "procedures.md"
 section = "型紙を読み込む（Import DXF）"
 operators = ["ac9_cloth_sim.import_dxf", "ac9_cloth_sim.export_dxf", "ac9_cloth_sim.import_svg"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "from_mesh"
@@ -73,7 +73,7 @@ title = "型紙を読み込む（From Mesh）"
 path = "procedures.md"
 section = "型紙を読み込む（From Mesh）"
 operators = ["ac9_cloth_sim.from_mesh", "ac9_cloth_sim.new_pattern", "ac9_cloth_sim.set_units"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "use_pieces"
@@ -81,7 +81,7 @@ title = "使うピースを選ぶ"
 path = "procedures.md"
 section = "使うピースを選ぶ"
 operators = ["ac9_cloth_sim.select_garment", "ac9_cloth_sim.rename_garment", "ac9_cloth_sim.garment_from_selection", "ac9_cloth_sim.piece_state", "ac9_cloth_sim.invert_piece_selection", "ac9_cloth_sim.enable_all_pieces", "ac9_cloth_sim.refresh"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "edit_pattern"
@@ -89,7 +89,7 @@ title = "型紙を直す（Whole Pieces・Edit Pieces・右クリック・3D Fol
 path = "procedures.md"
 section = "型紙を直す（Whole Pieces・Edit Pieces）"
 operators = ["ac9_cloth_sim.use_tool", "ac9_cloth_sim.edit_pattern", "ac9_cloth_sim.pattern_transform", "ac9_cloth_sim.context_menu", "ac9_cloth_sim.sync_3d", "ac9_cloth_sim.duplicate_pieces", "ac9_cloth_sim.symmetrize", "ac9_cloth_sim.parallel_line", "ac9_cloth_sim.pattern_edit", "ac9_cloth_sim.pattern_drag", "ac9_cloth_sim.pick_piece_under", "ac9_cloth_sim.set_gap", "ac9_cloth_sim.pattern_rotate", "ac9_cloth_sim.add_dart", "ac9_cloth_sim.move_dart", "ac9_cloth_sim.spread", "ac9_cloth_sim.cut_line", "ac9_cloth_sim.piece_label", "ac9_cloth_sim.mirror_copy", "ac9_cloth_sim.symmetric_edit", "ac9_cloth_sim.pattern_pair_link", "ac9_cloth_sim.restore_pair", "ac9_cloth_sim.delete_piece", "ac9_cloth_sim.delete_selected", "ac9_cloth_sim.restore_pieces"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "draw_piece"
@@ -97,7 +97,7 @@ title = "型紙を描く（Draw Piece・Internal Line・図形）"
 path = "procedures.md"
 section = "型紙を描く（Draw Piece・Internal Line・図形）"
 operators = ["ac9_cloth_sim.draw_piece", "ac9_cloth_sim.draw_line", "ac9_cloth_sim.draw_shape", "ac9_cloth_sim.delete_internal", "ac9_cloth_sim.cut_out", "ac9_cloth_sim.clone_shape"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "seams"
@@ -105,7 +105,7 @@ title = "縫い目を付ける・直す"
 path = "procedures.md"
 section = "縫い目を付ける・直す"
 operators = ["ac9_cloth_sim.edit_seams", "ac9_cloth_sim.seam_click", "ac9_cloth_sim.seam_list_pick", "ac9_cloth_sim.seam_move_side", "ac9_cloth_sim.seam_notch", "ac9_cloth_sim.add_seam", "ac9_cloth_sim.add_seam_mn", "ac9_cloth_sim.match_length", "ac9_cloth_sim.seam_edit", "ac9_cloth_sim.seam_path", "ac9_cloth_sim.seam_path_part", "ac9_cloth_sim.pick_seam", "ac9_cloth_sim.blend", "ac9_cloth_sim.match_notches", "ac9_cloth_sim.notches_from_bom", "ac9_cloth_sim.close_dart", "ac9_cloth_sim.fold_dart"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "guides"
@@ -113,7 +113,7 @@ title = "使う体と置く目安を用意する（Detect Guides・Edit Guides�
 path = "procedures.md"
 section = "使う体と置く目安を用意する（Body パネル・Detect・Edit Guides）"
 operators = ["ac9_cloth_sim.detect_guides", "ac9_cloth_sim.edit_guides"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "place"
@@ -121,7 +121,7 @@ title = "配置する（Place・Back to Flat・調整した形を整える）"
 path = "procedures.md"
 section = "配置する（Place・Back to Flat）"
 operators = ["ac9_cloth_sim.place", "ac9_cloth_sim.clear_placement", "ac9_cloth_sim.unplace", "ac9_cloth_sim.use_tool", "ac9_cloth_sim.unlink_pair", "ac9_cloth_sim.unpair", "ac9_cloth_sim.pair", "ac9_cloth_sim.swap_sides", "ac9_cloth_sim.move_to_seam", "ac9_cloth_sim.lay_on_edge", "ac9_cloth_sim.move_outside", "ac9_cloth_sim.settle_placed"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "move_by_hand"
@@ -129,7 +129,7 @@ title = "配置を自分で直す（Whole Pieces・Back to Placed Shape）"
 path = "procedures.md"
 section = "配置を自分で直す（Whole Pieces・Back to Placed Shape）"
 operators = ["ac9_cloth_sim.show_placed", "ac9_cloth_sim.reset_placed", "ac9_cloth_sim.set_pose", "ac9_cloth_sim.mirror_pose"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "simulate"
@@ -137,7 +137,7 @@ title = "シミュレーションする（Simulate）"
 path = "procedures.md"
 section = "シミュレーションする（Simulate）"
 operators = ["ac9_cloth_sim.dress", "ac9_cloth_sim.log", "ac9_cloth_sim.delete_cache"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "live"
@@ -145,7 +145,7 @@ title = "試験中の機能（Phase Sim・ピースの役割）"
 path = "procedures.md"
 section = "試験中の機能（Phase Sim・ピースの役割）"
 operators = ["ac9_cloth_sim.update_3d", "ac9_cloth_sim.dress"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "reset_edit_frame"
@@ -153,7 +153,7 @@ title = "Back to Adjusted Shape と Fix This Frame"
 path = "procedures.md"
 section = "Back to Adjusted Shape と Fix This Frame"
 operators = ["ac9_cloth_sim.reset", "ac9_cloth_sim.edit_frame"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "piece_state"
@@ -161,7 +161,7 @@ title = "ピースの状態を変える"
 path = "procedures.md"
 section = "ピースの状態を変える"
 operators = ["ac9_cloth_sim.piece_state", "ac9_cloth_sim.select_piece", "ac9_cloth_sim.invert_piece_selection", "ac9_cloth_sim.collider", "ac9_cloth_sim.collider_select"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "fabric"
@@ -169,7 +169,7 @@ title = "生地を選ぶ"
 path = "procedures.md"
 section = "生地を選ぶ"
 operators = ["ac9_cloth_sim.fabric_new", "ac9_cloth_sim.fabric_preset", "ac9_cloth_sim.fabric_edit", "ac9_cloth_sim.fabric_default", "ac9_cloth_sim.fabric_remove", "ac9_cloth_sim.fabric_select", "ac9_cloth_sim.interlining_new", "ac9_cloth_sim.interlining_preset", "ac9_cloth_sim.interlining_edit", "ac9_cloth_sim.interlining_remove", "ac9_cloth_sim.interlining_select", "ac9_cloth_sim.piece_mesh", "ac9_cloth_sim.layers_to_zero", "ac9_cloth_sim.set_role", "ac9_cloth_sim.propose_roles", "ac9_cloth_sim.set_fold"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "measure"
@@ -177,7 +177,7 @@ title = "採寸する"
 path = "procedures.md"
 section = "採寸する"
 operators = ["ac9_cloth_sim.measure_body", "ac9_cloth_sim.measure_garment", "ac9_cloth_sim.measure_reset_levels", "ac9_cloth_sim.measure_move_level", "ac9_cloth_sim.measure_tape", "ac9_cloth_sim.measure_tape_remove", "ac9_cloth_sim.measure_pattern", "ac9_cloth_sim.measure_pattern_remove", "ac9_cloth_sim.measure_set_target", "ac9_cloth_sim.measure_highlight", "ac9_cloth_sim.measure_select", "ac9_cloth_sim.measure_delete", "ac9_cloth_sim.measure_mirror"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "to_retopo"
@@ -185,7 +185,7 @@ title = "To AC9 Cloth Retopo"
 path = "procedures.md"
 section = "To AC9 Cloth Retopo"
 operators = ["ac9_cloth_sim.export_retopo"]
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[documents]]
 id = "symptoms"
@@ -193,11 +193,11 @@ title = "症状から探す"
 path = "procedures.md"
 section = "症状から探す"
 operators = []
-sha256 = "c6761c3f3a560410dded2d0e8bbed9b5f306e956366aec581aff7d25d68df181"
+sha256 = "00888cb558d06796253657b26c817e641f4ffa8d938741ef076a4e81c7aa488b"
 
 [[sources]]
 path = "__init__.py"
-sha256 = "0f6b60aa1383f7dafb6366b686de19b8967f833ceb9c700028ce9082e2f9a36f"
+sha256 = "3415c6858ebaf88ecdfb26755728f26688e3fd70d59fda6a88bd17a929a2a3d6"
 
 [[sources]]
 path = "_addon.py"
@@ -589,7 +589,7 @@ sha256 = "5529c1b3326dadbaf1a94c1b183b2d70d3a8054e194b0d4987a0aef6c659c6c0"
 
 [[sources]]
 path = "dress.py"
-sha256 = "ff21b01a8ac689b4394a0ab7b42e7d34e5ae4e6797b8a5f02c9451d8de43db5a"
+sha256 = "9074d1b727a1510cadacddec020deb7143db47428a23e2ab715ceba9fd04c8b2"
 
 [[sources]]
 path = "edit_window.py"
@@ -629,7 +629,7 @@ sha256 = "e00228240dbd8bac62419834c756d680a0ada8da0e610f020740d028456cc3c3"
 
 [[sources]]
 path = "i18n_ja.py"
-sha256 = "36317ff9ebf219bc3c361a5b028f6c3bf057089c4da130a0b041a61f95f24638"
+sha256 = "852763ee0adb9a1715ccf2bacb28263e2160a823adf5962681e0b67e689f7105"
 
 [[sources]]
 path = "icons.py"
@@ -637,7 +637,7 @@ sha256 = "dc703ac2fe7dead52eb946e3b442ff0f0d9dc0d90b9ec0d84530ce222fe98fd0"
 
 [[sources]]
 path = "job_archive.py"
-sha256 = "955df446cb7bb49566f4219b41a99039d069c43549fc2da19aa605f3516bb675"
+sha256 = "e25e25bd1b7919b2b5478f657e97b58dae650424c42386ebffd752809e8c2a42"
 
 [[sources]]
 path = "latency_trace.py"
@@ -1165,7 +1165,7 @@ sha256 = "44dd311edbb34f578e879f32c40866c814d139f04f67e40487788c569d7f30bd"
 
 [[sources]]
 path = "tests/test_installation_entry.py"
-sha256 = "c4df8aa2ef84200977fbbe3b0b9b44c033bec195f3047d46a5979e334035fa17"
+sha256 = "4eb929715a6cdabf69abbd454341b3cfafd36a84139b3e4076b925299b0c438b"
 
 [[sources]]
 path = "tests/test_internal_independence.py"
@@ -1189,7 +1189,7 @@ sha256 = "6c0791a8d1d261f42313d8d6218afb194d2e345cdf78e077c7fc29d210876865"
 
 [[sources]]
 path = "tests/test_job_archive.py"
-sha256 = "17cf7dae80db62a0fcebec13b1f610dd9ce0624f463c411f291854fb70d5c904"
+sha256 = "e3bfdcf9dd91bf0a963583a5b755b7f53ab63a90f0146ef648dabf84e87625b8"
 
 [[sources]]
 path = "tests/test_job_files.py"
@@ -1197,7 +1197,7 @@ sha256 = "d33ac93b445d39045aa7a9bb6b5a9624672ab9990efa5fe8e08d62145ce642bb"
 
 [[sources]]
 path = "tests/test_job_workspace.py"
-sha256 = "740436e8e319c10e893cfc7056a92cd5f27a2c63ccb22b49b82fd7e30efd6e48"
+sha256 = "fd8eb0c854d18875f18f9db17ad408cf0e4ef1f7f7779c9e41e845284c8e4a45"
 
 [[sources]]
 path = "tests/test_job_workspace_long_paths.py"
@@ -1545,7 +1545,7 @@ sha256 = "e62a1de48bc32eebb59112f42a063b3e35b70a59628c220c3c229dd5f886d157"
 
 [[sources]]
 path = "tests/test_repo_layout.py"
-sha256 = "9c7862e2939d015ec6e15e1064010ffd992b126746b008d11119af7e178fa587"
+sha256 = "15bf74fc4f85d98f9e448b5d227d404fddfa559ac066c8d7cd05642874fbdcf5"
 
 [[sources]]
 path = "tests/test_result_contract.py"
@@ -1561,7 +1561,7 @@ sha256 = "8405e5597cdd9bebb22744fae6d24074afdaa68cc3234bfc4270ef6f61a77ee7"
 
 [[sources]]
 path = "tests/test_run_names.py"
-sha256 = "e564dea0e7a82182629c08a03be3d4c1a20eacb86ce671a5295153a733430ff6"
+sha256 = "dc7c9a78b9dbbcfb15a2f44c93579d1c29e84f25762ddc7b322edf846647adb8"
 
 [[sources]]
 path = "tests/test_saved_names.py"
@@ -1677,7 +1677,7 @@ sha256 = "31f0d20ed505ec2764aafe06f0099e2ba51d546bfaf3195e3c6a086ab607dd71"
 
 [[sources]]
 path = "tests/test_term_experimental.py"
-sha256 = "4dd25e64ae313bb3f7adce15d55cfbce9c670be1db44cffaa58ff42b12a2be53"
+sha256 = "e86c50247d7582de2a5f609aecf4427c9f99527bb0df79e388dac306f1042cff"
 
 [[sources]]
 path = "tests/test_terminal_curved_line.py"
@@ -1813,7 +1813,7 @@ sha256 = "65ecb03ab6ba27ad4e12907c2f7be676fb866d791618ec1db448d4ad4e6285de"
 
 [[sources]]
 path = "tools/check_installation_entry.py"
-sha256 = "2d709f80b43c526ab7702adb138bcf65f40f636da678e66eef8eb671b748993a"
+sha256 = "296fbb3199532f23b844d82c967917995f097607f74ba6a3593ed1f6a1a7b931"
 
 [[sources]]
 path = "tools/check_release_scope.py"

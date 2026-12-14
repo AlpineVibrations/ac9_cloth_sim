@@ -14,7 +14,7 @@ You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams
 
 ## Requirements
 
-Windows 64-bit / Blender 5.2 / NVIDIA GeForce RTX 20, 30, 40 or 50 series. Mac is not supported.
+The NeDO build targets Blender 5.2.0 and later on Apple Silicon, Windows x64, and Linux x64. Install NeDO Neural Physics 1.6.2 separately for cloth simulation.
 This is an **alpha version**. Screens and steps will keep changing, and saved .blend files may not open in a later version.
 
 Install by dragging the button on the [Installation links](installation.md) into Blender. If you are new, start with [Installation and Requirements](install.md). Find operation guides in the sidebar.
@@ -50,7 +50,6 @@ We aim to provide stable extension interfaces that external developers can use t
 
 These are under consideration; timing and delivery formats have not been decided.
 
-- CPU simulation
 - Avatars and dress forms with adjustable measurements
 - PBR fabric materials
 

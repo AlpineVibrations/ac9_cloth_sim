@@ -122,3 +122,50 @@ The repository layout check allows the four CLT Markdown files in `tasks/`. Refr
 1. **macOS ARM64, Blender 5.3** — Use a clean profile and the actual ZIPs. Check AC9 alone, then enable NeDO and repeat N2–N7. Inspect an avatar garment in the viewport, including seam closure, intersections, material response and responsiveness at ordinary particle distances. Capture frame times and peak memory for the same garment on each backend.
 2. **Windows x64 and Linux x64** — Repeat the installation and automated garment checks with each platform's NeDO build, without NVIDIA prerequisites. Include a NumPy-only run. Run the same checks on Blender 5.2 before keeping the current minimum. Report untested configurations explicitly.
 3. **Repository checks** — Keep preparation, placement, result, shape-source, saved-name, undo, i18n and release tests passing. Replace GPU-specific assertions with checks that the installed package has no legacy dependencies or worker startup. Keep the add-on ZIP rooted at `ac9_cloth_sim/`.
+
+## Release verification
+
+The local checks on 2026-12-14 used the AC9 0.6.1 ZIP from N9 (source revision `40b7278`), locally rebuilt AC9 0.6.1 ZIPs, and the published NeDO 1.6.2 platform and NumPy ZIPs. Every install used a separate offline Blender profile. The shoulder smoke called the operator behind **Simulate** on two 140 mm panels and a synthetic collider. The operator tests audited process launches and checked that the independent NeDO cloth stayed unchanged.
+
+| OS and Blender build | AC9 alone | NeDO 1.6.2 native | NeDO 1.6.2 NumPy |
+| --- | --- | --- | --- |
+| macOS 15.7.7 ARM64, Blender 5.3.0 `02f0899d78e3` | Install, Band on Edge and restore passed | Background and foreground Simulate, editable results, Phase and Local Sim controls, and Live passed using C99 with Accelerate BLAS and GCD. | The same checks passed using the standalone NumPy ZIP and NumPy (BLAS). |
+| macOS ARM64, Blender 5.2.0 minimum | Pending | Pending | Pending |
+| Windows x64, Blender 5.2 and 5.3 | Pending | Pending | Pending |
+| Linux x64, Blender 5.2 and 5.3 | Pending | Pending | Pending |
+
+| Shoulder smoke metric | Native | NumPy |
+| --- | ---: | ---: |
+| Widest gap at placement | 20.000 mm | 20.000 mm |
+| Widest gap after sewing | 0.004 mm | 0.003 mm |
+| Widest gap after draping | 0.007 mm | 0.009 mm |
+| Mean cloth drop | 63.87 mm | 64.59 mm |
+| Lowest point above the floor | 1.94 mm | 1.94 mm |
+
+The smoke uses `test_band_on_edge.py` and the background case of `test_nedo_simulate.py`. Run each through the installed `bl_ext.user_default.ac9_cloth_sim` package in a clean profile. For the NumPy check, install `nedo_sim-1.6.2-numpy.zip` in that profile and verify the backend recorded in the job result. The platform ZIP can automatically fall back to NumPy, so a successful simulation alone does not identify the backend.
+
+For the foreground checks, preinstall and enable both extensions in each offline profile. Wait for the 3D region to be ready, then invoke the installed operator from that window and region. After an initial timeout, the single native foreground probe received a modal timer event about 57 ms after starting the timer and completed all 100 frames. The wider foreground scenarios exercised Stop and Esc, file changes, save and reopen, frame editing and playback, and Live drag, release, and seam edits.
+
+The cloth suite passed, including directional elastic and creases, staged sewing without gravity, and body support and collision masks with the bundled avatar collider. Blender's extension validation, local ZIP build and CRC check, release scope, result contract, Japanese UI audit, and the Docusaurus build and bilingual installation-entry checks passed.
+
+### Avatar viewport and performance
+
+The foreground comparison used the synthetic [N4 sleeveless top](nedo-progress/README.md#2026-12-13--n4-avatar-drape-through-ac9-simulate) at 17 mm particle distance (1,982 triangles). It used a 0.10 Decimate collision proxy and the full-resolution bundled mannequin for the viewport inspection and final intersection count.
+
+The native from-placement run finished 50 sewing, 72 draping, and 36 settling steps with four substeps and six iterations per frame. The maximum seam gap fell from 393.43 mm to 0.096 mm. Median and 95th-percentile step times were 140.49 ms and 797.37 ms, with 1,144 MiB peak memory. The NumPy run advanced from placement, taking 14.67 s for the first step and 12.46 s for step 20, then was stopped for the matched Live comparison. A shortened 24 mm setup was also rejected before gravity with a 53.7 mm seam gap. The full NumPy from-placement run for this avatar fixture remains unverified.
+
+For the matched test, each backend opened a copy of the same settled garment and completed 12 Live steps before **Stop** kept the new shape. Timings measure NeDO frame steps and exclude viewport drawing. Peak memory is the macOS process footprint from `/usr/bin/time -l`.
+
+| Settled-start test | Native | NumPy |
+| --- | ---: | ---: |
+| Median step time | 128.68 ms | 1,027.13 ms |
+| Longest step | 142.31 ms | 1,602.96 ms |
+| Peak memory | 1,031 MiB | 1,030 MiB |
+| Widest final seam gap | 0.507 mm | 0.498 mm |
+| Final garment triangles intersecting the full body | 17 | 17 |
+
+Front and side viewport inspection showed similar drape on both backends. The shoulder and side seams stayed joined, with a raised shoulder tip, a flared hem, and two visible spots where the bust clipped through the cloth. The elastic and crease fixtures passed on both backends. These measurements apply to this top and collision proxy.
+
+### Independent repository check
+
+The legacy archive release test still calls two removed worker methods. Running `python3 -m unittest discover -s ac9_cloth_sim/tests -p 'test_archive_release.py'` yielded the same six errors in the working tree and in separate extracts of the frozen revision `40b7278c33a7a48ebe8202943e1ced0589146129` and its later descendant `789b8c4`. The current packaged result scenarios passed.

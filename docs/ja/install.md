@@ -3,78 +3,40 @@ title: インストールと前提 🎦
 sidebar_position: 2
 ---
 
-# インストールと前提 🎦
+# インストールと前提 🎦
 
-## インストール
+## 動作環境 {#計算の前提}
 
-### Extensionsから入れる（おすすめ） {#extensions-install}
+- Blender **5.2.0 以降**。AC9 の ZIP は Apple Silicon の macOS（ARM64）、Windows x64、Linux x64 が対象です。
+- **AC9 Cloth Sim** を入れると、型紙の作成・読み込み・編集・配置と「帯を縁に載せる」が使えます。
+- 「シミュレート」「フェーズシム」「ローカルシム」「ライブ」を使うには、**NeDO Neural Physics 1.6.2** を別に入れます。ネイティブ版の計算は CPU で行います。NumPy 版も NVIDIA 製 GPU、専用ドライバー、CUDA なしで動作します。
+- AC9 の検証用 ZIP は Apple Silicon の Blender 5.3.0 で、NeDO のネイティブ版・NumPy 版ともに「シミュレート」、結果の編集、「ライブ」の確認を通過しました。Windows x64、Linux x64、および設定上の最低版 Blender 5.2.0 は確認待ちです。
+- α版です。更新前に .blend と対応する結果フォルダをバックアップしてください。
 
-<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/6aKtait1tNY?cc_load_policy=1&amp;cc_lang_pref=ja&amp;hl=ja&amp;playsinline=1" title="AC9 Cloth Sim のインストール動画（日本語）" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+## AC9 を入れる {#extensions-install}
 
-[YouTubeで動画を開く](https://youtu.be/6aKtait1tNY)
+[インストール用リンク](installation.md)から公開版を確認できます。NeDO を使う場合は、`ac9_cloth_sim-<version>.zip` が 1 個のリリースまたは検証用ビルドを使います。旧版の公開ページには以前の物理エンジンの案内が表示されることがあります。
 
-**[インストール用リンクを開く](installation.md)**
+1. ZIP は展開せず、Blender の「編集 → プリファレンス → エクステンションを入手」を開きます。
+2. 右上のメニューから「ディスクからインストール…」を選び、AC9 の ZIP を指定します。
+3. 「プリファレンス → アドオン」で「**AC9 Cloth Sim**」が有効か確認します。3D ビューで **N** を押すと「**AC9 Cloth Sim**」タブが開けます。
+4. リポジトリから導入した場合は「エクステンションを入手」で更新を確認します。ZIP から入れた場合は新しい ZIP を手動で入れます。更新後は Blender を再起動します。
 
-1. Blender 5.2を開き、プリファレンスでオンラインアクセスを許可します。
-2. 導入ページの本体のボタンをBlenderへドラッグ＆ドロップします。
-3. 配布元が未登録なら追加を確認し、同じボタンをもう一度ドラッグします。
-4. 本体をインストールし、アドオン設定の「**物理エンジンを入れる**」から、対応する物理エンジン（Newton と、その土台の Warp）を追加します。
-5. 以後の更新はBlenderの拡張機能の画面に届きます。対応する物理エンジンが変わらない本体更新では、物理エンジンを再ダウンロードしません。全部入りZIPで入れた旧環境からの自動移行は行いません。
+## シミュレーション用に NeDO を入れる {#runtime-install}
 
-### 物理エンジンを入れる {#runtime-install}
+<a id="runtime"></a>
 
-本体の導入後、プリファレンスの「アドオン」でAC9 Cloth Simの設定を開き、「**物理エンジンを入れる**」を押します。本体と同じ配布元から、対応する物理エンジンを導入します。
+1. [NeDO Neural Physics 1.6.2](https://github.com/Ni-zav/nedo-blender/releases/tag/v1.6.2) から使っている OS と CPU に合う ZIP を取得します。ネイティブ版を読み込めない場合や、NumPy で計算したい場合は **NumPy 版**（`nedo_sim-1.6.2-numpy.zip`）を使います。
+2. 「プリファレンス → エクステンションを入手 → ディスクからインストール…」で、NeDO の ZIP を指定します。
+3. 「プリファレンス → アドオン」で、必要なら「有効なアドオンのみ」をオフにして「**NeDO Neural Physics**」を有効にします。NeDO は 1 つだけ有効にし、導入先のリポジトリも有効にします。
+4. AC9 に戻り、配置した型紙で「**シミュレート**」を押します。版・学習済みデータ・計算方式の警告が出たら、[困ったとき](troubleshooting.md#simulation)を参照してください。
 
-### ZIPから手動で入れる
+## 使うのをやめる・削除する {#uninstall}
 
-1. Blender **5.2** を使います。配布版は5.2より前のBlenderには入りません。
-2. [最新のRelease](https://github.com/openfashion-labs/ac9_cloth_sim/releases/latest)のAssetsから全部入りZIP（`ac9_cloth_sim-<版>-full.zip`）をダウンロードします。**解凍しません**。手動で入れた場合、更新は自動で届きません。
-3. 「編集」→「プリファレンス」（Edit → Preferences）の「アドオン」（Add-ons）を開きます。
-4. 右上の **∨** →「Install from Disk…」（ディスクからインストール…）からZIPを選び、インストールします。
-5. **AC9 Cloth Sim** が有効になっていることを確認します。
+計算を止めてプロジェクトを保存し、「プリファレンス → エクステンションを入手」で AC9 を削除します。NeDO も不要なら、同じ画面で NeDO の項目を削除します。プロジェクトの横に保存された結果の整理は「[保存とフレーム・バックアップ](saving.md#cache)」を参照してください。
 
-![ディスクからインストール](img/install_from_disk.png)
+<a id="what-to-do-first"></a>
 
-### 導入後の確認と更新
+## 最初の準備
 
-- 3Dビューポートで **N** を押し、サイドバーの「AC9 Cloth Sim」タブを確認します。
-- 更新後は**Blenderを終了して起動し直します**。古い部品が残る場合があるためです。F3のReload Scriptsで止まる場合も再起動します。
-- 日本語化はPreferences → Interface → Translation → Languageで日本語を選びます。一部の表記は英語のままです。
-- 初回の計算はGPUの準備に時間がかかります。待ち時間はパソコンによって異なります。
-
-## 動作環境とGPUの確認範囲
-
-- Windows 64ビット、Blender 5.2、空き容量約1 GB。Macは対象外です。
-- NVIDIA GeForce RTX 20・30・40・50シリーズ向けにGPUプログラムのビルドを確認しています。実機で動作確認したのはRTX 50シリーズです。
-- GTX 10・16シリーズなど非RTXのNVIDIA GPUと、NVIDIA以外のGPUは対象外です。非RTX機での動作は未検証です。
-- 最新のドライバーを使います。古い場合は計算開始時に更新案内が出ます。NVIDIA AppまたはNVIDIA公式サイトから更新してください。
-- GPU名はタスクマネージャーの「パフォーマンス」→「GPU」で確認できます。
-- α版のため、保存した.blendを次版で開けない場合があります。
-
-## 計算の前提
-
-**「Newton の Python」は通常、空欄のまま使います。** Extensions経由では追加した物理エンジン、全部入りZIPでは同梱部品を使います。開発者が独自のPython環境を指定する設定とは別です。
-
-WindowsとNVIDIA GeForce RTX 20・30・40・50シリーズを対象としています。GPU名はWindowsのタスクマネージャーの「パフォーマンス → GPU」で確認できます。導入・起動時にドライバー更新やGPU非対応の案内が出た場合は、その表示を確認してください。
-
-## 物理エンジンの導入・復旧・更新 {#runtime}
-
-| 状態・目的 | 操作 |
-|---|---|
-| Extensionsで本体だけを入れた | アドオン設定の「物理エンジンを入れる」で対応する部品を追加します |
-| 復旧が必要と表示された | Blenderを再起動し、アドオン設定の「物理エンジンを復旧」を押します。導入済み部品から欠けたファイルを戻します |
-| 復旧できない | 表示された案内を控え、配布元の手順で物理エンジンを入れ直します。共有Python部品のフォルダを手で削除しないでください |
-| 本体を更新する | Extensionsで入れたものは拡張機能の管理画面で更新を確認します。ZIP導入では新しい全部入りZIPを入れ直します。どちらも更新後に再起動します |
-| 物理エンジンも更新する | 配布案内で対応する版を確認します。同じ物理エンジンを使える本体更新なら、部品を毎回ダウンロードし直す必要はありません |
-
-最初の準備には時間がかかることがあります。「AC9 シミュレーション」の状態表示が進んでいる間は、繰り返し開始ボタンを押さず待ちます。高速起動や保存先の設定は[アドオン設定一覧](preferences.md)を参照してください。
-
-### 使わなくなったとき {#uninstall}
-
-作品を保存してシミュレートを止めます。「編集 → プリファレンス → エクステンションを入手」のインストール済み一覧から、本体の削除操作を使います。分離した物理エンジンも不要なら同じ管理画面で削除します。一時的に使わないだけなら本体を無効化できます。作品やフレームの整理は、拡張の削除とは別に[保存・バックアップ](saving.md#cache)で確認します。
-
-拡張の管理方法は[Blender公式マニュアル](https://docs.blender.org/manual/en/5.0/editors/preferences/extensions.html)も参照できます。
-
-## 最初にしておくこと
-
-作品を保存し、「[使い始める前に](before-start.md)」へ進みます。データを移すときの詳しい説明は「[保存・フレーム・バックアップ](saving.md)」にあります。アバターはまっすぐ立ち、正面が−Yを向くものを使います。
+「[始める前に](before-start.md)」へ進みます。アバターは直立させて −Y 方向に向けます。日本語表示には「プリファレンス → インターフェイス → 翻訳 → 言語」で「日本語」を選びます。
