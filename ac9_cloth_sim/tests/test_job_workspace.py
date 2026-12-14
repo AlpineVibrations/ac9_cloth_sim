@@ -192,7 +192,6 @@ class JobWorkspace(unittest.TestCase):
         import ast
         root = Path(W.__file__).resolve().parent.parent
         found = []
-        publications = []
         for path in root.rglob('*.py'):
             rel = path.relative_to(root).as_posix()
             if rel.startswith(('tests/', 'solver/')):
@@ -204,12 +203,8 @@ class JobWorkspace(unittest.TestCase):
                     owner = node.func.value.id if isinstance(node.func.value, ast.Name) else ''
                     # any .rename(...) (os.rename, Path.rename); files arrive by os.replace of a single file
                     if (name in ('move', 'copytree') and owner == 'shutil') or name == 'rename':
-                        if rel == 'runtime_repair.py' and ast.unparse(node) in ('source.rename(target)', 'target.rename(source)'):
-                            publications.append(ast.unparse(node))
-                            continue  # explicit journaled runtime installation, covered by test_runtime_repair
                         found.append((rel, node.lineno, owner + '.' + name))
         self.assertEqual(found, [])
-        self.assertEqual(sorted(publications), ['source.rename(target)', 'target.rename(source)'])
 
     def test_path_wait_resolves_like_pathlib(self):
         from ac9_cloth_sim.core import path_wait as PW
