@@ -67,3 +67,17 @@ The 22 stitch pairs draw the panels together over the shoulders and around the t
 - **Pattern.** In millimeters, the front outline runs from the right hem toward the center neck through `(216, 0), (188, 155), (133, 217), (132, 301), (169, 405), (87, 405), (74, 378), (55, 355), (30, 340), (0, 334)`. Mirror the first nine points across X = 0 and append them in reverse order. For the back, replace the final four points on this half with `(74, 393), (55, 383), (30, 379), (0, 378)` before mirroring, then offset the whole back pattern by 490 mm along layout X. Stitch the hem-to-underarm edges and the 82 mm shoulder edges to their opposites on the other panel.
 - **Placement.** Set the front layout anchor `(0, 405)` at world `(0, -70, 1430)` mm, and the back anchor `(490, 405)` at `(0, 20, 1430)` mm. Front pattern X points along world +X and back pattern X along −X. Pattern +Y points up, tilted 22° toward +Y for the front and −Y for the back.
 - **Cameras.** Both Blender orthographic cameras aim at `(0, −0.05, 1.29)` m with 0.82 m scale. The front camera sits at offset `(0, −3, 0)` m and the +X side camera at `(3, −0.55, 0.14)` m. The seam camera aims at `(0.128, −0.029, 1.358)` m from offset `(0.65, −0.71, 1.25)` m at 0.27 m scale. All use world Z as up. The Workbench renders use the solver's world-space vertices and triangle order. The close-up uses the same final mesh as the settled still.
+
+## 2026-12-14 · N7 Live grab and side seam
+
+AC9 0.6.1 (`6b33665`) ran in Blender 5.3.0 (build `02f0899d78e3`) on macOS 15.7.7 ARM64 with NeDO 1.6.2 and the native C99, Accelerate BLAS and GCD backend. The run reused the N4 synthetic top, settings and bundled CC0 mannequin. AC9 Simulate reproduced the N4 settled coordinates, and Live started from that displayed shape with gravity on.
+
+[Watch the 8.9-second Live interaction (MP4)](n7-live.mp4). Scripted Blender input turned off the +X side seam, Ctrl-grabbed the teal front hem, dragged it up and away, then released it. Once the hem settled, the script turned the seam back on. Blender Workbench rendered the completed Live preview meshes, with teal for the front and rust for the back. The clip samples those meshes and holds briefly on the grab and release.
+
+![Six steps, each with a front view and +X seam close-up. The teal hem lifts and separates from the rust panel during the drag, falls after release, and meets the back panel again after the seam is turned on.](n7-live-contact.png)
+
+The grab moved the patch by 161 mm. At the end of the drag, the widest of the seven stitch pairs along the disabled side seam was 45.8 mm apart. The hem crumpled briefly after release. After the seam was enabled and the cloth settled, the widest gap along that seam was 0.27 mm at Live frame 196. Stop kept that frame as the editable garment.
+
+![Matching front and +X side renders of the N4 settled drape and the N7 garment after re-sewing. The right side of the teal hem flares less in N7, while small areas of the mannequin remain visible at the bust.](n7-n4-comparison.png)
+
+The comparison pairs the original N4 frame 158 with N7 frame 196 using the same front and +X side cameras. The teal hem flares less on the +X side after the Live run, and the side seam closes again. Two small spots of the mannequin still show through at the bust. Raised shoulder tips and some faceting also remain visible.
