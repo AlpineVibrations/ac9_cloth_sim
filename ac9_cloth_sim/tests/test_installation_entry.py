@@ -28,6 +28,20 @@ def catalog(version='0.6.0',language='en'):
     return '<h1>AC9 Cloth Sim '+version+'</h1>'+''.join(links),index
 
 
+def single_catalog(version='0.6.0', language='en'):
+    archive = entry.release_url(version)
+    platforms = sorted(entry.PLATFORMS)
+    index = {'version': 'v1', 'data': [{
+        'id': entry.EXTENSION_ID, 'version': version, 'archive_url': archive,
+        'blender_version_min': '5.2.0', 'platforms': platforms}]}
+    query = urlencode({'repository': entry.INDEX, 'blender_version_min': '5.2.0',
+                       'platforms': ','.join(platforms)})
+    label = {'ja': '本体をBlenderへドラッグ', 'en': 'Drag the main add-on into Blender'}[language]
+    html = (f'<h1>AC9 Cloth Sim {version}</h1><a draggable="true" href="{archive}?{query}">{label}</a>'
+            f'<a href="{archive}">ZIP</a><a href="{entry.NEDO_RELEASE}">NeDO 1.6.2</a>')
+    return html, index
+
+
 def legacy():
     return ''.join('<a href="'+url+'">Install</a>' for url in entry.ENTRY.values())
 
@@ -77,6 +91,16 @@ class Entry(unittest.TestCase):
     def test_real_drag_links_and_full_alternative(self):
         html,index=catalog()
         self.assertEqual(entry.check_drag_page(html,index),{'drag_links':1,'version':'0.6.0'})
+
+    def test_one_cross_platform_drag_link_and_separate_nedo_release(self):
+        for language in ('en', 'ja'):
+            html, index = single_catalog(language=language)
+            self.assertEqual(entry.check_drag_page(html, index, language), {'drag_links': 1, 'version': '0.6.0'})
+            for broken in (html.replace('macos-arm64', 'windows-arm64'),
+                           html.replace(entry.NEDO_RELEASE, 'https://example.invalid/'),
+                           html.replace('?repository=', '?wrong='), html + html):
+                with self.subTest(language=language, broken=broken), self.assertRaises(ValueError):
+                    entry.check_drag_page(broken, index, language)
 
     def test_runtime_remains_required_in_catalog_without_a_drag_button(self):
         import copy
@@ -178,6 +202,19 @@ class InstallationGeneration(unittest.TestCase):
                 self.assertNotIn('物理エンジンを Blender へドラッグ',page)
                 self.assertIn('Newton',page)
                 self.assertIn('Warp',page)
+
+    def test_single_zip_pages_use_all_three_platforms_and_link_to_nedo(self):
+        for version in ('0.6.0', '0.7.1'):
+            _, index = single_catalog(version)
+            run, pages = self.run_generator(index)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            for page in pages:
+                self.assertIn('# AC9 Cloth Sim ' + version, page)
+                self.assertEqual(page.count('draggable="true"'), 1)
+                self.assertIn('platforms=linux-x64%2Cmacos-arm64%2Cwindows-x64', page)
+                self.assertIn(entry.release_url(version), page)
+                self.assertIn(entry.NEDO_RELEASE, page)
+                self.assertNotIn('Newton', page)
 
     def test_missing_invalid_or_untrusted_catalog_refuses_build(self):
         values=[None,{},self.index()]

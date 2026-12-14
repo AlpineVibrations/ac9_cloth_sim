@@ -2,14 +2,12 @@
   "schema": 1,
   "version": "0.6.1",
   "channel": "preview",
-  "distribution": "split",
+  "distribution": "single",
   "required_packages": [
-    "full",
-    "main",
-    "runtime"
+    "extension"
   ],
   "publication": {
-    "asset_publication_approved": true,
+    "asset_publication_approved": false,
     "ready": false,
     "remaining": [
       "production_install_update_check"

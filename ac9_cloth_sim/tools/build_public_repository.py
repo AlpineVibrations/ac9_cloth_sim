@@ -7,14 +7,18 @@ network verification; the publisher must provide actual downloaded-asset checks.
 import argparse
 import json
 from pathlib import Path
-import tempfile
-from urllib.parse import urlencode, urlsplit
 
-from build_candidate_repository import build_candidate
+from build_candidate_repository import install_link, read_repository
+from check_release_scope import archive_filename
 from installation_redirect import render_redirect
-from verify_release_assets import valid_asset_url, valid_sha256
+from verify_release_assets import PACKAGE, valid_asset_url, valid_sha256
 
 EXPECTED_BASE = 'https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/'
+
+
+def release_url(version):
+    return ('https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/'
+            f'v{version}/{archive_filename(version)}')
 
 
 def build_public(source, references, existing, output, base_url, version):
@@ -24,8 +28,8 @@ def build_public(source, references, existing, output, base_url, version):
     if output.exists() or type(existing) is not list:
         raise ValueError('New output directory and explicit retained ledger are required')
     packages = references.get('packages', {})
-    if set(packages) != {'full', 'main', 'runtime'}:
-        raise ValueError('All three publication references are required')
+    if set(packages) != {PACKAGE}:
+        raise ValueError('One AC9 extension publication reference is required')
     retained = {}
     records = []
     for record in existing:
@@ -35,36 +39,20 @@ def build_public(source, references, existing, output, base_url, version):
         if record['url'] in retained and retained[record['url']] != record['sha256']:
             raise ValueError('Conflicting retained publication records')
         retained[record['url']] = record['sha256']; records.append(record)
-    for role, record in packages.items():
-        url, sha, size = record.get('url'), record.get('sha256'), record.get('bytes')
-        if (not valid_asset_url(url) or not url.startswith('https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/')
-                or not valid_sha256(sha) or type(size) is not int or size <= 0):
-            raise ValueError('Invalid publication reference')
-        if url in retained and retained[url] != sha:
-            raise ValueError('Refusing retained URL content changes')
-        if url not in retained:
-            records.append({'url': url, 'sha256': sha, 'bytes': size}); retained[url] = sha
-    if Path(urlsplit(packages['full']['url']).path).name != f'ac9_cloth_sim-{version}-full.zip':
-        raise ValueError('Unexpected full distribution filename')
-    # Reuse ZIP/manifest/contract checks without copying wheels into the website.
-    with tempfile.TemporaryDirectory() as temporary:
-        checked = build_candidate(source, Path(temporary) / 'checked', base_url, version, copy_archives=False)
-    index = json.loads((source / 'index.json').read_text(encoding='utf-8'))
-    links = {}
-    for row in index['data']:
-        role = 'main' if row['id'] == 'ac9_cloth_sim' else 'runtime'
-        record, local = packages[role], checked['packages'][row['id']]
-        if record['sha256'] != local['sha256'] or record['bytes'] != local['bytes']:
-            raise ValueError('References differ from checked repository bytes')
-        if Path(urlsplit(record['url']).path).name != local['filename']:
-            raise ValueError('Published filename differs from the checked artifact')
-        row['archive_url'] = record['url']
-        query = {'repository': base_url + 'index.json'}
-        for key in ('blender_version_min', 'blender_version_max'):
-            if row.get(key):query[key] = row[key]
-        for key in ('platforms', 'python_versions'):
-            if row.get(key):query[key] = ','.join(row[key])
-        links[role] = record['url'] + '?' + urlencode(query)
+    record = packages[PACKAGE]
+    url, sha, size = record.get('url'), record.get('sha256'), record.get('bytes')
+    if (url != release_url(version) or not valid_sha256(sha) or type(size) is not int or size <= 0):
+        raise ValueError('Invalid publication reference')
+    if url in retained and retained[url] != sha:
+        raise ValueError('Refusing retained URL content changes')
+    if url not in retained:
+        records.append({'url': url, 'sha256': sha, 'bytes': size})
+    index, local = read_repository(source, version)
+    if sha != local['sha256'] or size != local['bytes']:
+        raise ValueError('References differ from checked repository bytes')
+    row = index['data'][0]
+    row['archive_url'] = url
+    links = {PACKAGE: install_link(row, base_url)}
     page = render_redirect()
     output.mkdir(parents=True)
     (output / 'index.json').write_text(json.dumps(index, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

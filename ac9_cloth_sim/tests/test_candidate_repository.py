@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Candidate page tests use artificial ZIPs, never native runtime behavior."""
-import hashlib
-import importlib.util
+"""Candidate page tests use artificial ZIPs, with the release layout."""
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from urllib.parse import parse_qs, urlsplit
-import zipfile
+import sys
 
-spec = importlib.util.spec_from_file_location('candidate_page', Path(__file__).resolve().parents[1] / 'tools/build_candidate_repository.py')
-builder = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(builder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import build_candidate_repository as builder
+from check_release_scope import EXTENSION_ID, PLATFORMS, archive_filename
+from test_package_release import write_archive
+from verify_release_assets import PACKAGE, digest
 
 
 class CandidateRepository(unittest.TestCase):
@@ -22,17 +22,12 @@ class CandidateRepository(unittest.TestCase):
         self.source = self.root / 'source'
         self.source.mkdir()
         self.output = self.root / 'candidate'
-        self.rows = []
-        for pkg, version in [('ac9_cloth_sim', '0.4.1'), ('ac9_cloth_sim_runtime', '1.0.0')]:
-            archive = self.source / (pkg + '-' + version + '.zip')
-            manifest = f'id = "{pkg}"\nversion = "{version}"\ntype = "add-on"\nblender_version_min = "5.2.0"\nplatforms = ["windows-x64"]\n'
-            with zipfile.ZipFile(archive, 'w') as z:
-                z.writestr('blender_manifest.toml', manifest)
-                z.writestr('runtime_contract.json', json.dumps({'runtime_id': 'ac9_cloth_sim_runtime', 'runtime_version': '1.0.0'}))
-            self.rows.append({'id': pkg, 'version': version, 'type': 'add-on', 'blender_version_min': '5.2.0',
-                              'platforms': ['windows-x64'], 'archive_url': './' + archive.name,
-                              'archive_hash': 'sha256:' + hashlib.sha256(archive.read_bytes()).hexdigest(),
-                              'archive_size': archive.stat().st_size})
+        archive = self.source / archive_filename('0.4.1')
+        write_archive(archive, '0.4.1')
+        self.rows = [{'id': EXTENSION_ID, 'version': '0.4.1', 'type': 'add-on',
+                      'blender_version_min': '5.2.0', 'platforms': sorted(PLATFORMS),
+                      'archive_url': './' + archive.name, 'archive_hash': 'sha256:' + digest(archive),
+                      'archive_size': archive.stat().st_size}]
         self.save_index()
 
     def save_index(self):
@@ -45,13 +40,13 @@ class CandidateRepository(unittest.TestCase):
         result = self.build()
         query = parse_qs(urlsplit(result['links']['ac9_cloth_sim']).query)
         self.assertEqual(query['repository'], ['http://127.0.0.1:9999/index.json'])
-        self.assertEqual(query['platforms'], ['windows-x64'])
+        self.assertEqual(query['platforms'], [','.join(sorted(PLATFORMS))])
         self.assertEqual(query['blender_version_min'], ['5.2.0'])
         for item in result['packages'].values():
             self.assertEqual((self.source / item['filename']).read_bytes(), (self.output / item['filename']).read_bytes())
         page = (self.output / 'index.html').read_text(encoding='utf8')
         self.assertIn('もう一度ドラッグ', page)
-        self.assertIn('計算部品を入れる', page)
+        self.assertIn('NeDO Neural Physics 1.6.2', page)
         self.assertNotIn('download=', page)
 
     def test_existing_output_is_never_overwritten(self):
@@ -84,6 +79,12 @@ class CandidateRepository(unittest.TestCase):
                 self.save_index()
                 with self.assertRaises(ValueError):
                     self.build()
+
+    def test_extra_runtime_index_row_is_rejected(self):
+        self.rows.append({'id': 'ac9_cloth_sim_runtime'})
+        self.save_index()
+        with self.assertRaisesRegex(ValueError, 'one AC9 extension'):
+            self.build()
 
     def test_nonlocal_plain_http_is_rejected(self):
         with self.assertRaises(ValueError):

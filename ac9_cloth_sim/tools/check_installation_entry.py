@@ -8,6 +8,10 @@ import re
 import urllib.request
 from urllib.parse import parse_qs, urlsplit, urljoin
 
+from build_public_repository import release_url
+from check_release_scope import EXTENSION_ID, PLATFORMS
+
+NEDO_RELEASE = 'https://github.com/Ni-zav/nedo-blender/releases/tag/v1.6.2'
 BASE = 'https://openfashion-labs.github.io/ac9_cloth_sim/'
 ENTRY = {'ja': BASE + 'ja/installation/', 'en': BASE + 'installation/'}
 LEGACY = BASE + 'extensions/preview/'
@@ -75,7 +79,7 @@ def check_page(text, label, language='en'):
     return page
 
 
-def check_drag_page(text, index, language=None):
+def check_legacy_drag_page(text, index, language):
     page = Page(); page.feed(text)
     data = index.get('data', [])
     if len(data) != 2 or {row.get('id') for row in data} != {'ac9_cloth_sim', 'ac9_cloth_sim_runtime'}:
@@ -132,6 +136,42 @@ def check_drag_page(text, index, language=None):
         install = BASE + ('ja/' if language == 'ja' else '') + 'install'
         if not any(urljoin(BASE, link.get('href', '')) in (install+'#runtime-install', install+'/#runtime-install') for link in page.links):
             raise ValueError('Missing physics engine instructions in add-on preferences')
+    return {'drag_links': 1, 'version': version}
+
+
+def check_drag_page(text, index, language=None):
+    rows = index.get('data', [])
+    if not isinstance(rows, list) or len(rows) != 1:
+        return check_legacy_drag_page(text, index, language)
+    row, = rows
+    version = row.get('version', '')
+    archive = release_url(version)
+    platforms = row.get('platforms', [])
+    if (index.get('version') != 'v1' or row.get('id') != EXTENSION_ID or row.get('archive_url') != archive
+            or len(platforms) != len(PLATFORMS) or set(platforms) != PLATFORMS
+            or row.get('blender_version_min') != '5.2.0' or row.get('python_versions')):
+        raise ValueError('Invalid single-ZIP installation catalog')
+
+    page = Page()
+    page.feed(text)
+    drags = [link for link in page.links if link.get('draggable') == 'true']
+    if len(drags) != 1:
+        raise ValueError('Expected one public AC9 drag link')
+    link, = drags
+    url = urlsplit(link['href'])
+    expected = {'repository': [INDEX], 'platforms': [','.join(platforms)], 'blender_version_min': ['5.2.0']}
+    if row.get('blender_version_max'):
+        expected['blender_version_max'] = [row['blender_version_max']]
+    if url._replace(query='', fragment='').geturl() != archive or url.fragment or parse_qs(url.query) != expected:
+        raise ValueError('Public AC9 drag link differs from the catalog')
+    labels = {'ja': '本体をBlenderへドラッグ', 'en': 'Drag the main add-on into Blender'}
+    if language is not None and link['text'] != labels[language]:
+        raise ValueError('Installation drag label is in the wrong language: ' + language)
+    if page.headings != ['AC9 Cloth Sim ' + version]:
+        raise ValueError('Installation page displayed version differs from the catalog')
+    targets = {link.get('href') for link in page.links}
+    if not {archive, NEDO_RELEASE}.issubset(targets):
+        raise ValueError('Installation page must link to the AC9 ZIP and the separate NeDO release')
     return {'drag_links': 1, 'version': version}
 
 

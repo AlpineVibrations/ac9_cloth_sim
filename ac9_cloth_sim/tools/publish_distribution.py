@@ -5,7 +5,6 @@ Only the explicit --execute path performs external mutations. License/asset
 authorization is recorded separately in release_scope.json by the maintainer.
 """
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,8 +17,9 @@ import time
 import tomllib
 import urllib.request
 
-from check_release_scope import addon_dir, validate_packages, validate_plan
-from verify_release_assets import verify_release_assets, valid_asset_url, valid_sha256
+from build_candidate_repository import read_repository
+from check_release_scope import ARTIFACT, addon_dir, archive_filename, validate_packages, validate_plan
+from verify_release_assets import PACKAGE, digest, verify_release_assets, valid_asset_url, valid_sha256
 
 from installation_redirect import write_redirect
 
@@ -68,11 +68,6 @@ def command_with_notes(*args, body):
         notes = Path(temporary) / 'release-notes.md'
         notes.write_text(body, encoding='utf-8')
         return command(*args, '--notes-file', str(notes))
-
-
-def digest(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def require_asset_authorization(scope):
@@ -149,7 +144,7 @@ def planned_asset_urls(build, version, repo, retained):
         old[record['url']] = record['sha256']
     urls = {}
     for role, entry in build['packages'].items():
-        tag = 'runtime-' + build['runtime_version'] if role == 'runtime' else 'v' + version
+        tag = 'v' + version
         url = f'https://github.com/{repo}/releases/download/{tag}/{Path(entry["path"]).name}'
         if not valid_asset_url(url) or url in old and old[url] != entry['sha256']:
             raise ValueError('Planned URL conflicts with retained bytes')
@@ -168,16 +163,16 @@ def reject_downgrade(old_index, new_index):
 
 
 def relocate_build(build, directory, version):
-    if not re.fullmatch(r'\d+\.\d+\.\d+', str(build.get('runtime_version', ''))):
-        raise ValueError('Expected an explicit runtime version')
-    expected = {'full': ('full', f'ac9_cloth_sim-{version}-full.zip'),
-                'main': ('repository', f'ac9_cloth_sim-{version}.zip'),
-                'runtime': ('repository', f'ac9_cloth_sim_runtime-{build["runtime_version"]}.zip')}
-    if set(build.get('packages', {})) != set(expected):
-        raise ValueError('Expected full, main and runtime')
-    for role, parts in expected.items():
-        build['packages'][role]['path'] = str(Path(directory).joinpath(*parts).resolve())
+    if set(build.get('packages', {})) != {PACKAGE}:
+        raise ValueError('Expected one AC9 extension package')
+    repository = Path(directory) / 'repository'
+    archive = repository / archive_filename(version)
+    entry = build['packages'][PACKAGE]
+    entry['path'] = str(archive.resolve())
     validate_packages(build, version)
+    _, indexed = read_repository(repository, version)
+    if any(indexed[key] != entry[key] for key in ('sha256', 'bytes')):
+        raise ValueError('Reviewed build record differs from the repository index')
     return build
 
 
@@ -249,13 +244,10 @@ class Publisher:
 
     def inspect_assets(self, build, version):
         """Read-only inspection; absence is not a guarantee that no private draft exists."""
-        notes = self.root / '.github/runtime_release_notes.md'
-        if not notes.is_file() or not notes.read_text(encoding='utf-8').strip():
-            raise ValueError('Runtime release notes must be prepared before publication')
         main_release_notes(self.root, version)
         releases, planned = {}, {}
         for role, entry in build['packages'].items():
-            tag = 'runtime-' + build['runtime_version'] if role == 'runtime' else 'v' + version
+            tag = 'v' + version
             if tag not in releases:
                 releases[tag] = self.release(tag)
             release = releases[tag]
@@ -276,23 +268,12 @@ class Publisher:
         return planned
 
     def ensure_asset(self, tag, entry, source_sha):
-        if tag.startswith('runtime-'):
-            notes = self.root / '.github/runtime_release_notes.md'
-            if not notes.is_file() or not notes.read_text(encoding='utf-8').strip():
-                raise ValueError('Runtime release notes must be prepared before publication')
-            note_arguments = ('--notes-file', str(notes))
-        else:
-            note_arguments = ('--notes', main_release_notes(self.root, tag.removeprefix('v')))
+        body = main_release_notes(self.root, tag.removeprefix('v'))
         release = self.release(tag)
         if release is None:
-            runtime = tag.startswith('runtime-')
-            arguments = ('gh', 'release', 'create', tag, '--repo', self.repo, '--target', source_sha,
-                         '--verify-tag', '--draft', '--prerelease=' + str(runtime).lower(),
-                         '--latest=false', '--title', tag if runtime else 'AC9 Cloth Sim ' + tag[1:])
-            if runtime:
-                command(*arguments, *note_arguments)
-            else:
-                command_with_notes(*arguments, body=note_arguments[1])
+            command_with_notes('gh', 'release', 'create', tag, '--repo', self.repo, '--target', source_sha,
+                               '--verify-tag', '--draft', '--prerelease=false', '--latest=false',
+                               '--title', 'AC9 Cloth Sim ' + tag[1:], body=body)
             release = self.wait_release(tag)
         name = Path(entry['path']).name
         matches = [a for a in release['assets'] if a['name'] == name]
@@ -311,32 +292,21 @@ class Publisher:
     def publish_assets(self, build, version, head, work, ledger):
         # Fail before creating/uploading anything if the public notes are unfinished.
         body = main_release_notes(self.root, version)
-        roles = {}
-        for role, entry in build['packages'].items():
-            tag = 'runtime-' + build['runtime_version'] if role == 'runtime' else 'v' + version
-            roles[role] = self.ensure_asset(tag, entry, head)
-        # Publish the component first, never letting it replace the application Latest.
-        for tag in ('runtime-' + build['runtime_version'], 'v' + version):
-            release = self.wait_release(tag)
-            if tag.startswith('runtime-'):
-                if release['draft']:
-                    command('gh', 'release', 'edit', tag, '--repo', self.repo,
-                            '--draft=false', '--prerelease=true', '--latest=false')
-            else:
-                if release['draft'] or release.get('prerelease') is not False:
-                    command_with_notes('gh', 'release', 'edit', tag, '--repo', self.repo,
-                                       '--draft=false', '--prerelease=false', '--latest=true',
-                                       '--title', 'AC9 Cloth Sim ' + version, body=body)
+        tag = 'v' + version
+        record = self.ensure_asset(tag, build['packages'][PACKAGE], head)
+        release = self.wait_release(tag)
+        if release['draft'] or release.get('prerelease') is not False:
+            command_with_notes('gh', 'release', 'edit', tag, '--repo', self.repo,
+                               '--draft=false', '--prerelease=false', '--latest=true',
+                               '--title', 'AC9 Cloth Sim ' + version, body=body)
         self.verify_latest(version)
-        public_assets = []
-        for role, record in roles.items():
-            release = self.wait_release(record['tag'], published=True)
-            downloaded = work / ('public-' + record['name'])
-            with urllib.request.urlopen(record['url'], timeout=60) as response, downloaded.open('wb') as stream:
-                shutil.copyfileobj(response, stream)
-            public_assets.append({'label': role, 'url': record['url'], 'download_path': str(downloaded),
-                                  'release_published': bool(release.get('published_at')), 'release_draft': release['draft']})
-        return verify_release_assets(build, public_assets, ledger)
+        release = self.wait_release(tag, published=True)
+        downloaded = work / ('public-' + record['name'])
+        with urllib.request.urlopen(record['url'], timeout=60) as response, downloaded.open('wb') as stream:
+            shutil.copyfileobj(response, stream)
+        asset = {'label': PACKAGE, 'url': record['url'], 'download_path': str(downloaded),
+                 'release_published': bool(release.get('published_at')), 'release_draft': release['draft']}
+        return verify_release_assets(build, [asset], ledger)
 
     def verify_latest(self, version):
         """HTTP success alone is insufficient: Latest must be this normal release."""
@@ -369,19 +339,18 @@ class Publisher:
         reviews = self.api_list(f'pulls/{matching[0]["number"]}/reviews?per_page=100')
         require_merged_approval(pulls, reviews, sha, self.repo, self.reviewer_permission)
         artifact = work / 'tested'
-        command('gh', 'run', 'download', run_id, '--repo', self.repo, '--name', 'split-distribution-preview', '--dir', str(artifact))
+        command('gh', 'run', 'download', run_id, '--repo', self.repo, '--name', ARTIFACT, '--dir', str(artifact))
         version = tomllib.loads((addon_dir(self.root) / 'blender_manifest.toml').read_text(encoding='utf-8'))['version']
         build = relocate_build(json.loads((artifact / 'build.json').read_text(encoding='utf-8')), artifact, version)
         if version != scope['version']:
             raise ValueError('Scope and artifact versions differ')
-        for tag in ('v' + version, 'runtime-' + build['runtime_version']):
-            # Protected release tags are prepared by the existing authorized
-            # maintainer procedure. Never bypass tag rules or auto-create tags.
-            if not command('git', 'ls-remote', 'origin', 'refs/tags/' + tag, cwd=self.root):
-                raise ValueError('Required remote tag is missing: ' + tag)
-        command('git', 'fetch', 'origin', 'tag', 'v' + version, cwd=self.root)
-        if command('git', 'rev-parse', 'v' + version + '^{commit}', cwd=self.root) != head:
-            raise ValueError('Main release tag must identify the reviewed main commit')
+        # The maintainer prepares the protected tag. Publication never creates one.
+        tag = 'v' + version
+        if not command('git', 'ls-remote', 'origin', 'refs/tags/' + tag, cwd=self.root):
+            raise ValueError('Required remote tag is missing: ' + tag)
+        command('git', 'fetch', 'origin', 'tag', tag, cwd=self.root)
+        if command('git', 'rev-parse', tag + '^{commit}', cwd=self.root) != head:
+            raise ValueError('AC9 release tag must identify the reviewed main commit')
         remote = command('git', 'ls-remote', 'origin', 'refs/heads/' + CATALOG, cwd=self.root)
         parent = remote.split()[0] if remote else None
         catalog = work / 'catalog'

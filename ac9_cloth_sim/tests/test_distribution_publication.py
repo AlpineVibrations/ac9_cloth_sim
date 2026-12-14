@@ -14,6 +14,11 @@ from unittest.mock import patch, Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import publish_distribution as publication
 import catalog_site as site
+from build_public_repository import release_url
+from check_release_scope import ARTIFACT, PLATFORMS
+from verify_release_assets import PACKAGE
+from test_package_release import write_archive
+from build_distribution import record_build
 
 REPO = 'openfashion-labs/ac9_cloth_sim'
 SHA = 'a' * 40
@@ -41,7 +46,7 @@ class Publication(unittest.TestCase):
             command.assert_not_called()
 
     def test_only_post_publication_install_check_may_remain(self):
-        for remaining in (['runtime_distribution_terms_review'], ['public_repository_connection']):
+        for remaining in (['distribution_terms_review'], ['public_repository_connection']):
             with self.subTest(remaining=remaining), self.assertRaises(ValueError):
                 publication.require_asset_authorization({'publication': {'asset_publication_approved': True, 'remaining': remaining}})
         publication.require_asset_authorization({'publication': {'asset_publication_approved': True, 'remaining': ['production_install_update_check']}})
@@ -99,42 +104,19 @@ class Publication(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_approval(pulls, [review, {**review, 'commit_id': 'b' * 40, 'author_association': 'NONE'}], SHA, REPO)
 
-    def test_runtime_release_requires_notes_before_any_github_call(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            publisher = publication.Publisher(temporary, REPO)
-            publisher.release = Mock()
-            with patch.object(publication, 'command') as command, self.assertRaisesRegex(ValueError, 'Runtime release notes'):
-                publisher.ensure_asset('runtime-1.0.0', {}, SHA)
-            publisher.release.assert_not_called()
-            command.assert_not_called()
-
-    def test_runtime_draft_creation_uses_the_prepared_component_notice(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            notes = root / '.github/runtime_release_notes.md'
-            notes.parent.mkdir()
-            notes.write_text('AC9 Cloth Sim Runtime component notice', encoding='utf-8')
-            publisher = publication.Publisher(root, REPO)
-            publisher.release = Mock(side_effect=[None, RuntimeError('stop after draft creation')])
-            with patch.object(publication, 'command') as command, self.assertRaisesRegex(RuntimeError, 'stop after draft creation'):
-                publisher.ensure_asset('runtime-1.0.0', {}, SHA)
-            command.assert_called_once_with(
-                'gh', 'release', 'create', 'runtime-1.0.0', '--repo', REPO, '--target', SHA,
-                '--verify-tag', '--draft', '--prerelease=true', '--latest=false', '--title', 'runtime-1.0.0', '--notes-file', str(notes))
-
     def test_partial_upload_failure_never_publishes_a_release(self):
         publisher = publication.Publisher('.', REPO)
         publisher.ensure_asset = lambda *args: (_ for _ in ()).throw(RuntimeError('simulated upload failure'))
         with patch.object(publication, 'command') as command, self.assertRaises(RuntimeError):
-            publisher.publish_assets({'runtime_version': '1.0.0', 'packages': {'full': {}}}, '0.4.1', SHA, Path('.'), [])
+            publisher.publish_assets({'version': '0.4.1', 'packages': {PACKAGE: {}}}, '0.4.1', SHA, Path('.'), [])
         command.assert_not_called()
 
     def test_retained_url_rejects_different_bytes_before_upload(self):
-        build = {'runtime_version': '1.0.0', 'packages': {'main': {'path': 'ac9_cloth_sim-0.4.1.zip', 'sha256': 'b' * 64}}}
+        build = {'version': '0.4.1', 'packages': {PACKAGE: {'path': 'ac9_cloth_sim-0.4.1.zip', 'sha256': 'b' * 64}}}
         urls = publication.planned_asset_urls(build, '0.4.1', REPO, [])
         with self.assertRaises(ValueError):
-            publication.planned_asset_urls(build, '0.4.1', REPO, [{'url': urls['main'], 'sha256': 'c' * 64}])
-        for invalid in (None, {}, [{'url': urls['main'], 'sha256': 'invalid'}]):
+            publication.planned_asset_urls(build, '0.4.1', REPO, [{'url': urls[PACKAGE], 'sha256': 'c' * 64}])
+        for invalid in (None, {}, [{'url': urls[PACKAGE], 'sha256': 'invalid'}]):
             with self.assertRaises(ValueError):publication.planned_asset_urls(build, '0.4.1', REPO, invalid)
 
     def test_catalog_versions_cannot_go_backwards(self):
@@ -148,6 +130,22 @@ class Publication(unittest.TestCase):
             with self.subTest(current=current), self.assertRaises(ValueError):site.assert_heads('a', 'b', *current)
 
     def test_public_index_checks_actual_anonymous_bytes(self):
+        version = '0.4.1'
+        url = release_url(version)
+        record = {'url': url, 'bytes': 8, 'sha256': 'a' * 64}
+        row = {'id': 'ac9_cloth_sim', 'version': version, 'archive_url': url, 'archive_size': 8,
+               'archive_hash': 'sha256:' + 'a' * 64, 'platforms': sorted(PLATFORMS),
+               'blender_version_min': '5.2.0'}
+        index = {'version': 'v1', 'data': [row]}
+        published = {'references': {'packages': {PACKAGE: record}}}
+        site.verify_index(index, [record], published, lambda url: (8, 'a' * 64))
+        with self.assertRaisesRegex(ValueError, 'bytes differ'):
+            site.verify_index(index, [record], published, lambda url: (8, 'b' * 64))
+        row['archive_size'] = 9
+        with self.assertRaisesRegex(ValueError, 'differs from publication references'):
+            site.verify_index(index, [record], published, lambda url: (8, 'a' * 64))
+
+    def test_previously_published_split_catalog_stays_verifiable(self):
         refs, rows, ledger = {}, [], []
         for role in ('full', 'main', 'runtime'):
             url = f'https://github.com/{REPO}/releases/download/v0.4.1/{role}.zip'
@@ -164,11 +162,11 @@ class Publication(unittest.TestCase):
 
     def test_all_uploaded_bytes_are_checked_before_publishing_and_then_checked_anonymously(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary);packages = {};payloads = {}
-            for role in ('full', 'main', 'runtime'):
-                data = ('tested-' + role).encode();path = root / (role + '.zip');path.write_bytes(data)
-                packages[role] = {'path': str(path), 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
-                payloads[role + '.zip'] = data
+            root = Path(temporary)
+            data = b'tested extension'
+            path = root / 'ac9_cloth_sim-0.4.1.zip'
+            path.write_bytes(data)
+            entry = {'path': str(path), 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
             publisher = publication.Publisher(root, REPO);checked = [];published = set()
             def ensure(tag, entry, head):
                 checked.append(entry['path']);name = Path(entry['path']).name
@@ -178,21 +176,23 @@ class Publication(unittest.TestCase):
             publisher.api = Mock(return_value={'tag_name': 'v0.4.1', 'draft': False, 'prerelease': False, 'published_at': '2026-11-25',
                                                'name': 'AC9 Cloth Sim 0.4.1', 'body': 'Alpha release.\n- Changes.\n'})
             def cmd(*args, **kwargs):
-                self.assertEqual(len(checked), 3)
+                self.assertEqual(len(checked), 1)
                 self.assertEqual(args[:3], ('gh', 'release', 'edit'))
                 published.add(args[3]);return ''
-            def download(url, **kwargs):return io.BytesIO(payloads[url.rsplit('/', 1)[1]])
-            build = {'runtime_version': '1.0.0', 'packages': packages}
+            def download(url, **kwargs):
+                self.assertTrue(url.endswith('/' + path.name))
+                return io.BytesIO(data)
+            build = {'version': '0.4.1', 'packages': {PACKAGE: entry}}
             with patch.object(publication, 'command', side_effect=cmd), patch.object(publication.urllib.request, 'urlopen', side_effect=download):
                 result = publisher.publish_assets(build, '0.4.1', SHA, root, [])
-            self.assertEqual(set(result['packages']), {'full', 'main', 'runtime'})
-            self.assertEqual(len(published), 2)
+            self.assertEqual(set(result['packages']), {PACKAGE})
+            self.assertEqual(len(published), 1)
             with patch.object(publication, 'command', side_effect=cmd), patch.object(publication.urllib.request, 'urlopen', return_value=io.BytesIO(b'corrupted')):
                 with self.assertRaises(ValueError):publisher.publish_assets(build, '0.4.1', SHA, root, [])
 
     def test_overlay_preserves_the_whole_site_and_other_channels(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as temporary:
-            root = Path(temporary);origin = root / 'origin.git';work = root / 'work'
+            root = Path(temporary).resolve();origin = root / 'origin.git';work = root / 'work'
             def git(*args, cwd=None):
                 result = subprocess.run(['git', *args], cwd=cwd, capture_output=True, encoding='utf-8')
                 if result.returncode:raise RuntimeError(result.stderr)
@@ -238,11 +238,8 @@ class PublicationRobustness(unittest.TestCase):
                'path': '.github/workflows/release.yml', 'head_repository': {'full_name': REPO}}
         publisher.api = Mock(side_effect=lambda endpoint: run if endpoint.startswith('actions/runs/')
                              else {'user': {'id': 7}, 'permission': 'admin'})
-        filenames = {'full': 'ac9_cloth_sim-0.5.0-full.zip', 'main': 'ac9_cloth_sim-0.5.0.zip',
-                     'runtime': 'ac9_cloth_sim_runtime-1.0.0.zip'}
-        build = {'runtime_version': '1.0.0', 'packages': {
-            role: {'path': str(root / name), 'sha256': 'c' * 64, 'bytes': 8}
-            for role, name in filenames.items()}}
+        build = {'version': '0.5.0', 'packages': {PACKAGE: {
+            'path': str(root / 'ac9_cloth_sim-0.5.0.zip'), 'sha256': 'c' * 64, 'bytes': 8}}}
         calls = []
         def command(*args, **kwargs):
             calls.append(args)
@@ -253,6 +250,7 @@ class PublicationRobustness(unittest.TestCase):
                 return head if args[3].startswith('refs/tags/') else ''
             if args[:2] == ('git', 'rev-parse'):return head
             if args[:3] == ('gh', 'run', 'download'):
+                self.assertEqual(args[args.index('--name') + 1], ARTIFACT)
                 directory = Path(args[-1]);directory.mkdir(parents=True)
                 (directory / 'build.json').write_text('{"note":"配布確認"}', encoding='utf-8')
                 return ''
@@ -260,6 +258,28 @@ class PublicationRobustness(unittest.TestCase):
                 Path(args[-2]).mkdir(parents=True);return ''
             raise AssertionError('Unexpected command during preflight: ' + repr(args))
         return publisher, build, calls, command
+
+    def test_relocation_uses_the_reviewed_zip_and_index(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            repository = root / 'repository'
+            repository.mkdir()
+            archive = repository / 'ac9_cloth_sim-0.5.0.zip'
+            write_archive(archive, '0.5.0')
+            build = record_build(archive, '0.5.0')
+            entry = build['packages'][PACKAGE]
+            entry['path'] = '/other-runner/ac9_cloth_sim-0.5.0.zip'
+            row = {'id': 'ac9_cloth_sim', 'version': '0.5.0', 'type': 'add-on', 'archive_url': './' + archive.name,
+                   'archive_hash': 'sha256:' + entry['sha256'], 'archive_size': entry['bytes'],
+                   'platforms': sorted(PLATFORMS), 'blender_version_min': '5.2.0'}
+            index = repository / 'index.json'
+            index.write_text(json.dumps({'version': 'v1', 'data': [row]}), encoding='utf-8')
+            self.assertEqual(publication.relocate_build(build, root, '0.5.0')['packages'][PACKAGE]['path'],
+                             str(archive))
+            row['archive_url'] = 'https://example.invalid/ac9.zip'
+            index.write_text(json.dumps({'version': 'v1', 'data': [row]}), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'adjacent AC9'):
+                publication.relocate_build(build, root, '0.5.0')
 
     def test_complete_preflight_issues_zero_remote_mutations(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -293,12 +313,12 @@ class PublicationRobustness(unittest.TestCase):
             publisher.publish_assets.assert_not_called()
 
     def test_restarting_same_publication_preserves_catalog_parent(self):
-        references = {'packages': {'main': {'sha256': 'c' * 64}}}
+        references = {'packages': {PACKAGE: {'sha256': 'c' * 64}}}
         original = publication.catalog_publication(None, SHA, '123', 'main', 'first-parent', references)
         replay = publication.catalog_publication(original, SHA, '123', 'main', 'current-catalog', references)
         self.assertEqual(original, replay)
         reused = copy.deepcopy(references)
-        reused['packages']['main']['reuse_existing'] = True
+        reused['packages'][PACKAGE]['reuse_existing'] = True
         replay = publication.catalog_publication(original, SHA, '123', 'main', 'current-catalog', reused)
         self.assertEqual(original, replay)
         for key, value in [('source_sha', 'new-source'), ('run_id', 'new-run'), ('main_head', 'new-main'),
@@ -328,43 +348,33 @@ class PublicationRobustness(unittest.TestCase):
             self.assertTrue(publication.repository_write_access(user, {'user': user, 'permission': role}))
         self.assertTrue(publication.repository_write_access(user, {'user': user, 'permission': 'write', 'role_name': 'maintain'}))
 
-    def test_inspection_validates_runtime_notes_before_any_api_call(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            publisher = publication.Publisher(temporary, REPO)
-            publisher.release = Mock()
-            with self.assertRaisesRegex(ValueError, 'Runtime release notes'):
-                publisher.inspect_assets({}, '0.5.0')
-            publisher.release.assert_not_called()
-
     def test_read_only_inspection_checks_existing_bytes_without_uploading(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary);notes = root / '.github/runtime_release_notes.md'
-            notes.parent.mkdir();notes.write_text('配布条件確認済み', encoding='utf-8')
+            root = Path(temporary)
             publisher = publication.Publisher(root, REPO)
             data = b'tested'; sha = hashlib.sha256(data).hexdigest()
-            publisher.release = Mock(return_value={'assets': [{'name': 'full.zip', 'size': len(data), 'digest': 'sha256:' + sha}]})
-            build = {'runtime_version': '1.0.0', 'packages': {'full': {'path': 'full.zip', 'sha256': sha, 'bytes': len(data)}}}
+            publisher.release = Mock(return_value={'assets': [{'name': 'ac9_cloth_sim-0.5.0.zip', 'size': len(data), 'digest': 'sha256:' + sha}]})
+            build = {'version': '0.5.0', 'packages': {PACKAGE: {'path': 'ac9_cloth_sim-0.5.0.zip', 'sha256': sha, 'bytes': len(data)}}}
             def command(*args, **kwargs):
                 self.assertEqual(args[:3], ('gh', 'release', 'download'))
-                Path(args[-1], 'full.zip').write_bytes(data)
+                Path(args[-1], 'ac9_cloth_sim-0.5.0.zip').write_bytes(data)
                 return ''
             with patch.object(publication, 'command', side_effect=command) as calls:
                 result = publisher.inspect_assets(build, '0.5.0')
-            self.assertEqual(result['full']['action'], 'verify-and-reuse')
+            self.assertEqual(result[PACKAGE]['action'], 'verify-and-reuse')
             self.assertEqual(calls.call_count, 1)
-            with patch.object(publication, 'command', side_effect=lambda *a, **kw: Path(a[-1], 'full.zip').write_bytes(b'changed')):
+            with patch.object(publication, 'command', side_effect=lambda *a, **kw: Path(a[-1], 'ac9_cloth_sim-0.5.0.zip').write_bytes(b'changed')):
                 with self.assertRaisesRegex(ValueError, 'Existing asset bytes differ'):
                     publisher.inspect_assets(build, '0.5.0')
 
     def test_unseen_release_is_not_created_by_inspection(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary);notes = root / '.github/runtime_release_notes.md'
-            notes.parent.mkdir();notes.write_text('notice', encoding='utf-8')
+            root = Path(temporary)
             publisher = publication.Publisher(root, REPO);publisher.release = Mock(return_value=None)
-            build = {'runtime_version': '1.0.0', 'packages': {'full': {'path': 'full.zip', 'sha256': 'a' * 64, 'bytes': 8}}}
+            build = {'version': '0.5.0', 'packages': {PACKAGE: {'path': 'ac9_cloth_sim-0.5.0.zip', 'sha256': 'a' * 64, 'bytes': 8}}}
             with patch.object(publication, 'command') as command:
                 result = publisher.inspect_assets(build, '0.5.0')
-            self.assertFalse(result['full']['release_visible'])
+            self.assertFalse(result[PACKAGE]['release_visible'])
             command.assert_not_called()
 
     def test_permission_api_errors_do_not_fall_back_to_member_association(self):
@@ -397,13 +407,13 @@ class PublicationRobustness(unittest.TestCase):
             release = {'draft': True, 'assets': []}
             publisher.release = Mock(side_effect=[None, None, None, release])
             data = b'tested'
-            entry = {'path': str(Path(temporary) / 'main.zip'),
+            entry = {'path': str(Path(temporary) / 'ac9_cloth_sim-0.5.0.zip'),
                      'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)}
             calls = []
             def command(*args, **kwargs):
                 calls.append(args)
                 if args[:3] == ('gh', 'release', 'download'):
-                    Path(args[-1], 'main.zip').write_bytes(data)
+                    Path(args[-1], 'ac9_cloth_sim-0.5.0.zip').write_bytes(data)
                 return ''
             with patch.object(publication, 'command', side_effect=command), patch.object(publication.time, 'sleep'):
                 publisher.ensure_asset('v0.5.0', entry, SHA)
@@ -415,7 +425,7 @@ class PublicationRobustness(unittest.TestCase):
         publisher.release = Mock(return_value=None)
         with patch.object(publication, 'command') as command, patch.object(publication.time, 'sleep') as sleep:
             with self.assertRaisesRegex(ValueError, 'Release state is not visible'):
-                publisher.ensure_asset('v0.5.0', {'path': 'main.zip'}, SHA)
+                publisher.ensure_asset('v0.5.0', {'path': 'ac9_cloth_sim-0.5.0.zip'}, SHA)
         self.assertEqual(publisher.release.call_count, 8)
         self.assertEqual(sleep.call_count, 6)
         self.assertEqual(command.call_count, 1)

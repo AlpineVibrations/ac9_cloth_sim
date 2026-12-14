@@ -31,12 +31,12 @@ class ReleaseAssets(unittest.TestCase):
             self.build['packages'][label] = {'path': str(tested), 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
             self.assets.append({'label': label, 'download_path': str(downloaded), 'url': 'https://example.invalid/ac9/releases/download/v0.4.0/' + filename, 'release_published': True, 'release_draft': False, 'release_prerelease': True})
 
-    def test_published_prerelease_and_retained_runtime_are_accepted(self):
-        runtime = next(a for a in self.assets if a['label'] == 'runtime')
-        retained = [{'url': runtime['url'], 'sha256': self.build['packages']['runtime']['sha256']}]
+    def test_published_zip_can_be_reused_when_retained_hash_matches(self):
+        asset, = self.assets
+        retained = [{'url': asset['url'], 'sha256': self.build['packages'][gate.PACKAGE]['sha256']}]
         result = gate.verify_release_assets(self.build, self.assets, retained)
-        self.assertTrue(result['packages']['runtime']['reuse_existing'])
-        self.assertFalse(result['packages']['main']['reuse_existing'])
+        self.assertTrue(result['packages'][gate.PACKAGE]['reuse_existing'])
+        self.assertFalse(gate.verify_release_assets(self.build, self.assets)['packages'][gate.PACKAGE]['reuse_existing'])
         self.assertEqual(result['channel'], 'preview')
 
     def test_draft_or_unpublished_releases_are_rejected(self):
@@ -54,7 +54,7 @@ class ReleaseAssets(unittest.TestCase):
             gate.verify_release_assets(self.build, self.assets)
 
     def test_changed_tested_artifact_is_rejected(self):
-        Path(self.build['packages']['main']['path']).write_bytes(b'rebuilt after testing')
+        Path(self.build['packages'][gate.PACKAGE]['path']).write_bytes(b'rebuilt after testing')
         with self.assertRaisesRegex(ValueError, 'differ'):
             gate.verify_release_assets(self.build, self.assets)
 
@@ -64,7 +64,7 @@ class ReleaseAssets(unittest.TestCase):
             gate.verify_release_assets(self.build, self.assets, retained)
 
     def test_missing_or_duplicate_package_is_rejected(self):
-        for assets in (self.assets[:2], [self.assets[0]] * 3):
+        for assets in ([], self.assets * 2):
             with self.subTest(assets=assets), self.assertRaises(ValueError):
                 gate.verify_release_assets(self.build, assets)
 

@@ -92,6 +92,12 @@ AC9 registers and places pieces without a simulation extension. **Band on Edge**
 
 In a clean Blender profile, run [the Band on Edge test](../ac9_cloth_sim/tests/test_band_on_edge.py) and [the NeDO preflight test](../ac9_cloth_sim/tests/test_nedo.py). The first checks placement, restoration and process isolation with only AC9 registered. The second checks registration and simulation with NeDO installed separately. Use the modal Simulate, results and Live tests to verify teardown and old-result recovery. N9 covers the ZIP and publication workflows.
 
+## N9 Package AC9 and NeDO separately
+
+Blender builds one versioned `ac9_cloth_sim-<version>.zip` from the `ac9_cloth_sim/` source directory for all three platforms. The archive has a root-level Blender manifest and contains no Python wheels or solver binaries. Install that ZIP in Blender first, then install and enable NeDO 1.6.2 from its separate release for simulation.
+
+The release workflow checks the manifest and ZIP, installs AC9 into a temporary offline Blender profile and generates a catalog with one AC9 entry. The publication workflow requires an exact reviewed artifact and retains the published catalog and asset history until the next approved release. [Release procedure](../ac9_cloth_sim/tools/PUBLISHING.md)
+
 ## CLT work order
 
 Paths are relative to `ac9_cloth_sim/` unless otherwise indicated. Each task includes its own tests. Use a temporary Blender profile and load AC9 from source through N8. N4 is the first end-to-end milestone. From that point, disable every legacy launch path, including automatic preloading. Give a clear message for controls still being ported. Use installed AC9 ZIPs for N9 and N10.

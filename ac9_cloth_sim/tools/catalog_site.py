@@ -8,8 +8,10 @@ from pathlib import Path
 import urllib.error
 import urllib.request
 
+from build_public_repository import release_url
+from check_release_scope import EXTENSION_ID, PLATFORMS
 from publish_distribution import CATALOG, PREFIX, BASE_URL, command
-from verify_release_assets import valid_asset_url, valid_sha256
+from verify_release_assets import PACKAGE, valid_asset_url, valid_sha256
 from installation_redirect import write_redirect
 
 
@@ -66,13 +68,24 @@ def verify_index(index, ledger, publication, downloader=fetch_digest):
             raise ValueError('Conflicting retained URL hashes')
         retained[record['url']] = record['sha256']
     rows = index.get('data', [])
-    if index.get('version') != 'v1' or len(rows) != 2 or {r['id'] for r in rows} != {'ac9_cloth_sim', 'ac9_cloth_sim_runtime'}:
-        raise ValueError('Unexpected public repository entries')
+    if index.get('version') != 'v1' or not isinstance(rows, list):
+        raise ValueError('Unexpected public repository schema')
     references = publication['references']['packages']
-    if set(references) != {'full', 'main', 'runtime'}:
+    roles = {EXTENSION_ID: PACKAGE}
+    # A previously published catalog stays readable until an approved AC9 ZIP replaces it.
+    if set(references) == {'full', 'main', 'runtime'}:
+        roles = {EXTENSION_ID: 'main', 'ac9_cloth_sim_runtime': 'runtime'}
+    elif set(references) != {PACKAGE}:
         raise ValueError('Incomplete publication references')
+    if len(rows) != len(roles) or {row.get('id') for row in rows} != set(roles):
+        raise ValueError('Unexpected public repository entries')
+    if set(references) == {PACKAGE}:
+        row, = rows
+        if (references[PACKAGE]['url'] != release_url(row['version'])
+                or set(row.get('platforms', [])) != PLATFORMS or row.get('blender_version_min') != '5.2.0'):
+            raise ValueError('Invalid single-ZIP catalog entry')
     for row in rows:
-        role = 'main' if row['id'] == 'ac9_cloth_sim' else 'runtime'
+        role = roles[row['id']]
         reference = references[role]
         if (row['archive_url'] != reference['url'] or row['archive_size'] != reference['bytes']
                 or row['archive_hash'] != 'sha256:' + reference['sha256']):

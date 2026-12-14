@@ -12,7 +12,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-LABELS = {'full', 'main', 'runtime'}
+PACKAGE = 'extension'
+LABELS = {PACKAGE}
 _MISSING = object()
 
 
@@ -43,17 +44,17 @@ def digest(path):
 
 
 def verify_release_assets(build, assets, existing=_MISSING):
-    """Return references only when all three downloaded assets match the test ledger.
+    """Return references only when the downloaded extension matches the test ledger.
 
     `existing` is the retained publication ledger. An existing URL with different
-    content is always an error; matching assets can be reused, including runtime.
+    content is always an error; matching assets can be reused.
     Published prereleases are valid for the initial preview channel.
     """
     packages = build.get('packages', {})
     if set(packages) != LABELS:
-        raise ValueError('Expected exactly full, main, and runtime test records')
-    if not isinstance(assets, list) or len(assets) != 3 or {a.get('label') for a in assets} != LABELS:
-        raise ValueError('Expected exactly one release asset for each package')
+        raise ValueError('Expected exactly one AC9 extension test record')
+    if not isinstance(assets, list) or len(assets) != 1 or {a.get('label') for a in assets} != LABELS:
+        raise ValueError('Expected exactly one AC9 release asset')
     if existing is _MISSING:
         existing = []
     if type(existing) is not list:

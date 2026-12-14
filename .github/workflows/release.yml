@@ -1,57 +1,22 @@
 name: release
 
-# リリース ZIP のビルドと GitHub Release への添付。
-#   - タグ `v*` の push: そのタグをビルドして同名の Release に ZIP を添付する
-#     （タグは release tags ルールセットにより admin しか打てない）。
-#     Release が無ければ draft で作り、本文は CHANGELOG.md の該当節から取る
-#   - 手動実行: push 済みの既存タグを指定して同じことをやり直す
-#     （注意: Releases 画面で新しいタグ名の draft を作っても、公開するまで git タグは
-#     存在しないので手動実行では checkout できない。タグを先に push すること）
-#   - PR: このファイル・manifest を変えた PR ではビルドだけ行い、Release には触らない
-# ビルドには Blender 本体が要るため、公式配布の Linux 版を runner に落として
-# `blender --command extension build` を使う（手元に Blender が無くてもリリースできる）。
-
+# Build and test the extension. Only publish-distribution can promote reviewed bytes.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing (pushed) release tag to build and attach the ZIP to (e.g. v1.0.0)"
+        description: "Existing release tag using the single-ZIP layout (e.g. v1.0.0)"
         required: true
         type: string
   pull_request:
     paths:
       - .github/workflows/release.yml
-      # The release body is taken from CHANGELOG.md, so a changelog-only PR
-      # still needs tested ZIPs for publish-distribution.
-      - CHANGELOG.md
-      - ac9_cloth_sim/blender_manifest.toml
-      - ac9_cloth_sim/THIRD_PARTY_NOTICES.txt
-      - ac9_cloth_sim/licenses/**
-      - ac9_cloth_sim/dress.py
-      - ac9_cloth_sim/solver/**
-      - ac9_cloth_sim/tests/test_solver_math.py
-      - ac9_cloth_sim/tools/**
-      - ac9_cloth_sim/_addon.py
-      - ac9_cloth_sim/core/live_session.py
-      - ac9_cloth_sim/core/prepared_candidate.py
-      - ac9_cloth_sim/place_lay.py
-      - ac9_cloth_sim/i18n_ja.py
-      - ac9_cloth_sim/distribution.py
-      - ac9_cloth_sim/runtime_repair.py
-      - ac9_cloth_sim/runtime_repair_worker.py
-      - ac9_cloth_sim/tests/test_runtime_repair.py
-      - ac9_cloth_sim/tests/test_distribution_repository_index.py
-      - ac9_cloth_sim/tests/test_runtime_release_inputs.py
-      - ac9_cloth_sim/tests/test_release_assets.py
+      - .github/workflows/publish-distribution.yml
       - .github/release_scope.json
-      - ac9_cloth_sim/draft_tool.py
-      - ac9_cloth_sim/dart_ui.py
-      - ac9_cloth_sim/spread_ui.py
-      - ac9_cloth_sim/place_targets.py
-      - ac9_cloth_sim/core/**
-      - ac9_cloth_sim/tests/**
+      - CHANGELOG.md
+      - ac9_cloth_sim/**
 
 permissions:
   contents: read
@@ -83,19 +48,6 @@ jobs:
         with:
           ref: ${{ env.TAG || github.ref }}
 
-      # A tag made before the add-on moved into ac9_cloth_sim/ has it at the top. Put it into the same folder so the
-      # steps below rebuild the same ZIP (only .git, .github and CHANGELOG.md stay at the top).
-      - name: Put a tag from before the move into the add-on folder
-        working-directory: .
-        run: |
-          if [ ! -e ac9_cloth_sim/blender_manifest.toml ]; then
-            mkdir "$RUNNER_TEMP/addon"
-            for e in * .[!.]*; do
-              case "$e" in .git|.github|CHANGELOG.md) ;; *) mv "$e" "$RUNNER_TEMP/addon/" ;; esac
-            done
-            mv "$RUNNER_TEMP/addon" ac9_cloth_sim
-          fi
-
       - name: Check that the tag matches the manifest version and has a CHANGELOG entry
         if: env.TAG != ''
         run: |
@@ -109,90 +61,19 @@ jobs:
             exit 1
           fi
 
-      # 封印（LLM/manifest.toml と __init__.py の AC9_GUIDANCE_BUILD）は開発元が版のコミットに入れておく。
-      # CI では作らず、入っているかだけ見る（タグのビルドだけ。190 MB を落とす前に止める）
-      - name: Check that the LLM/ documents are sealed
+      - name: Check that the LLM documents are sealed
         if: env.TAG != ''
         run: |
-          grep -q '^build_id = ' LLM/manifest.toml || { echo "::error::LLM/manifest.toml is not sealed"; exit 1; }
-          grep -q '^AC9_GUIDANCE_BUILD = ' __init__.py || { echo "::error::__init__.py has no AC9_GUIDANCE_BUILD"; exit 1; }
+          grep -q '^build_id = ' LLM/manifest.toml
+          grep -q '^AC9_GUIDANCE_BUILD = ' __init__.py
 
-      # 計算に使う wheel（newton・warp-lang の Windows 用）を PyPI から落として wheels/ に置く。
-      # リポジトリには置かない（warp-lang が約 150 MB）。版は blender_manifest.toml の wheels と同じで、
-      # sha256 で PyPI の公式ファイルそのものであることを確かめる（中身は改変しない）。
-      # solver/newton_patch/ は newton 1.6.0 を元にした改変コピーなので、newton の版を上げるときは
-      # solver/newton_patch/ と solver/newton_vbd.py の NEWTON_BASE_SHA256 も合わせて直す
-      # （合わないと利用者の計算が始まらずに止まる。下で照合する）
-      - name: Check solver dependency imports
+      - name: Check package and publication contracts
         run: |
-          python3 - <<'EOF'
-          import ast
-          from pathlib import Path
-          paths = [Path('dress.py'), *Path('solver').rglob('*.py')]
-          for path in paths:
-              for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
-                  names = ([node.module or ''] if isinstance(node, ast.ImportFrom)
-                           else [item.name for item in node.names] if isinstance(node, ast.Import) else [])
-                  if any(name.split('.')[0] == 'scipy' for name in names):
-                      raise SystemExit(f'{path}:{node.lineno}: SciPy is not a bundled dependency')
-          EOF
-
-      - name: Check release scope contract
-        if: hashFiles('.github/release_scope.json') != ''
-        run: python3 tools/check_release_scope.py --root .. --phase plan
-
-      - name: Check distribution CPU safety
-        if: hashFiles('ac9_cloth_sim/tools/download_distribution_wheels.py') != ''
-        run: |
-          python3 -m unittest discover -s tests -p test_distribution_repository_index.py
-          python3 -m unittest discover -s tests -p test_runtime_repair.py
-          python3 -m unittest discover -s tests -p test_runtime_release_inputs.py
-          python3 -m unittest discover -s tests -p test_release_assets.py
-          python3 -m unittest discover -s tests -p test_candidate_repository.py
-          python3 -m unittest discover -s tests -p test_distribution_publication.py
-          python3 -m unittest discover -s tests -p test_public_repository.py
-
-      - name: Download and verify the pinned wheels
-        if: hashFiles('ac9_cloth_sim/tools/download_distribution_wheels.py') != ''
-        run: |
-          python3 tools/download_distribution_wheels.py --out wheels --source . --prepare-manifest
-
-      # Preserve the pre-tools stable-tag rebuild contract, including its original pins.
-      - name: Download the legacy stable-tag wheels
-        if: env.TAG != '' && hashFiles('ac9_cloth_sim/tools/download_distribution_wheels.py') == ''
-        run: |
-          mkdir wheels
-          python3 -m pip download --no-deps --only-binary :all: \
-            --platform win_amd64 --python-version 3.13 --implementation cp \
-            -d wheels newton==1.6.0 warp-lang==1.17.0
-          cd wheels
-          ls -l
-          [ "$(ls | wc -l)" -eq 2 ] || { echo "::error::expected 2 wheels"; exit 1; }
-          sha256sum -c - <<'EOF'
-          5eedebe17d7261ca39e8f97c2f2f20e22e7264d0aed01782f3cb1dd60180b872  newton-1.6.0-py3-none-any.whl
-          ca35c82242a7553046f09023bbe56750b5c3d9af72625bd1a905a56d3189771d  warp_lang-1.17.0-py3-none-win_amd64.whl
-          EOF
-          # manifest の wheels と、落としたファイルの名前が一致するか（両方向）
-          cd ..
-          for w in wheels/*.whl; do
-            grep -qF "\"./$w\"" blender_manifest.toml || { echo "::error::$w is not listed in blender_manifest.toml"; exit 1; }
+          python3 tools/check_release_scope.py --root .. --phase plan
+          for test in test_package_release test_release_scope test_release_assets test_candidate_repository \
+                      test_distribution_publication test_public_repository test_publication_completion test_installation_entry; do
+            python3 -m unittest discover -s tests -p "$test.py"
           done
-          [ "$(grep -cE '^ *"\./wheels/[^"]+\.whl",?$' blender_manifest.toml)" -eq 2 ] \
-            || { echo "::error::blender_manifest.toml does not list exactly these 2 wheels"; exit 1; }
-          # newton の wheel の中の 2 ファイルが、solver/newton_patch/ の元にした版（NEWTON_BASE_SHA256）か
-          python3 - <<'EOF'
-          import ast, hashlib, sys, zipfile
-          src = open('solver/newton_vbd.py', encoding='utf-8').read()
-          table = next(ast.literal_eval(n.value) for n in ast.parse(src).body if isinstance(n, ast.Assign)
-                       and any(getattr(t, 'id', None) == 'NEWTON_BASE_SHA256' for t in n.targets))
-          z = zipfile.ZipFile('wheels/newton-1.6.0-py3-none-any.whl')
-          for f, ok in table.items():
-              h = hashlib.sha256(z.read('newton/_src/solvers/vbd/' + f)).hexdigest()
-              if h not in ok:
-                  print(f"::error::the newton wheel's {f} is not the Newton solver/newton_patch/ was made from")
-                  sys.exit(1)
-          print('newton matches NEWTON_BASE_SHA256')
-          EOF
 
       # どのコミットから作った ZIP かを ZIP の中に残す
       - name: Write BUILD_INFO.txt
@@ -225,6 +106,7 @@ jobs:
           blender="$RUNNER_TEMP/blender/blender"
           mkdir -p "$RUNNER_TEMP/command-package" "$RUNNER_TEMP/command-checks" "$RUNNER_TEMP/command-extensions"
           ln -s "$GITHUB_WORKSPACE/ac9_cloth_sim" "$RUNNER_TEMP/command-package/ac9_cloth_sim"
+          export BLENDER_USER_RESOURCES="$RUNNER_TEMP/command-profile"
           export BLENDER_USER_EXTENSIONS="$RUNNER_TEMP/command-extensions"
           for test in test_command_symmetry test_context_contracts test_command_scene test_numeric_size test_numeric_gap_symmetry; do
             "$blender" -b --factory-startup --python-exit-code 1 --python "tests/$test.py" -- \
@@ -242,60 +124,45 @@ jobs:
           blender="$RUNNER_TEMP/blender/blender"
           dist="$RUNNER_TEMP/dist"
           "$blender" --command extension validate .
-          mkdir -p "$dist"
+          mkdir "$dist"
           "$blender" --command extension build --source-dir . --output-dir "$dist"
-          "$blender" --command extension validate "$dist"/*.zip
-          ls -l "$dist"
+          archives=("$dist"/*.zip)
+          test "${#archives[@]}" -eq 1
+          "$blender" --command extension validate "${archives[0]}"
 
-      - name: Check the ZIP contents
+      - name: Record the tested extension ZIP
         run: |
-          zip=$(ls "$RUNNER_TEMP"/dist/*.zip)
-          entries=$(unzip -Z1 "$zip")
-          echo "--- top-level entries"
-          echo "$entries" | cut -d/ -f1 | sort -u
-          # アドオンの入口と、配布に含める LLM/ と tests/ が入っているか（除外パターンの編集ミスで欠けるのを防ぐ）
-          for need in '__init__.py' 'blender_manifest.toml' 'LLM/manifest.toml' 'tests/' 'workspace.blend' 'avatar.blend' \
-                      'THIRD_PARTY_NOTICES.txt' 'licenses/' 'BUILD_INFO.txt'; do
-            if ! echo "$entries" | grep -qE "^${need}"; then
-              echo "::error::the ZIP lacks $need"
-              exit 1
-            fi
-          done
-          # 配布物に入ってはいけないもの（manifest の paths_exclude_pattern と対応）
-          if echo "$entries" | grep -E '^(\.|CLAUDE\.md|CHANGELOG\.md|docs/|website/|.*__pycache__/)' ; then
-            echo "::error::the ZIP contains files that paths_exclude_pattern should have removed"
-            exit 1
-          fi
-          # wheel が manifest の 2 本とも、そのまま入っているか
-          n=$(echo "$entries" | grep -cE '^wheels/[^/]+\.whl$' || true)
-          if [ "$n" -ne 2 ]; then
-            echo "::error::the ZIP has $n wheels, expected 2"
-            exit 1
-          fi
-          (cd wheels && for w in *.whl; do unzip -p "$zip" "wheels/$w" | cmp - "$w" || { echo "::error::wheels/$w differs in the ZIP"; exit 1; }; done) || exit 1
-          # サイズの範囲（ソースと workspace.blend で数 MB ＋ wheel で約 157 MB。
-          # website/node_modules などが紛れ込むと上に、wheel が抜けると下に外れる）
-          size=$(stat -c %s "$zip")
-          if [ "$size" -lt 150000000 ] || [ "$size" -gt 220000000 ]; then
-            echo "::error::ZIP is $size bytes; expected 150-220 MB (the add-on and its 2 wheels)"
-            exit 1
-          fi
-
-      # PR artifacts only. The canonical full ZIP remains the sole release attachment.
-      - name: Derive split distribution preview from the canonical full ZIP
-        if: github.event_name == 'pull_request'
-        run: |
-          full=$(find "$RUNNER_TEMP/dist" -maxdepth 1 -type f -name '*.zip' -print -quit)
-          python3 tools/split_distribution.py --full "$full" --out "$RUNNER_TEMP/split-preview"
           blender="$RUNNER_TEMP/blender/blender"
-          for package in "$RUNNER_TEMP/split-preview/repository/"*.zip; do
-            "$blender" --command extension validate "$package"
-          done
-          "$blender" --command extension server-generate --repo-dir "$RUNNER_TEMP/split-preview/repository" --html
-          python3 tools/check_release_scope.py --root .. --phase packages --build "$RUNNER_TEMP/split-preview/build.json"
-          version=$(sed -nE 's/^version = "([^"]+)".*/\1/p' blender_manifest.toml)
-          python3 tools/build_candidate_repository.py --source-repo "$RUNNER_TEMP/split-preview/repository" \
-            --out "$RUNNER_TEMP/candidate-page" --base-url http://127.0.0.1:8765/ --main-version "$version"
+          dist="$RUNNER_TEMP/dist"
+          tested="$RUNNER_TEMP/tested-extension"
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("blender_manifest.toml", "rb"))["version"])')
+          archive="$dist/ac9_cloth_sim-$version.zip"
+          mkdir "$tested"
+          python3 tools/build_distribution.py --archive "$archive" --version "$version" --out "$tested/build.json"
+          "$blender" --command extension server-generate --repo-dir "$dist"
+          python3 tools/build_candidate_repository.py --source-repo "$dist" --out "$tested/repository" \
+            --base-url http://127.0.0.1:8765/ --main-version "$version"
+          python3 tools/check_release_scope.py --root .. --phase packages --build "$tested/build.json"
+
+      - name: Install the ZIP in an isolated offline Blender profile
+        run: |
+          unset BLENDER_USER_EXTENSIONS
+          export BLENDER_USER_RESOURCES="$RUNNER_TEMP/package-profile"
+          AC9_TEST_ZIP=$(find "$RUNNER_TEMP/tested-extension/repository" -maxdepth 1 -name '*.zip' -print -quit)
+          export AC9_TEST_ZIP
+          cat > "$RUNNER_TEMP/smoke.py" <<'PY'
+          import os
+          import sys
+          import bpy
+
+          assert bpy.ops.extensions.package_install_files(
+              filepath=os.environ['AC9_TEST_ZIP'], repo='user_default', enable_on_install=True) == {'FINISHED'}
+          assert 'bl_ext.user_default.ac9_cloth_sim' in bpy.context.preferences.addons
+          assert bpy.ops.ac9_cloth_sim.new_pattern(name='Installed AC9') == {'FINISHED'}
+          assert not any(name.endswith('.nedo_sim') for name in sys.modules)
+          PY
+          "$RUNNER_TEMP/blender/blender" -b --factory-startup --offline-mode --python-exit-code 1 \
+            --python "$RUNNER_TEMP/smoke.py"
 
       - name: Rehearse the public catalog without publishing
         if: github.event_name == 'pull_request'
@@ -304,17 +171,19 @@ jobs:
           import json, os, sys
           from pathlib import Path
           sys.path.insert(0, 'tools')
-          from publish_distribution import planned_asset_urls
-          from build_public_repository import build_public, EXPECTED_BASE
+          from build_public_repository import build_public, EXPECTED_BASE, release_url
+          from verify_release_assets import PACKAGE
           temporary = Path(os.environ['RUNNER_TEMP'])
-          build = json.loads((temporary/'split-preview/build.json').read_text())
-          version = build['main_version']
-          urls = planned_asset_urls(build, version, 'openfashion-labs/ac9_cloth_sim', [])
-          refs = {'channel':'preview','packages':{role:{'url':urls[role],'bytes':entry['bytes'],'sha256':entry['sha256']} for role,entry in build['packages'].items()}}
-          build_public(temporary/'split-preview/repository', refs, [], temporary/'public-catalog-preview', EXPECTED_BASE, version)
+          tested = temporary / 'tested-extension'
+          build = json.loads((tested / 'build.json').read_text(encoding='utf-8'))
+          version = build['version']
+          entry = build['packages'][PACKAGE]
+          refs = {'channel': 'preview', 'packages': {PACKAGE: {
+              'url': release_url(version), 'bytes': entry['bytes'], 'sha256': entry['sha256']}}}
+          build_public(tested / 'repository', refs, [], temporary / 'public-catalog-preview', EXPECTED_BASE, version)
           PY
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'pull_request'
         with:
           name: public-catalog-preview
@@ -323,20 +192,8 @@ jobs:
           retention-days: 5
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'pull_request'
-        with:
-          name: split-distribution-preview
-          path: ${{ runner.temp }}/split-preview/
-          if-no-files-found: error
-          retention-days: 5
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: extension-zip
-          path: ${{ runner.temp }}/dist/*.zip
+          path: ${{ runner.temp }}/tested-extension/
           if-no-files-found: error
-          # PR の ZIP（約 190 MB）は中身の確認に数日あれば足りる。タグの ZIP は Release にも添付される
           retention-days: ${{ env.TAG != '' && 90 || 5 }}
-
-  # Release attachment is handled only by the explicit reviewed-artifact workflow.
-  # Tag runs remain build-only, including legacy full ZIP rebuilds.

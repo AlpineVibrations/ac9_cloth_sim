@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check all publication guards first, or publish the exact tested artifacts
+        description: Check all publication guards first, or publish the exact tested ZIP
         required: true
         default: preflight
         type: choice
@@ -12,7 +12,7 @@ on:
           - preflight
           - publish
       tested_run_id:
-        description: Successful release PR CI run whose exact ZIPs were accepted
+        description: Successful release PR CI run whose exact ZIP was accepted
         required: true
         type: string
       source_sha:
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Promote the reviewed artifacts without rebuilding
+      - name: Promote the reviewed extension ZIP without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}
           TESTED_RUN_ID: ${{ inputs.tested_run_id }}

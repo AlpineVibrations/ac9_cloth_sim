@@ -961,7 +961,7 @@ sha256 = "e0bb8fb20896837bb43c7ba72f31bcef6dab52b23266c0ace85b4fb934ffa42a"
 
 [[sources]]
 path = "tests/test_candidate_repository.py"
-sha256 = "818cc26e40b28b7e3a59ec08adf8c25fa505947f8e64b72d2e56e3035f663db6"
+sha256 = "3f58fef5b2d63ef892012870beef0946845a044be2e5f6c3766c5839a5e76fef"
 
 [[sources]]
 path = "tests/test_carry_by_layout.py"
@@ -1077,7 +1077,7 @@ sha256 = "2b6dfb961f14f8616eb19771e6d66e90e5276d4f7e9a06ac714149f9156ae4e4"
 
 [[sources]]
 path = "tests/test_distribution_publication.py"
-sha256 = "194ddf69a7be122321c9fe4329f0e85334c57ebcd4023eaafc2951208852096a"
+sha256 = "e74937ae5154ee0c028889217a0f541dc7ab58873cf85c402419f90a7a2b9c94"
 
 [[sources]]
 path = "tests/test_edit_copy_placement.py"
@@ -1165,7 +1165,7 @@ sha256 = "44dd311edbb34f578e879f32c40866c814d139f04f67e40487788c569d7f30bd"
 
 [[sources]]
 path = "tests/test_installation_entry.py"
-sha256 = "7d2bd019838cb5e25c92ae95cc4e9037e59e0b47d03a0034b7df851b7d6257bd"
+sha256 = "c4df8aa2ef84200977fbbe3b0b9b44c033bec195f3047d46a5979e334035fa17"
 
 [[sources]]
 path = "tests/test_internal_independence.py"
@@ -1372,6 +1372,10 @@ path = "tests/test_overlay_policy.py"
 sha256 = "7975a161b21887d971f5eb207cf629321f0a8670f6257db9906a3ad5d498702f"
 
 [[sources]]
+path = "tests/test_package_release.py"
+sha256 = "cfe1580273654e4665bb3faf6bd8af5e00d492e6cc457c8e6463dca4ffe4ce0a"
+
+[[sources]]
 path = "tests/test_pair_layout.py"
 sha256 = "ecbcd7a3e39847e063a865fa2ec41ea59351318102a3eb9674d18c543cccd81a"
 
@@ -1517,11 +1521,11 @@ sha256 = "abdc0710748a449c8e8ccb74d6ead19e6ff3182f5f8cc59d4c15b6957ec78c47"
 
 [[sources]]
 path = "tests/test_public_repository.py"
-sha256 = "c08275edadb0ebe37943875460131e8906268d3dfe2e63b3d09ad6056e937333"
+sha256 = "fdd8ec41f97b231d87f93140f47ff10f14a77294eaa6941b2480f0044500b3f5"
 
 [[sources]]
 path = "tests/test_publication_completion.py"
-sha256 = "3d4a23c0a23dc9dc400c70075e7108a727c176a2e4abcbeab1e39e977cdc9596"
+sha256 = "306b3d8bcdee16f2379ffa86a53906cb6b3041afc94e0188717e558f5d848456"
 
 [[sources]]
 path = "tests/test_reference_contracts.py"
@@ -1529,11 +1533,11 @@ sha256 = "4e088cc503aadf5c6674d61efe8e8b699e6b96936379290ca75c58049023e69d"
 
 [[sources]]
 path = "tests/test_release_assets.py"
-sha256 = "6fb1c019d3eba30f28429ff84bb241670e442c8c9a9dce0a4c2cf384fba56252"
+sha256 = "dc246e922222f4e490b3ce539b0a1c7a6ae47c75f9b8e14fd0bb88203c0b3847"
 
 [[sources]]
 path = "tests/test_release_scope.py"
-sha256 = "ac8830b59b9e26f0f06f533fbd1d1f063d0dd1e381ac3acab362b6667897b838"
+sha256 = "0e63fe8faabbc4d2d3322e040294648c8c96763e2129c2d459bcc4175e660c90"
 
 [[sources]]
 path = "tests/test_relink_cache_generation.py"
@@ -1558,10 +1562,6 @@ sha256 = "8405e5597cdd9bebb22744fae6d24074afdaa68cc3234bfc4270ef6f61a77ee7"
 [[sources]]
 path = "tests/test_run_names.py"
 sha256 = "e564dea0e7a82182629c08a03be3d4c1a20eacb86ce671a5295153a733430ff6"
-
-[[sources]]
-path = "tests/test_runtime_release_inputs.py"
-sha256 = "4cc7488a25b209a44371884fbf5a99bf9fa369e32d7005e90fe725a03060fbd9"
 
 [[sources]]
 path = "tests/test_saved_names.py"
@@ -1797,39 +1797,31 @@ sha256 = "928af94fd025dc648c71fc54499e8bf70cc77c19938f528a245165dfcd5665c5"
 
 [[sources]]
 path = "tools/build_candidate_repository.py"
-sha256 = "96827d4e7f8e874b56872b66de714a1813ac0df6441a96bdcb913d2ddf7a7560"
+sha256 = "f3c79d39e3f9ba28e0a94993e0f12d5236b92694cb268a07981d0866cd315aff"
 
 [[sources]]
 path = "tools/build_distribution.py"
-sha256 = "f393ef2aadc5c6ef8330ad751ddc5c7e28386e1ac2113d65292aec8f4c24c89e"
+sha256 = "68bae2eb892ce31899d430a77fd325d07460017aa8bbfe82420e7bc8c3f6eae0"
 
 [[sources]]
 path = "tools/build_public_repository.py"
-sha256 = "47fa12e7febca6bb1b064eebf015496f25d91bed4e43c136b4d9c054f178a0d8"
+sha256 = "0a42bb6e37361653a18c95ade5872caee6932978fe73b81ce5f10a6ee14fb366"
 
 [[sources]]
 path = "tools/catalog_site.py"
-sha256 = "b3971ebf24516ddbaf45b7b09b891d4eb2bd71dcd8f0f8ff9cdd8a687b883b1c"
+sha256 = "65ecb03ab6ba27ad4e12907c2f7be676fb866d791618ec1db448d4ad4e6285de"
 
 [[sources]]
 path = "tools/check_installation_entry.py"
-sha256 = "218f8fa2da6e670ed9c23a3f49b107eb9f1b4984ec6ae1984d9046337341a332"
+sha256 = "2d709f80b43c526ab7702adb138bcf65f40f636da678e66eef8eb671b748993a"
 
 [[sources]]
 path = "tools/check_release_scope.py"
-sha256 = "eeeb5a2ea01bd2c2853b70792d4fb28288b6abe34954fab760deb9437a067a57"
+sha256 = "af61b4d08fd82cab4eaf5bc7142e981b1907eca5ebe1038c3fb6910c8602a903"
 
 [[sources]]
 path = "tools/check_version_approval_reset.py"
 sha256 = "9306c29046bfdaa6f65a981b5c884d391069fba0d6c57e0e9420eb9fdf9933b5"
-
-[[sources]]
-path = "tools/distribution_spec.py"
-sha256 = "5b306988968dca2763b59fc13624c113277181ead726f87b197cbaacf72edfc0"
-
-[[sources]]
-path = "tools/download_distribution_wheels.py"
-sha256 = "618a50330856783b1961e0752e260491f3a0fecc3ca6f667ea49ee0860df2eac"
 
 [[sources]]
 path = "tools/installation_redirect.py"
@@ -1841,15 +1833,11 @@ sha256 = "fdb727cb79dcfec6d1078b9a4882619aadda263808c21b8eebd662d3b3f9f994"
 
 [[sources]]
 path = "tools/publish_distribution.py"
-sha256 = "38f155636fa09485739276b3a2e80b74bfb947f9213537899293a588d6975bc8"
-
-[[sources]]
-path = "tools/split_distribution.py"
-sha256 = "68764a6617ac81e797b66e94cd6cf93b8c2fc9b6854f2d61ee796684b69542de"
+sha256 = "e702c941a0ee4d86714db795e9081ec241aa997aa4e00a175732bf42a201ad40"
 
 [[sources]]
 path = "tools/verify_release_assets.py"
-sha256 = "9460d50e957832fe2674f42666386cf7377ad7ffa1d23369cb97b5e321e284eb"
+sha256 = "bc95fe0a9fe10abcd5afe3aa6ded0b861ad146d0913e8ab3ef0a525af6afe6d6"
 
 [[sources]]
 path = "ui.py"

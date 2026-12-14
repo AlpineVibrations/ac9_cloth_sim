@@ -1,10 +1,10 @@
-# 分離配布の公開手順
+# AC9の公開手順
 
 公開担当がこの手順と版ごとの台帳を照合する。通常はmainの `publish-distribution.yml` を使い、PR CIで検査した同じZIPを昇格させる。公開時に作り直さない。タグpushの `release.yml` はビルド/検査だけで、Releaseへ添付しない。
 
 ## 1. 最終レビュー前に形を揃える
 
-対象機能と見送り、full/main/runtime、日英説明書、[Runtimeの条項適用判断](RUNTIME_DISTRIBUTION_ASSESSMENT.md)、公開範囲JSONを揃える。既存全部入りへの承認や「SDKではない」との表示だけを、分離配布の条件確認へ流用しない。
+対象機能、日英説明書、公開範囲JSON、AC9の単一ZIPを揃える。NeDOはNeDOの配布元から別に導入する。旧配布への承認を新形式に引き継がない。
 
 版を上げるコミットで、`ac9_cloth_sim/blender_manifest.toml` と `.github/release_scope.json` の版を揃え、`asset_publication_approved` と `ready` を両方falseへ戻す。release-scope CIはPRの各コミットを検査し、後続コミットで戻しても版上げ時の戻し忘れを拒否する。最終的な公開許可は後続の同じ版のコミットで記録し、最終headへのレビューを受ける。squash後のmainには許可済みの最終状態が入るため、コミットごとの戻し忘れ検査は合流前のPR履歴に対して行う。
 
@@ -16,9 +16,9 @@ README日英・説明書の日英トップ/導入頁・CHANGELOGは、同じ候�
 
 ## 2. 同じ成果物で導入を検査する
 
-成功した同一repoのrelease PR CIのrun IDと、最終head SHAを固定する。artifact保持は5日なので、その期限内にレビュー・合流・タグ・事前検査・公開を終える。3ZIPのCRC/サイズ/SHA/ID/版/固定wheelを確認する。別runで再生成したZIPは、同名でも別の成果物として扱う。
+成功した同一repoのrelease PR CIのrun IDと、最終head SHAを固定する。artifact保持は5日なので、その期限内にレビュー・合流・タグ・事前検査・公開を終える。`extension-zip` artifactのZIP、Blender目録、build.jsonを揃える。ZIPのCRC、サイズ、SHA-256、ID、版、対応OSと、wheelやソルバーバイナリの不在を確認する。別runで再生成したZIPは、同名でも別の成果物として扱う。
 
-同じZIPで本体+Runtimeの初回導入、全部入りの導入、旧版からの更新、本体再導入時の依存維持を検査する。Windowsでは短い専用の隔離プロファイルを使い、ユーザーの設定を試験台にしない。長い検査パスでの失敗は保存し、未使用の短いプロファイルで確認し直す。導入検査と布の品質検査は分ける。
+同じAC9 ZIPで初回導入、旧版からの更新、AC9単体でのパターン編集と、NeDOを別途導入したシミュレーションを検査する。Windowsでは短い専用の隔離プロファイルを使い、ユーザーの設定を試験台にしない。長い検査パスでの失敗は保存し、未使用の短いプロファイルで確認し直す。導入検査と布の品質検査は分ける。
 
 manifest/JSONはUTF-8で読み書きし、子の配布元生成には `sys.executable` を使う。WindowsのUTF-8モード無効時にも日本語入りデータを通して検査する。
 
@@ -28,7 +28,7 @@ maintainerが `asset_publication_approved=true` とし、公開後の `productio
 
 承認は各人の最新の有効状態を使い、対象SHAへのApproveと、そのユーザーIDに一致する**リポジトリのwrite/admin権限**をAPIで照合する。maintainはこのAPI上writeへ対応する。`author_association` は認証環境で見え方が変わるため許可条件に使わない。非権限者・古いSHA・失効承認、API障害・ID不一致には許可を与えない。[GitHubの権限API](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user)
 
-既存権限の担当者が `v<本体版>` を現在mainへ用意し、初回Runtimeは `runtime-<runtime版>` も用意する。既存公開タグを移動せず、保護を変更/解除して通さない。runtimeタグも保護対象か事前に確認する。公開workflow自身はタグを作らない。
+既存権限の担当者が `v<本体版>` を現在mainへ用意する。旧形式から切り替えるときは新しい版を使う。公開済みのタグ、ZIP、台帳を保持する。公開workflow自身はタグを作らない。
 
 ## 4. Actionsで事前検査し、同じ入力で公開する
 
@@ -39,21 +39,21 @@ mainのpublish-distributionを **mode=preflight** で実行し、固定した `t
 事前検査と公開実行は同じ関門を通る。
 
 1. 同じrepoの成功したrelease PR CIとsource、mainへ合流済みのPR、同headの有効な権限者の承認。
-2. source treeと現在mainの完全一致、3ZIPとscopeの整合、必要なタグと本体タグのmain一致。
-3. 既存catalogの保持台帳、版の後退とURL/SHA上書きの拒否、Runtime説明の準備。
+2. source treeと現在mainの完全一致、検査済みZIP・目録・scopeの整合、本体タグのmain一致。
+3. 既存catalogの保持台帳、版の後退とURL/SHA上書きの拒否、本体のリリースノートの準備。
 4. 既存Release/assetの重複・サイズ/digestと、認証付き再取得によるbytes照合。
 
 読取でdraftが見えないことは、draft不存在や書込み権限の証明ではない。preflightの成功を後日の許可証にせず、実行時にも全条件を再確認する。
 
-成功後、**同じrun ID/source SHAでmode=publish** を実行する。各assetをdraftへ置き、3ZIPを再取得照合してから、RuntimeはPre-releaseかつLatest=false、本体は通常ReleaseかつLatest=trueとして、この順に公開する。本体の題は `AC9 Cloth Sim <版>`、本文はCHANGELOGの対象節、Runtimeには `.github/runtime_release_notes.md` を使う。直後に `releases/latest` のタグ・通常区分・公開状態・題名・本文を検査し、今回の本体/対象CHANGELOG節と一致しなければ目録更新前に失敗する。再開時も既存の通常Releaseを無条件には受け入れず、誤った公開本文を自動で上書きしない。公開後も匿名取得してCIの3形式とサイズ/SHAを比較する。[GitHub CLIのRelease属性](https://cli.github.com/manual/gh_release_edit)
+成功後、**同じrun ID/source SHAでmode=publish** を実行する。AC9のZIPをdraftへ置いて再取得照合し、本体を通常ReleaseかつLatest=trueとして公開する。本体の題は `AC9 Cloth Sim <版>`、本文はCHANGELOGの対象節を使う。`releases/latest` のタグ、公開状態、題名と本文を検査し、一致すれば匿名で再取得してCIのZIPとサイズ・SHA-256を比較する。[GitHub CLIのRelease属性](https://cli.github.com/manual/gh_release_edit)
 
 ## 5. 目録・サイト・本番導入
 
 検証済み参照から目録を生成し `distribution-catalog` ブランチへ記録して、mainのdocsを明示実行する。mainへ直接pushしない。GITHUB_TOKENのpushによる別workflowの自動起動には依存しない。[イベントの説明](https://docs.github.com/en/actions/concepts/security/github_token)
 
-docsは固定catalogをサイトへ取り込み、他系統・静的ファイルを保持する。mainのdocsと公開処理は同じpages concurrency、PRは番号ごとの別groupを使う。配信直前にmain/catalog先端・保持台帳・匿名3形式のbytesを照合する。未作成catalog・取得失敗・古い世代は旧サイトを保持して停止する。初回のcatalog待ちは、asset/catalog準備後のdocs再実行が再開点。
+docsは固定catalogをサイトへ取り込み、他系統・静的ファイルを保持する。mainのdocsと公開処理は同じpages concurrency、PRは番号ごとの別groupを使う。配信直前にmain/catalog先端・保持台帳・匿名で取得した公開ZIPのbytesを照合する。未作成catalog・取得失敗・古い世代は旧サイトを保持して停止する。初回のcatalog待ちは、asset/catalog準備後のdocs再実行が再開点。
 
-本番HTTPSのページ/index/3ZIP、Blenderでの初回導入/本体再導入/旧版からの更新を検査し、URL/SHA/版と結果を残す。ローカル候補URLの結果を流用しない。完了後の状態表示同期は通常レビューで行い、公開済みタグ/ZIPは変えない。
+本番HTTPSのページ・目録・AC9 ZIP、Blenderでの初回導入/本体再導入/旧版からの更新を検査し、URL/SHA/版と結果を残す。ローカル候補URLの結果を流用しない。完了後の状態表示同期は通常レビューで行い、公開済みタグ/ZIPは変えない。
 
 「公開した」と報告する前に、次の5項目を本番で照合する。実装済み・本番確認済み・未確認を分け、1〜3の画面を報告へ貼る。HTTP200やZIP導入だけを、この完成条件の代わりにしない。
 
@@ -61,12 +61,12 @@ docsは固定catalogをサイトへ取り込み、他系統・静的ファイル
 2. 本体が通常Release・Latestで、本文に変更点とα版の明記があり、`releases/latest` が今回の本体タグを返す。
 3. 導入ページが今回の版を示し、ドラッグリンクが本番の目録を指定している。
 4. 説明書の日英トップ・インストール頁から導入ページへ進める。docs CIは生成HTMLと目録、導入ページの見出し版を検査する。mainの配信ではmanifestとも照合してからartifactを作り、配信直前のmain/catalog世代検査で同じ組を保証する。合流直後に旧版catalogしかなければ旧サイトを維持し、新asset/catalog公開後の再実行を待つ。配信後も本番ページ・目録・見出し版を照合する。失敗しても配信済み状態が自動で戻るわけではないため、成功扱いせず停止箇所を残す。
-5. 隔離Blenderで、本番リンクURLから初回導入・前版の分離/全部入りからの更新を確認する。物理的なブラウザ→Blenderのドラッグは本人が行う（11/30決定）。AIが空の隔離Blenderと本番リンクを用意し、本人確認を待つ。HTML/index検査をこの操作の確認済み扱いにしない。
+5. 隔離Blenderで、本番リンクURLから初回導入・前版からの更新を確認する。物理的なブラウザ→Blenderのドラッグは本人が行う（11/30決定）。AIが空の隔離Blenderと本番リンクを用意し、本人確認を待つ。HTML/index検査をこの操作の確認済み扱いにしない。
 
 ## 6. 停止からの再開
 
 - 失敗箇所と外部に何を作成/公開したかを確認する。承認照合で止まっても、再Approve依頼の前に同headの承認が残っているか調べる。
-- 片方だけのReleaseが公開済みで止まる場合がある。Latest不一致でも公開済みassetは消さず、原因と現状態を記録し、同じ入力での安全な再開か次の版への修正を選ぶ。
+- Release公開後、目録やサイトの更新前に止まる場合がある。Latest不一致でも公開済みassetは消さず、原因と現状態を記録し、同じ入力での安全な再開か次の版への修正を選ぶ。
 - 新規draft作成成功後は同じタグの読取だけを最大7回・待機合計61秒まで行う。見えなければupload前に明示エラーで止まる。API失敗や重複を「未作成」として救済しない。
 - 同じrun/sourceを新しい作業領域で再実行して全関門を再確認する。既存assetは再取得し同SHAなら再利用する。異なるbytesの上書き、`--clobber`、force、タグ移動はしない。[上書き動作](https://cli.github.com/manual/gh_release_upload)
 - 公開後の目録/サイトだけの失敗も同じ入力から再開する。同じ来歴の再試行ではcatalog_parentだけを変える不要なcommitを作らない。main/catalogが進んだ場合やartifact失効時は、古いジョブを無理に通さず対象と成果物を確認し直す。

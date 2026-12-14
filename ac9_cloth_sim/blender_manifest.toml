@@ -14,18 +14,8 @@ license = ["SPDX:GPL-3.0-or-later"]
 
 tags = ["Physics", "Modeling"]
 
-# windows-x64 only: the solver needs NVIDIA Warp (CUDA). The wheels are not in the repository (warp-lang is about
-# 150 MB); .github/workflows/release.yml downloads these exact files from PyPI, checks their sha256 and builds.
-platforms = ["windows-x64"]
-wheels = [
-  "./wheels/newton-1.6.0-py3-none-any.whl",
-  "./wheels/warp_lang-1.17.0-py3-none-win_amd64.whl",
-]
-copyright = [
-  "2026 OpenFashion (AC9)",
-  "2025 The Newton Developers (newton, Apache-2.0; solver/newton_patch and four solver/native_experimental_* files hold changed copies)",
-  "2022-2026 NVIDIA Corporation (warp-lang, Apache-2.0, with NVIDIA components under their own licenses)",
-]
+platforms = ["macos-arm64", "windows-x64", "linux-x64"]
+copyright = ["2026 OpenFashion (AC9)"]
 
 [build]
 paths_exclude_pattern = [

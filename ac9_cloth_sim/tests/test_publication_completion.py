@@ -68,10 +68,10 @@ class Completion(unittest.TestCase):
         publisher.wait_release=Mock(return_value={'draft':draft,'prerelease':False,'published_at':'now'})
         publisher.api=Mock(return_value={'tag_name':latest,'draft':False,'prerelease':False,'published_at':'now',
                                          'name':'AC9 Cloth Sim 0.6.0','body':BODY})
-        build={'runtime_version':'1.0.0','packages':{role:{'path':role+'.zip'} for role in ('full','main','runtime')}}
+        build={'version':'0.6.0','packages':{p.PACKAGE:{'path':'ac9_cloth_sim-0.6.0.zip'}}}
         return publisher,build
 
-    def test_main_published_last_as_normal_latest_runtime_explicitly_excluded(self):
+    def test_single_zip_published_as_normal_latest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);publisher,build=self.publish(root)
             bodies=[]
@@ -80,13 +80,10 @@ class Completion(unittest.TestCase):
             with patch.object(p,'command',side_effect=capture) as command, patch.object(p.urllib.request,'urlopen',side_effect=lambda *a,**k: io.BytesIO(b'zip')), \
                     patch.object(p,'verify_release_assets',return_value={'verified':True}):
                 publisher.publish_assets(build,'0.6.0','a'*40,root,[])
-            edits=[call.args for call in command.call_args_list]
-            self.assertEqual(len(edits),2)
-            self.assertEqual(edits[0][3],'runtime-1.0.0')
-            self.assertIn('--latest=false',edits[0]);self.assertIn('--prerelease=true',edits[0])
-            self.assertEqual(edits[1][3],'v0.6.0')
-            self.assertIn('--latest=true',edits[1]);self.assertIn('--prerelease=false',edits[1])
-            self.assertIn('--notes-file',edits[1]);self.assertEqual(bodies,[BODY])
+            edit, = (call.args for call in command.call_args_list)
+            self.assertEqual(edit[3],'v0.6.0')
+            self.assertIn('--latest=true',edit); self.assertIn('--prerelease=false',edit)
+            self.assertIn('--notes-file',edit);self.assertEqual(bodies,[BODY])
             publisher.api.assert_called_once_with('releases/latest')
 
     def test_wrong_latest_fails_before_public_download_and_catalog(self):
